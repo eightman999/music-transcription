@@ -12,7 +12,11 @@ from pathlib import Path
 
 # Import from mt package
 from mt.backends import run_backend
-from mt.score_naive import score_notes
+from mt.schema import load_json
+from mt.score.fixed import fixed_bpm_score
+from mt.score.model import save_score
+from mt.score.write import write_midi, write_musicxml
+from mt.score.check import check_musicxml
 
 
 def main():
@@ -61,24 +65,37 @@ def transcribe(args):
     wall_time, peak_rss = run_backend(backend, input_wav, tmp_json)
     print(f"Backend completed in {wall_time:.2f}s, peak RSS: {peak_rss/1024:.1f} MB")
     
-    # Score the notes
+    # Score the notes: fixed-BPM baseline -> score JSON -> MusicXML / MIDI
     print(f"Scoring notes with BPM {bpm}...")
-    output_files = score_notes(
-        tmp_json,
-        output_dir,
-        bpm=bpm,
-        hand_split_pitch=hand_split,
-    )
-    
-    # Clean up temporary file
-    if os.path.exists(tmp_json):
-        os.remove(tmp_json)
-    
+    data = load_json(tmp_json)
+    notes = sorted(data["notes"], key=lambda n: (n["onset"], n["pitch"]))
+    doc = fixed_bpm_score(notes, bpm=bpm, hand_split_pitch=hand_split)
+    doc["source"]["notes"] = f"{backend} backend on {input_wav}"
+    velocities = {i: n["velocity"] for i, n in enumerate(notes)}
+
+    notes_json = os.path.join(output_dir, "notes.json")
+    score_json = os.path.join(output_dir, "score.json")
+    midi_path = os.path.join(output_dir, "out.mid")
+    xml_path = os.path.join(output_dir, "out.musicxml")
+    os.replace(tmp_json, notes_json)
+    save_score(doc, score_json)
+    write_midi(doc, midi_path, velocities=velocities)
+    write_musicxml(doc, xml_path)
+
+    output_files = {"notes_json": notes_json, "score_json": score_json,
+                    "midi": midi_path, "musicxml": xml_path}
     print(f"\nOutput files:")
     for name, path in output_files.items():
-        if path:
-            print(f"  {name}: {path}")
-    
+        print(f"  {name}: {path}")
+
+    problems = check_musicxml(xml_path, doc)
+    if problems:
+        print("check: FAILED")
+        for p in problems:
+            print(f"  {p}")
+        sys.exit(1)
+    print("check: OK")
+
     print("\nDone!")
 
 
