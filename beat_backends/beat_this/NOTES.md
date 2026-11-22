@@ -1,0 +1,50 @@
+# beat_this バックエンド（ビート/ダウンビート推定、別プロセス）
+
+## パッケージ
+- PyPI `beat-this==1.1.0`（`requirements.lock` 参照、torch 2.15.0 / torchaudio 2.11.1 / soundfile 0.14.0）。コミットは未確認（PyPI版を使用）。
+- 上流: https://github.com/CPJKU/beat_this （ISMIR 2024, Foscarin / Schlüter / Widmer）。DBN後処理は使わない（`dbn=False`、madmom不要）。
+- Python 3.11 の専用venv `beat_backends/beat_this/.venv`（約647 MB）。コアの `.venv` には依存しない。
+- 音声読込: torchaudio 2.11 は torchcodec が無いと wav を読めない。パッケージ自身のフォールバック（`beat_this/preprocessing.py::load_audio` が soundfile を試す）を使うため、`setup.sh` が `soundfile` を追加で入れる。
+
+## ライセンス（出典: 上流README「License」節と `LICENSE` ファイル）
+- コードと公開済みモデル重み: MIT（READMEの原文要旨: "The code and the published model weights are released under the MIT license"）。`LICENSE` は MIT、Copyright 2024 JKU Linz。
+- 注意（READMEより）: 訓練データの一部は著作権付き/限定的なCCライセンスであり、利用可否はユーザー判断。
+
+## チェックポイント
+- 取得元: `https://cloud.cp.jku.at/public.php/dav/files/7ik4RrBKTS273gp/<name>.ckpt`（パッケージ内 `CHECKPOINT_URL`。`setup.sh` がパッケージ自身の `load_checkpoint` で取得）。
+- 置き場所: `<models dir>/beat_this/hub/checkpoints/beat_this-<name>.ckpt`。models dir は `$MT_MODELS_DIR` → `data/models` → `_staging/models`。`TORCH_HOME` を models dir に固定し `~/.cache/torch` には何も書かない。
+- 取得済み（実測）:
+
+| name | bytes | sha256 |
+|---|---|---|
+| final0 | 81058141 | 8c328b45f59d8dd3dff219253ff6a8d6482be57d0133a29140e2febbf8eb8331 |
+| fold0 | 81054590 | f5c6b6726179e20710e4be6a0fba4018f6cbc89f32f9c0dfd15072cb047578ad |
+| fold2 | 81054590 | cece4323bccc50738e415c91c204c93ca7021e42ab3a24da6a84dccaa7cc0d4c |
+| fold4 | 81054590 | 0a17b1691edbae73a7fac35f6d26d5f8f9aa483b0e3aff5d891c74140f836c52 |
+| fold7 | 81054590 | f26bed3c18c8f338a39b5a9524ffea7dce654e847ccf3d006e147fa7bf71d43f |
+
+- 変種（READMEより）: `final0-2`（GTZAN以外の全データ、3シード）、`small0-2`、`single_final0-2`（single split）、`fold0`-`fold7`（8分割CV、各foldにつき1シード）、`hung0-2` と ablation 用 `single_*`。
+
+## 訓練データ（重要: ASAPは訓練に含まれる）
+- READMEの原文: `final*` は "trained on all data except the GTZAN dataset"。さらに "an evaluation with `final*` or `small*` can only be performed fairly on GTZAN or other datasets we didn't consider in our paper." と明記。
+- 16データセット（`beat_this_annotations` のディレクトリ一覧: asap, ballroom, beatles, candombe, filosax, groove_midi, gtzan, guitarset, hainsworth, harmonix, hjdb, jaah, rwc, simac, smc, tapcorrect。READMEは "All 16 datasets" と書く）。
+- **ASAP: 含まれる**（`asap/` が上記の注釈リポジトリにあり、`final*` の訓練に使われる）。**MAESTRO: 注釈リポジトリに無く、訓練データとしての記載なし**（ただしASAPの演奏音源の一部はMAESTRO由来で、ASAPの注釈経由で間接的に同じ演奏が入る可能性は上流の記載からは判断できない: 未確認）。
+- したがって ASAP 由来の評価曲に `final0` を使うと訓練データでの評価になる。公平評価にはREADME推奨のとおり `fold*`（検証foldのデータは訓練に使われない）を使う。
+
+## ASAP曲ごとのfoldの導出（`asap_folds.json`）
+- 分割ファイル: https://github.com/CPJKU/beat_this_annotations/blob/main/asap/8-folds.split （タブ区切り `<曲stem>\t<fold番号>`、473行）。取得したのは main のみ（v1.0 / v1.1 では下記Lisztの有無だけ確認、他曲のfoldのタグ間比較は未実施）。
+- stem はASAPのパスの `/` を `_` に置換したもの（例 `Beethoven/Piano_Sonatas/10-1/Hou02M` → `Beethoven_Piano_Sonatas_10-1_Hou02M`）。`asap_folds.json` のキーは `/` を `__` に置換。
+- fold番号と checkpoint名の関係: `beat_this/dataset/dataset.py` は `part == fold` を検証、`part != fold` を訓練に使い、`launch_scripts/train.py` の `--fold` のhelpは "the CV fold number to *not* train on (0-based)"。実際に取得した `fold0/2/4/7` のチェックポイント内 `datamodule_hyper_parameters['fold']` がそれぞれ 0/2/4/7、`final0` は None であることも確認。よって `foldN` = 分割ファイルのfold N を訓練から除いたモデル（確度: 高）。
+- 結果: Beethoven 10-1 Hou02M は fold2、Chopin op10-12 Bult-ItoS04M は fold7、Rachmaninoff op23-6 Nikiforov14M は fold0、Schubert 664-1 BuiJL06M は fold4。
+- **Liszt/Transcendental_Etudes/10/CaoJ03M は分割ファイルに存在しない**（8-folds.split / single.split / asap/annotations/beats のいずれにも無い。v1.0・v1.1の8-folds.splitにも無い）。ASAP本体の metadata.csv には存在する。理由（注釈が無いため除外された等）は上流に記載がなく不明。訓練データはsplitファイルから作られるので、`final0` を含むどのチェックポイントもこの曲では訓練していないはずだが、これは上流コード（main）からの推論であり、リリース時点のコードでの確認はしていない。
+- 評価用に必要な fold は 0, 2, 4, 7（取得済み）。
+
+## デバイス
+- Apple MPS が使えれば MPS、無ければCUDA、CPU（`run.py`、MPS失敗時はCPUで再試行し `meta.device` に実際の値を記録）。この環境では MPS で動作。
+
+## 使い方
+```
+bash beat_backends/beat_this/setup.sh [final0 fold0 ...]
+beat_backends/beat_this/.venv/bin/python beat_backends/beat_this/run.py in.wav out.json [--checkpoint fold4]
+```
+出力: `{"backend","audio","beats","downbeats","meta":{device,package,version,checkpoint,checkpoint_file,wall_seconds}}`。`meta.checkpoint` は指定名（既定 final0）。

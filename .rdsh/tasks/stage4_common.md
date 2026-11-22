@@ -1,0 +1,62 @@
+# Phase 1b (score writing): rules common to every stage-4 brief
+
+Working directory: `/Users/eightman/dev/tools/music-transcription`. Plan context: `PLAN.md` section 5 (Japanese).
+
+## Other people's work in this repository: do not disturb it
+
+Somebody else is working in this repository **right now** on a different feature and has uncommitted changes in
+`compose/`, `config/`, `songs/`, `tests/test_compose.py`, `ledger.jsonl`, `data/stems`.
+
+- Never edit, move, format or delete anything there. Do not edit `mt/synth.py` or `mt/schema.py` (they are used by that work).
+- **Forbidden git commands**: `git add -A`, `git add .`, `git commit -a`, `git stash`, `git checkout`, `git restore`, `git reset`,
+  `git clean`, `git rebase`. Losing the other person's uncommitted work would be a serious incident.
+- Unless your brief says you may commit, run no git command that writes. If you may commit: `git add <explicit paths>` only,
+  then `git commit` with a Conventional Commits message; check `git status --short` before and after and make sure that only
+  your own files were staged.
+- Run tests with `.venv/bin/python -m pytest -q --ignore=tests/test_compose.py` (the other test file is slow and not yours).
+
+## Hard rules
+
+- No sudo. Never type or print credentials. If something asks for a login or registration, stop that item and report it.
+- Do not invent numbers. Every number in a result file or in your report must have been printed by a command you ran in this
+  session. Never write "done" for a step whose command you did not run to completion. Anything not measured is "未測定".
+- Do not weaken or delete an existing test to make it pass.
+- Run everything with `.venv/bin/python` (Python 3.11). New core dependencies: `uv pip install --python .venv/bin/python <pkg>`
+  and add them to `pyproject.toml`.
+- The sandbox lets you write only inside the working directory. `./data` is a symlink to a shared directory: you can read it,
+  you cannot write to it. Scripts take `--out <dir>`; for your own runs use `_staging/<name>/` (git-ignored).
+- Shell commands may run up to 15 minutes. Free disk space is limited (about 19 GB): do not download anything large that the
+  brief does not ask for.
+- Datasets are CC BY-NC-SA (evaluation only): never add audio, MIDI or MusicXML of a dataset to git.
+
+## The score JSON (the one intermediate representation of Phase 1b)
+
+Every method (ours and the baselines) is converted to this representation; the writer and all metrics work from it.
+
+```json
+{
+  "source": {"notes": "path or description", "method": "fixed_bpm"},
+  "time_signature": [4, 4],
+  "key_fifths": -3,
+  "beats": [0.50, 1.01, 1.49, ...],
+  "first_downbeat": 1,
+  "notes": [
+    {"src": 0, "pitch": 60, "onset_tick": 0, "dur_tick": 12, "staff": 1}
+  ]
+}
+```
+
+- `beats`: beat times in seconds, strictly increasing. One beat = one unit of the time-signature denominator (a quarter note
+  in 4/4 and 2/4). Phase 1b supports simple meters only (numerator 2, 3 or 4; denominator 4). The list must cover every note:
+  the first beat is at or before the earliest note onset and the last beat is at or after the latest note onset (a method
+  extrapolates its grid with the first / last inter-beat interval when needed).
+- Positions are integers in **ticks, 12 ticks per beat**, counted from `beats[0]` (tick 0). The allowed grid inside a beat is
+  16th notes and 8th-note triplets: `tick % 12` must be one of `0, 3, 4, 6, 8, 9`, for `onset_tick` and for
+  `onset_tick + dur_tick`. `dur_tick >= 1` therefore means at least 1 tick between two grid points (the smallest is 1: 3 -> 4).
+- `first_downbeat`: index into `beats` of the first downbeat, `0 <= first_downbeat < numerator`. Bars start every
+  `numerator` beats from there. Beats before it form a pickup.
+- `key_fifths`: number of sharps (positive) or flats (negative), -7..7.
+- `staff`: 1 = upper staff (right hand), 2 = lower staff (left hand).
+- `src`: index of the note in the input note list (sorted by (onset, pitch)) from which this score note was made. Input notes
+  may be dropped (then no score note has that `src`); a `src` appears at most once.
+- `notes` is sorted by `(onset_tick, pitch)`.

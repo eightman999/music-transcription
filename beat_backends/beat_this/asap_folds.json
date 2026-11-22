@@ -1,0 +1,23 @@
+{
+ "Beethoven__Piano_Sonatas__10-1__Hou02M": {
+  "fold": 2,
+  "source_line": "Beethoven_Piano_Sonatas_10-1_Hou02M\t2"
+ },
+ "Chopin__Etudes_op_10__12__Bult-ItoS04M": {
+  "fold": 7,
+  "source_line": "Chopin_Etudes_op_10_12_Bult-ItoS04M\t7"
+ },
+ "Liszt__Transcendental_Etudes__10__CaoJ03M": {
+  "fold": null,
+  "source_line": null,
+  "note": "stem Liszt_Transcendental_Etudes_10_CaoJ03M absent from asap/8-folds.split (and single.split, and asap/annotations/beats) in beat_this_annotations main, v1.0 and v1.1 -> not in any training set; no fold applies, any checkpoint is non-leaking"
+ },
+ "Rachmaninoff__Preludes_op_23__6__Nikiforov14M": {
+  "fold": 0,
+  "source_line": "Rachmaninoff_Preludes_op_23_6_Nikiforov14M\t0"
+ },
+ "Schubert__Piano_Sonatas__664-1__BuiJL06M": {
+  "fold": 4,
+  "source_line": "Schubert_Piano_Sonatas_664-1_BuiJL06M\t4"
+ }
+}

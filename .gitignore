@@ -65,3 +65,4 @@ htmlcov/
 
 # Jupyter
 .ipynb_checkpoints/
+beat_backends/*/.venv/

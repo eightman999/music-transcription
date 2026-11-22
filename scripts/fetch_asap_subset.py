@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Build the ASAP evaluation subset (CC BY-NC-SA 4.0; evaluation use only, never commit outputs).
+
+Audio comes from the MAESTRO v3 zip (single members via remotezip). `hand` / `score_beat` per
+performance note are derived by warping the score MIDI onto the performance with the shared beat
+annotations and matching notes (mir_eval). Usage: fetch_asap_subset.py --out data/asap5
+"""
+import argparse, csv, hashlib, json, os, shutil, socket, sys, urllib.request
+from pathlib import Path
+
+import numpy as np
+import pretty_midi, soundfile as sf
+import mir_eval.transcription as met
+import remotezip
+import urllib3.util.connection
+
+urllib3.util.connection.allowed_gai_family = lambda: socket.AF_INET  # IPv6 routes hang here
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from mt.gt import midi_to_gt
+from mt.schema import save_json
+
+RAW = "https://raw.githubusercontent.com/fosfrancesco/asap-dataset/master/"
+MAESTRO_ZIP = "https://storage.googleapis.com/magentadata/datasets/maestro/v3.0.0/maestro-v3.0.0.zip"
+RULE = ("metadata.csv sorted by midi_performance; maestro midi in test split; start/end empty; aligned; exactly one "
+        "time and key signature; MAESTRO duration 90..420 s; composer not yet picked; stop at n")
+
+
+def select_rows(meta, maestro, ann, n=5):
+    test = {r["midi_filename"]: r for r in maestro if r["split"] == "test"}
+    out, seen = [], set()
+    for r in sorted(meta, key=lambda r: r["midi_performance"]):
+        m = test.get(r["maestro_midi_performance"].replace("{maestro}/", "", 1))
+        a = ann.get(r["midi_performance"])
+        if m is None or r["start"] or r["end"] or a is None or not a["score_and_performance_aligned"]:
+            continue
+        if len(a["perf_time_signatures"]) != 1 or len(a["perf_key_signatures"]) != 1:
+            continue
+        if not 90 <= float(m["duration"]) <= 420 or r["composer"] in seen:
+            continue
+        seen.add(r["composer"])
+        out.append(r)
+        if len(out) >= n:
+            break
+    return out
+
+
+def warp_and_match(score_midi, perf_notes, score_beats, perf_beats, tol=0.1):
+    """Return (hand, score_beat) lists (None when unmatched) aligned with perf_notes (sorted by onset, pitch)."""
+    assert len(score_beats) == len(perf_beats)
+    pm = score_midi if isinstance(score_midi, pretty_midi.PrettyMIDI) else pretty_midi.PrettyMIDI(score_midi)
+    tracks = [i for i in pm.instruments if i.notes]
+    if len(tracks) != 2:
+        raise ValueError(f"score MIDI has {len(tracks)} non-empty tracks, expected 2")
+    tracks.sort(key=lambda i: -np.mean([n.pitch for n in i.notes]))
+    sb, pb, idx = np.asarray(score_beats), np.asarray(perf_beats), np.arange(len(score_beats))
+    ref = [(n.start, n.end, n.pitch, h) for h, t in enumerate(tracks, 1) for n in t.notes if sb[0] <= n.start <= sb[-1]]
+    s = np.array([r[0] for r in ref]); e = np.array([r[1] for r in ref])
+    w = np.interp(s, sb, pb)
+    we = np.maximum(np.interp(e, sb, pb, right=None), w + 1e-3)
+    hz = lambda p: 440.0 * 2.0 ** ((np.asarray(p, float) - 69) / 12)
+    est_iv = np.array([[n["onset"], max(n["offset"], n["onset"] + 1e-3)] for n in perf_notes])
+    matches = met.match_notes(np.c_[w, we], hz([r[2] for r in ref]), est_iv, hz([n["pitch"] for n in perf_notes]),
+                              onset_tolerance=tol, offset_ratio=None)
+    b = np.interp(s, sb, idx)
+    hand, beat = [None] * len(perf_notes), [None] * len(perf_notes)
+    for ri, ei in matches:
+        hand[ei], beat[ei] = ref[ri][3], round(float(b[ri]), 4)
+    return hand, beat
+
+
+def sha256(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for c in iter(lambda: f.read(1 << 20), b""):
+            h.update(c)
+    return h.hexdigest()
+
+
+def cached(cache, rel):
+    p = cache / rel
+    if not p.exists():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(RAW + rel, p)
+    return p
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--cache", default="data/_downloads/asap")
+    ap.add_argument("--n", type=int, default=5)
+    a = ap.parse_args()
+    out, cache = Path(a.out), Path(a.cache)
+    out.mkdir(parents=True, exist_ok=True)
+    meta = list(csv.DictReader(open(cache / "metadata.csv", encoding="utf-8")))
+    maestro = list(csv.DictReader(open(cache / "maestro-v3.0.0.csv", encoding="utf-8")))
+    ann = json.load(open(cache / "asap_annotations.json"))
+    rows = select_rows(meta, maestro, ann, a.n)
+    if a.n == 5 and [r["midi_performance"] for r in rows] != [
+            "Beethoven/Piano_Sonatas/10-1/Hou02M.mid", "Chopin/Etudes_op_10/12/Bult-ItoS04M.mid",
+            "Liszt/Transcendental_Etudes/10/CaoJ03M.mid", "Rachmaninoff/Preludes_op_23/6/Nikiforov14M.mid",
+            "Schubert/Piano_Sonatas/664-1/BuiJL06M.mid"]:
+        sys.exit("unexpected selection: " + str([r["midi_performance"] for r in rows]))
+    mrow = {r["midi_filename"]: r for r in maestro}
+    pieces = []
+    with remotezip.RemoteZip(MAESTRO_ZIP) as rz:
+        for r in rows:
+            mp = r["midi_performance"]
+            slug = mp[:-4].replace("/", "__")
+            m = mrow[r["maestro_midi_performance"].replace("{maestro}/", "", 1)]
+            assert m["split"] == "test"
+            wav = out / f"{slug}.wav"
+            info = rz.getinfo("maestro-v3.0.0/" + m["audio_filename"])
+            if not (wav.exists() and wav.stat().st_size == info.file_size):
+                with rz.open(info) as src, open(str(wav) + ".part", "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                os.replace(str(wav) + ".part", wav)
+            files = {k: cached(cache, r[k]) for k in ("xml_score", "midi_score", "midi_performance")}
+            shutil.copy(files["midi_performance"], out / f"{slug}.mid")
+            shutil.copy(files["xml_score"], out / f"{slug}.score.musicxml")
+            shutil.copy(files["midi_score"], out / f"{slug}.score.mid")
+            an = ann[mp]
+            gt = midi_to_gt(str(out / f"{slug}.mid"))
+            hand, beat = warp_and_match(str(files["midi_score"]), gt["notes"], an["midi_score_beats"], an["performance_beats"])
+            for nt, h, b in zip(gt["notes"], hand, beat):
+                nt["hand"], nt["score_beat"] = h, b
+            save_json({"backend": "ground_truth", "audio": wav.name, "notes": gt["notes"], "pedal": gt["pedal"]},
+                      str(out / f"{slug}.gt.json"))
+            (ts,) = an["perf_time_signatures"].values()
+            (ks,) = an["perf_key_signatures"].values()
+            num, den = map(int, ts[0].split("/"))
+            json.dump({"beats": an["performance_beats"], "downbeats": an["performance_downbeats"],
+                       "time_signature": [num, den], "beats_per_bar": ts[1], "key_fifths": ks[1]},
+                      open(out / f"{slug}.ann.json", "w"))
+            pm = pretty_midi.PrettyMIDI(str(out / f"{slug}.mid"))
+            pieces.append({"slug": slug, "composer": r["composer"], "title": r["title"],
+                           "maestro_audio": m["audio_filename"], "maestro_midi": m["midi_filename"], "split": m["split"],
+                           "duration": float(m["duration"]), "notes": len(gt["notes"]),
+                           "matched_notes": sum(h is not None for h in hand),
+                           "beats": len(an["performance_beats"]), "downbeats": len(an["performance_downbeats"]),
+                           "time_signature": [num, den], "key_fifths": ks[1], "wav_sha256": sha256(wav),
+                           "wav_duration": sf.info(str(wav)).duration, "midi_end_time": pm.get_end_time()})
+            print(slug, {k: pieces[-1][k] for k in ("notes", "matched_notes", "wav_duration", "midi_end_time")})
+    json.dump({"source_urls": [RAW, MAESTRO_ZIP], "licence": "CC BY-NC-SA 4.0 (ASAP), CC BY-NC-SA 4.0 (MAESTRO); evaluation only",
+               "selection_rule": RULE, "pieces": pieces}, open(out / "manifest.json", "w"), indent=2)
+
+
+if __name__ == "__main__":
+    main()
