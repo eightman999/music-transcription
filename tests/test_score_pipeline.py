@@ -124,3 +124,18 @@ def test_tidy_closes_small_gaps_only():
     for n_old, n_new in zip(before["notes"], out["notes"]):
         assert n_new["onset_tick"] == n_old["onset_tick"] and n_new["dur_tick"] >= n_old["dur_tick"]
     validate_score(out)
+
+
+@pytest.mark.parametrize("seed", range(30))
+def test_make_score_never_mixes_beats(seed):
+    """Random performances (arbitrary times, both hands): quantiser + tidy keep one grid per beat,
+    so validate_score (which includes the no-mixed-beat rule) accepts the result."""
+    rng = random.Random(seed)
+    notes = []
+    for _ in range(120):
+        on = rng.uniform(0.0, 20.0)
+        notes.append({"pitch": rng.randrange(30, 90), "onset": on, "offset": on + rng.uniform(0.03, 1.5),
+                      "velocity": 80})
+    for hands in ("tracking", "fixed"):
+        doc = make_score(notes, {"beats": [0.5 * i for i in range(48)], "downbeats": []}, hands=hands)
+        validate_score(doc)

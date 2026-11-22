@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 import json
 import subprocess
 import sys
@@ -6,7 +8,7 @@ import xml.etree.ElementTree as ET
 from mt.score.check import check_musicxml
 from mt.score.model import save_score
 from mt.score.write import write_musicxml
-from tests.score_helpers import scale_doc
+from tests.score_helpers import make_doc, scale_doc
 
 
 def written(tmp_path):
@@ -89,3 +91,94 @@ def test_cli_exit_codes(tmp_path):
     save_score(doc, j)
     r = subprocess.run([sys.executable, "-m", "mt.score.check", str(p), str(j)], capture_output=True, text=True)
     assert r.returncode == 1 and "key signature" in r.stdout
+
+
+def _bad_file(tmp_path, build):
+    """MusicXML whose first measure is made by build(measure); returns (path, doc)."""
+
+
+    from music21 import duration, meter, note, stream
+
+    m = stream.Measure(number=1)
+    m.insert(0, meter.TimeSignature("4/4"))
+    build(m, note, duration)
+    part = stream.Part()
+    part.append(m)
+    sc = stream.Score()
+    sc.insert(0, part)
+    p = tmp_path / "bad.musicxml"
+    sc.write("musicxml", fp=str(p))
+    return p, scale_doc()
+
+
+def test_detects_incomplete_triplet(tmp_path):
+    doc = make_doc([(60, 0, 4, 1), (62, 4, 4, 1), (64, 8, 4, 1), (65, 12, 36, 1)])
+    p = tmp_path / "t.musicxml"
+    write_musicxml(doc, p)
+    assert check_musicxml(p, doc) == []
+
+    def f(root):  # drop the middle member of the triplet
+        part = root.find("part")
+        m1 = part.find("measure")
+        notes = [n for n in m1.findall("note") if n.find("time-modification") is not None and n.findtext("staff") == "1"]
+        m1.remove(notes[1])
+    probs = check_musicxml(mutate(p, f), doc)
+    assert any("complete beat-contained" in s for s in probs), probs
+
+
+def test_detects_triplet_crossing_beat(tmp_path):
+    doc = make_doc([(60, 0, 4, 1), (62, 4, 4, 1), (64, 8, 4, 1), (65, 12, 36, 1)])
+    p = tmp_path / "t.musicxml"
+    write_musicxml(doc, p)
+
+    def f(root):  # the last member lasts 2/3 quarter: the group is 4/3 beats long and leaves its beat
+        m1 = root.find("part").find("measure")
+        staff1 = [n for n in m1.findall("note") if n.findtext("staff") == "1"]
+        trip = [n for n in staff1 if n.find("time-modification") is not None]
+        d = trip[2].find("duration")
+        d.text = str(int(d.text) * 2)
+    probs = check_musicxml(mutate(p, f), doc)
+    assert any("complete beat-contained" in s for s in probs), probs
+
+
+def test_detects_double_dot(tmp_path):
+    def build(m, note, duration):
+        m.insert(0, note.Note(60, quarterLength=1.75))
+        m.insert(1.75, note.Rest(quarterLength=2.25))
+
+    p, doc = _bad_file(tmp_path, build)
+    assert any("dots" in s for s in check_musicxml(p, doc))
+
+
+def test_detects_quintuplet(tmp_path):
+    def build(m, note, duration):
+        for i in range(5):
+            n = note.Note(60, quarterLength=Fraction(1, 5))
+            m.insert(i / 5, n)
+        m.insert(1, note.Rest(quarterLength=3))
+
+    p, doc = _bad_file(tmp_path, build)
+    assert any("only 3:2 is allowed" in s for s in check_musicxml(p, doc))
+
+
+def test_detects_complex_duration(tmp_path):
+    doc, p = written(tmp_path)
+
+    def f(root):  # first note 1.25 quarters long, without a <type> (music21 then calls it complex)
+        note_el = root.find(".//note")
+        d = note_el.find("duration")
+        d.text = str(int(d.text) * 5 // 4)
+        note_el.remove(note_el.find("type"))
+    probs = check_musicxml(mutate(p, f), doc)
+    assert any("non-standard duration" in s for s in probs), probs
+
+
+def test_musescore_rule_is_opt_in(tmp_path, monkeypatch):
+    from mt.score import check as chk
+
+    doc, p = written(tmp_path)
+    monkeypatch.setattr(chk, "check_musescore_loads", lambda path, **kw: (kw["_detail"].append(40), False)[1])
+    assert check_musicxml(p, doc) == []
+    assert check_musicxml(p, doc, musescore=True) == ["MuseScore cannot load the file (exit 40)"]
+    monkeypatch.setattr(chk, "check_musescore_loads", lambda path, **kw: None)
+    assert check_musicxml(p, doc, musescore=True) == []

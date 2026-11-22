@@ -77,8 +77,11 @@ def test_cli_on_synthetic_clip(tmp_path):
     n_elems = 0
     for el in sc.recurse().notes:
         n_elems += 1
-        for p in el.pitches:
-            got[p.midi] += 1
+        for p in (el.notes if hasattr(el, "notes") and len(el.pitches) > 1 else [el]):
+            if p.tie is not None and p.tie.type in ("continue", "stop"):
+                continue  # later piece of a tied note (standard durations only: 3.5 beats = 3 + 0.5)
+            for pp in p.pitches:
+                got[pp.midi] += 1
     assert got == Counter(n["pitch"] for n in gt["notes"])
     assert sum(got.values()) == 16
     for name in ("notes.json", "score.json", "out.mid"):

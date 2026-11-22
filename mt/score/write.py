@@ -63,9 +63,91 @@ def _m21_pitch(midi: int, key_fifths: int):
     return p
 
 
+_BINARY_SIZES = (48, 36, 24, 18, 12, 9, 6, 3)  # ticks: whole .. 16th, at most one dot
+
+
+def _decompose_binary(s: int, e: int) -> List[Tuple[int, int]]:
+    """Split [s, e) (multiples of 3 ticks) into pieces of a standard duration (no
+    double dots, no complex values). Pieces first run up to the next beat."""
+    out = []
+    while s < e:
+        rem = e - s
+        if s % TICKS_PER_BEAT:
+            take = min(rem, TICKS_PER_BEAT - s % TICKS_PER_BEAT)
+        else:
+            take = 3
+            for size in _BINARY_SIZES:
+                if size > rem:
+                    continue
+                if size in (48, 36, 24) and s % 24:
+                    continue
+                take = size
+                break
+        out.append((s, s + take))
+        s += take
+    return out
+
+
+def _triplet_beats(events, shift: int) -> set:
+    """Written beats in which an event boundary falls on tick 4 or 8."""
+    beats = set()
+    for ev in events:
+        a = ev["onset_tick"] + shift
+        for t in (a, a + ev["dur_tick"]):
+            if t % TICKS_PER_BEAT in (4, 8):
+                beats.add(t // TICKS_PER_BEAT)
+    return beats
+
+
+def _pieces(doc, events, n_measures):
+    """Final notation pieces of one staff: (start, end, event or None, tied_from_prev,
+    tied_to_next, triplet) covering every tick of the n_measures written measures."""
+    bar = ticks_per_bar(doc)
+    shift = written_shift(doc)
+    total = n_measures * bar
+    tri = _triplet_beats(events, shift)
+    cuts = set(range(0, total + 1, bar))
+    for b in tri:
+        cuts.add(b * TICKS_PER_BEAT)
+        cuts.add((b + 1) * TICKS_PER_BEAT)
+    cuts = sorted(cuts)
+
+    timeline = []  # (start, end, event or None)
+    cursor = 0
+    for ev in events:
+        s = ev["onset_tick"] + shift
+        if s > cursor:
+            timeline.append((cursor, s, None))
+        timeline.append((s, s + ev["dur_tick"], ev))
+        cursor = s + ev["dur_tick"]
+    if cursor < total:
+        timeline.append((cursor, total, None))
+
+    out = []
+    for (s, e, ev) in timeline:
+        parts = []
+        pos = s
+        for c in cuts:
+            if pos < c < e:
+                parts.append((pos, c))
+                pos = c
+        parts.append((pos, e))
+        final = []
+        for (a, b) in parts:
+            if a // TICKS_PER_BEAT in tri and (b - 1) // TICKS_PER_BEAT == a // TICKS_PER_BEAT:
+                if b - a not in (4, 8) or a % 4:
+                    raise ValueError(f"cannot notate ticks {a}..{b} inside a triplet beat")
+                final.append((a, b, True))
+            else:
+                final.extend((x, y, False) for x, y in _decompose_binary(a, b))
+        for i, (a, b, t) in enumerate(final):
+            out.append((a, b, ev, i > 0, i < len(final) - 1, t))
+    return out
+
+
 def _build_part(doc, events, n_measures, staff, first):
     """One PartStaff with n_measures full measures holding `events` of one staff."""
-    from music21 import clef, key, meter, note, chord, stream, tie, tempo
+    from music21 import clef, key, meter, note, chord, stream, tie, duration
 
     bar = ticks_per_bar(doc)
     shift = written_shift(doc)
@@ -74,64 +156,62 @@ def _build_part(doc, events, n_measures, staff, first):
     part.id = "P1" if staff == 1 else "P2"
     part.partName = "Piano"
 
-    # split events at barlines -> per measure segments (start, end, event or None)
-    segs: List[List[tuple]] = [[] for _ in range(n_measures)]
-    for ev in events:
-        start = ev["onset_tick"] + shift
-        end = start + ev["dur_tick"]
-        pos = start
-        while pos < end:
-            m = pos // bar
-            piece_end = min(end, (m + 1) * bar)
-            segs[m].append((pos, piece_end, ev, pos == start, piece_end == end))
-            pos = piece_end
+    pieces = _pieces(doc, events, n_measures)
+    measures = [stream.Measure(number=m + 1) for m in range(n_measures)]
+    m0 = measures[0]
+    m0.insert(0, clef.TrebleClef() if staff == 1 else clef.BassClef())
+    m0.insert(0, key.KeySignature(kf))
+    m0.insert(0, meter.TimeSignature(f"{doc['time_signature'][0]}/{doc['time_signature'][1]}"))
+    if staff == 1 and first is not None:
+        m0.insert(0, first)
 
-    for m in range(n_measures):
-        meas = stream.Measure(number=m + 1)
-        if m == 0:
-            meas.insert(0, clef.TrebleClef() if staff == 1 else clef.BassClef())
-            meas.insert(0, key.KeySignature(kf))
-            meas.insert(0, meter.TimeSignature(f"{doc['time_signature'][0]}/{doc['time_signature'][1]}"))
-            if staff == 1 and first is not None:
-                meas.insert(0, first)
-        cursor = m * bar
-        items = []  # (start_in_measure, element)
-        for (s, e, ev, is_first, is_last) in segs[m]:
-            if s > cursor:
-                items.append((cursor - m * bar, note.Rest(quarterLength=Fraction(s - cursor, TICKS_PER_BEAT))))
-            ql = Fraction(e - s, TICKS_PER_BEAT)
+    elements = []
+    for (s, e, ev, tied_prev, tied_next, trip) in pieces:
+        ql = Fraction(e - s, TICKS_PER_BEAT)
+        if ev is None:
+            el = note.Rest(quarterLength=ql)
+        else:
             pitches = [_m21_pitch(p, kf) for p in ev["pitches"]]
-            if len(pitches) == 1:
-                el = note.Note(pitches[0], quarterLength=ql)
-            else:
-                el = chord.Chord(pitches, quarterLength=ql)
-            if not is_first and not is_last:
+            el = note.Note(pitches[0], quarterLength=ql) if len(pitches) == 1 \
+                else chord.Chord(pitches, quarterLength=ql)
+            if tied_prev and tied_next:
                 tp = "continue"
-            elif not is_first:
+            elif tied_prev:
                 tp = "stop"
-            elif not is_last:
+            elif tied_next:
                 tp = "start"
             else:
                 tp = None
             if tp:
-                if len(pitches) == 1:
-                    el.tie = tie.Tie(tp)
-                else:
-                    for n_ in el.notes:
-                        n_.tie = tie.Tie(tp)
-            items.append((s - m * bar, el))
-            cursor = e
-        if cursor < (m + 1) * bar:
-            items.append((cursor - m * bar, note.Rest(quarterLength=Fraction((m + 1) * bar - cursor, TICKS_PER_BEAT))))
-        for off, el in items:
-            meas.insert(Fraction(off, TICKS_PER_BEAT), el)
+                for n_ in (el.notes if len(pitches) > 1 else [el]):
+                    n_.tie = tie.Tie(tp)
+        elements.append([s, e, el, trip])
+    # complete 3:2 brackets: one per triplet beat
+    i = 0
+    while i < len(elements):
+        if elements[i][3]:
+            j = i
+            while j + 1 < len(elements) and elements[j + 1][3] \
+                    and elements[j + 1][0] // TICKS_PER_BEAT == elements[i][0] // TICKS_PER_BEAT:
+                j += 1
+            elements[i][2].duration.tuplets[0].type = "start"
+            elements[j][2].duration.tuplets[0].type = "stop"
+            for k in range(i, j + 1):
+                elements[k][2].duration.tuplets[0].bracket = True
+            i = j + 1
+        else:
+            i += 1
+    for s, e, el, trip in elements:
+        m = s // bar
+        measures[m].insert(Fraction(s - m * bar, TICKS_PER_BEAT), el)
+    for meas in measures:
         part.append(meas)
     return part
 
 
 def write_musicxml(doc: Dict[str, Any], path) -> None:
     """Write the score as two-staff piano MusicXML."""
-    from music21 import layout, stream, tempo
+    from music21 import defaults, layout, metadata, stream, tempo
 
     validate_score(doc)
     events = to_events(doc)
@@ -148,10 +228,17 @@ def write_musicxml(doc: Dict[str, Any], path) -> None:
     p1 = _build_part(doc, events[1], n_measures, 1, mark)
     p2 = _build_part(doc, events[2], n_measures, 2, None)
     score = stream.Score()
+    score.metadata = metadata.Metadata()
+    score.metadata.title = str(doc["source"].get("title") or "Transcription")
     score.insert(0, p1)
     score.insert(0, p2)
     score.insert(0, layout.StaffGroup([p1, p2], name="Piano", abbreviation="Pno.", symbol="brace", barTogether=True))
-    score.write("musicxml", fp=str(path))
+    old_author = defaults.author
+    defaults.author = ""  # music21 would otherwise write "Music21" as the composer
+    try:
+        score.write("musicxml", fp=str(path))
+    finally:
+        defaults.author = old_author
 
 
 def write_midi(doc: Dict[str, Any], path, velocities: Optional[Dict[int, int]] = None) -> None:

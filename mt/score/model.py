@@ -144,8 +144,33 @@ def validate_score(doc: Dict[str, Any]) -> None:
             break
         seen[s] = i
 
+    if not errors:
+        errors.extend(_mixed_beat_errors(doc))
+
     if errors:
         raise ValueError("; ".join(errors))
+
+
+def _mixed_beat_errors(doc: Dict[str, Any]) -> List[str]:
+    """A beat of one staff may not have event boundaries on tick 4/8 (triplet) and
+    on tick 3/6/9 (16th grid) at the same time: it cannot be notated."""
+    from mt.score.voices import to_events
+
+    errors: List[str] = []
+    for staff, events in to_events(doc).items():
+        inside: Dict[int, set] = {}
+        for ev in events:
+            for t in (ev["onset_tick"], ev["onset_tick"] + ev["dur_tick"]):
+                if t % TICKS_PER_BEAT:
+                    inside.setdefault(t // TICKS_PER_BEAT, set()).add(t % TICKS_PER_BEAT)
+        for beat in sorted(inside):
+            rel = inside[beat]
+            if rel & {4, 8} and rel & {3, 6, 9}:
+                errors.append(
+                    f"staff {staff} beat {beat} (ticks {beat * TICKS_PER_BEAT}..{(beat + 1) * TICKS_PER_BEAT}) "
+                    f"mixes triplet boundaries and 16th boundaries (positions in beat: {sorted(rel)})"
+                )
+    return errors
 
 
 def load_score(path) -> Dict[str, Any]:

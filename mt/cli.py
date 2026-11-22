@@ -21,7 +21,7 @@ from mt.score.fixed import fixed_bpm_score
 from mt.score.pipeline import make_score
 from mt.score.model import save_score
 from mt.score.write import write_midi, write_musicxml
-from mt.score.check import check_musicxml
+from mt.score.check import check_musescore_loads, check_musicxml
 
 
 def main():
@@ -138,6 +138,10 @@ def transcribe(args):
             print(f"  {p}")
         sys.exit(1)
     print("check: OK")
+    loads = check_musescore_loads(xml_path)
+    print("musescore: not installed" if loads is None else ("musescore: OK" if loads else "musescore: FAILED"))
+    if loads is False:
+        sys.exit(1)
 
     print("\nDone!")
 

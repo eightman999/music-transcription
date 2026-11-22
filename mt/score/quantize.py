@@ -54,7 +54,9 @@ def quantize(notes, beats) -> List[Dict[str, Any]]:
         egrid = grids.get(eb, _BIN)
         end = TICKS_PER_BEAT * eb + int(round(TICKS_PER_BEAT * _snap(ef, egrid)))
         rel = on % TICKS_PER_BEAT
-        step = min(int(round(TICKS_PER_BEAT * g)) for g in grid if int(round(TICKS_PER_BEAT * g)) > rel) - rel
+        # an onset snapped to the end of its beat (rel 0) lies in the NEXT beat: use that beat's grid
+        sgrid = grid if rel else grids.get(on // TICKS_PER_BEAT, _BIN)
+        step = min(int(round(TICKS_PER_BEAT * g)) for g in sgrid if int(round(TICKS_PER_BEAT * g)) > rel) - rel
         dur = max(end - on, step)
         rec = {"src": src, "pitch": int(n["pitch"]), "onset_tick": on, "dur_tick": dur}
         key = (on, rec["pitch"])

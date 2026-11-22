@@ -172,3 +172,15 @@ def test_to_events_chords_and_cut():
     for evs in ev.values():
         for a, b in zip(evs, evs[1:]):
             assert a["onset_tick"] + a["dur_tick"] <= b["onset_tick"]
+
+
+def test_mixed_beat_is_rejected():
+    from tests.score_helpers import make_doc
+
+    doc = make_doc([(60, 0, 4, 1), (62, 4, 5, 1)])  # boundaries 4 (triplet) and 9 (16th) in beat 0
+    with pytest.raises(ValueError, match="staff 1 beat 0.*mixes triplet"):
+        validate_score(doc)
+    ok = make_doc([(60, 0, 4, 1), (62, 4, 4, 1), (64, 8, 4, 1)])
+    validate_score(ok)
+    # the same positions on different staves are fine
+    validate_score(make_doc([(60, 0, 4, 1), (62, 4, 8, 1), (40, 0, 3, 2), (41, 3, 9, 2)]))

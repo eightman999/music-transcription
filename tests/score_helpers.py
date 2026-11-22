@@ -30,20 +30,31 @@ def scale_doc():
 GRID = [0, 3, 4, 6, 8, 9]
 
 
-def random_doc(seed=1234, n=300):
-    """n random valid notes (unique (onset, pitch)), both staves, 4/4."""
+def random_beat_contained_doc(seed, n_beats=24, time_signature=(4, 4), first_downbeat=0, p_triplet=1 / 3):
+    """Random valid doc obeying the no-mixed-beat rule: per staff and beat either triplet
+    boundaries (0, 4, 8) or 16th boundaries (0, 3, 6, 9); notes run between chosen boundaries."""
     rng = random.Random(seed)
-    seen = set()
     notes = []
-    while len(notes) < n:
-        onset = rng.randrange(0, 40) * 12 + rng.choice(GRID)
-        end = onset + rng.randrange(1, 4) * 12 + rng.choice(GRID) - onset % 12
-        if end <= onset:
-            continue
-        staff = rng.choice([1, 2])
-        pitch = rng.randrange(60, 84) if staff == 1 else rng.randrange(36, 60)
-        if (onset, pitch) in seen:
-            continue
-        seen.add((onset, pitch))
-        notes.append((pitch, onset, end - onset, staff))
+    for staff in (1, 2):
+        bounds = []
+        for b in range(n_beats):
+            pts = [0, 4, 8] if rng.random() < p_triplet else [0, 3, 6, 9]
+            bounds += [b * 12 + p for p in pts if p == 0 or rng.random() < 0.6]
+        bounds.append(n_beats * 12)
+        i = 0
+        while i < len(bounds) - 1:
+            j = min(len(bounds) - 1, i + rng.choice([1, 1, 1, 2, 3, 5]))
+            if rng.random() < 0.75:
+                base = rng.randrange(60, 84) if staff == 1 else rng.randrange(36, 60)
+                for p in {base, base + rng.choice([0, 3, 4, 7])}:
+                    notes.append((p, bounds[i], bounds[j] - bounds[i], staff))
+            i = j
+    return make_doc(notes, time_signature=time_signature, first_downbeat=first_downbeat, n_beats=n_beats + 1)
+
+
+def random_doc(seed=1234, n=300):
+    """Exactly n random valid notes, both staves, 4/4, obeying the no-mixed-beat rule."""
+    base = random_beat_contained_doc(seed, n_beats=150, first_downbeat=2)
+    notes = [(x["pitch"], x["onset_tick"], x["dur_tick"], x["staff"]) for x in base["notes"]][:n]
+    assert len(notes) == n
     return make_doc(notes, first_downbeat=2)
