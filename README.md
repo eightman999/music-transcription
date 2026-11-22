@@ -159,6 +159,24 @@ PLAN.md 4.5 に基づく採用条件:
 
 ---
 
+# Phase 1b: 楽譜化の評価 (ASAP 5 曲)
+
+```bash
+# 検出器 (transkun) のキャッシュと検出スコア
+.venv/bin/python scripts/eval_detect.py --dataset data/asap5 --backends transkun
+# 楽譜化の評価 (tier gt: 正解ノート入力 / tier transkun: 検出結果入力)
+.venv/bin/python scripts/eval_score.py --dataset data/asap5 --tier gt
+.venv/bin/python scripts/eval_score.py --dataset data/asap5 --tier transkun
+# まとめ (results/phase1b_summary.md)
+.venv/bin/python scripts/make_summary_1b.py
+```
+
+- 手法: `fixed` / `musescore` (ベースライン)、`ours_midi` / `ours_audio` (beat_this の保留 fold チェックポイント) /
+  `ours_audio_final0` (参考: 学習データを含む)、`oracle` / `oracle_fixedhands` (正解拍注釈)。
+- 全手法を `mt/score/metrics.py` の同じ「view」に直して同じコードで採点する。MuseScore は MIDI のテンポを再推定して
+  再配置するため、`align_view` が音の対応から秒軸を復元する。
+- 結果: `results/score_asap5_<tier>.{json,md}`、`results/phase1b_summary.md`。評価用データ (音声・MIDI・譜面) は git に入れない。
+
 # 作曲ハーネス (compose/)
 
 採譜の逆向きパイプライン: メモ → スタイル固定 → DSL → **検証器** → 譜面/MIDI/動画/投稿パック。

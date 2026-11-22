@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""Evaluate score writing (Phase 1b) on an ASAP subset: ours vs baselines, two tiers.
+
+Usage: .venv/bin/python scripts/eval_score.py --dataset data/asap5 --tier gt|transkun [--methods a,b] [--workers N]
+Every method is reduced to the same view (mt.score.metrics) and scored by the same code.
+Cached: beat-tracker runs (out/beats), detector runs (out/detect), MuseScore baseline conversions
+(out/score/<dataset>/<tier>/musescore). MusicXML / MIDI / score JSON of the other methods are regenerated on every run.
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+ALL_METHODS = ["fixed", "musescore", "ours_midi", "ours_audio", "ours_audio_final0", "oracle", "oracle_fixedhands"]
+GROUPS = [
+    ("ベースライン", ["fixed", "musescore"]),
+    ("提案手法", ["ours_midi", "ours_audio", "ours_audio_final0"]),
+    ("上限 (正解拍注釈)", ["oracle", "oracle_fixedhands"]),
+]
+REF_NOTE = "参考: 学習データを含む"
+NOFOLD_NOTE = "分割表に無し (final0 使用)"
+BEAT_PY = ROOT / "beat_backends/beat_this/.venv/bin/python"
+BEAT_RUN = ROOT / "beat_backends/beat_this/run.py"
+
+
+def load_json(p):
+    with open(p, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def sorted_notes(notes):
+    return sorted(notes, key=lambda n: (n["onset"], n["pitch"]))
+
+
+def piece_checkpoint(slug: str) -> str:
+    folds = load_json(ROOT / "beat_backends/beat_this/asap_folds.json")
+    fold = folds.get(slug, {}).get("fold")
+    return f"fold{fold}" if fold is not None else "final0"
+
+
+def beat_info(dataset: str, slug: str, ckpt: str) -> Dict[str, Any]:
+    from mt.score.beats import load_beat_json
+
+    out = ROOT / "out/beats" / Path(dataset).name / "beat_this" / f"{slug}.{ckpt}.json"
+    if not out.exists() or out.stat().st_size == 0:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        wav = ROOT / dataset / f"{slug}.wav"
+        subprocess.run([str(BEAT_PY), str(BEAT_RUN), str(wav), str(out), ckpt], check=True)
+    d = load_beat_json(out)
+    return {"beats": d["beats"], "downbeats": d["downbeats"], "name": f"beat_this:{ckpt}"}
+
+
+def musescore_loads(xml: Path) -> Optional[bool]:
+    if shutil.which("mscore") is None:
+        return None
+    with tempfile.TemporaryDirectory() as td:
+        try:
+            r = subprocess.run(["mscore", "-o", os.path.join(td, "x.mscz"), str(xml)], capture_output=True,
+                               timeout=120)
+        except subprocess.TimeoutExpired:
+            return False
+        return r.returncode == 0
+
+
+def musescore_baseline(notes, out_dir: Path, slug: str) -> Path:
+    import pretty_midi
+
+    xml = out_dir / f"{slug}.musicxml"
+    if xml.exists() and xml.stat().st_size > 0:
+        return xml
+    out_dir.mkdir(parents=True, exist_ok=True)
+    mid = out_dir / f"{slug}.mid"
+    pm = pretty_midi.PrettyMIDI(initial_tempo=120)
+    ins = pretty_midi.Instrument(program=0)
+    for n in notes:
+        ins.notes.append(pretty_midi.Note(velocity=int(max(1, min(127, n.get("velocity", 64)))), pitch=int(n["pitch"]),
+                                          start=float(n["onset"]), end=max(float(n["offset"]), n["onset"] + 0.01)))
+    pm.instruments.append(ins)
+    pm.write(str(mid))
+    r = subprocess.run(["mscore", "-o", str(xml), str(mid)], capture_output=True, timeout=300)
+    if r.returncode != 0 or not xml.exists():
+        raise RuntimeError(f"mscore failed ({r.returncode}): {r.stderr[-300:]!r}")
+    return xml
+
+
+def run_piece(args) -> Dict[str, Any]:
+    dataset, tier, slug, methods = args
+    from mt.score.check import check_musicxml
+    from mt.score.fixed import fixed_bpm_score
+    from mt.score.from_musicxml import bar_sum_problems, read_musicxml
+    from mt.score.metrics import align_view, evaluate_view, label_notes, view_from_score
+    from mt.score.model import save_score
+    from mt.score.pipeline import make_score
+    from mt.score.write import write_midi, write_musicxml
+
+    dpath = ROOT / dataset
+    ds = Path(dataset).name
+    gt = load_json(dpath / f"{slug}.gt.json")
+    ann = load_json(dpath / f"{slug}.ann.json")
+    gt_notes = sorted_notes(gt["notes"])
+    if tier == "gt":
+        raw = gt_notes
+        labels = [{"hand": n.get("hand"), "score_beat": n.get("score_beat")} for n in raw]
+    else:
+        det = load_json(ROOT / "out/detect" / ds / "transkun" / f"{slug}.json")
+        raw = sorted_notes(det["notes"])
+        labels = label_notes(raw, gt_notes)
+    notes = [{k: n[k] for k in ("pitch", "onset", "offset", "velocity") if k in n} for n in raw]
+    inputs = [{**lab, "onset": n["onset"], "pitch": n["pitch"]} for n, lab in zip(notes, labels)]
+    n_lab = sum(1 for l in labels if l["score_beat"] is not None)
+    ckpt = piece_checkpoint(slug)
+    out_base = ROOT / "out/score" / ds / tier
+
+    piece: Dict[str, Any] = {
+        "slug": slug, "n_input": len(notes), "n_labelled": n_lab,
+        "label_coverage": n_lab / len(notes) if notes else None,
+        "n_gt": len(gt_notes), "audio_checkpoint": ckpt, "methods": {},
+    }
+
+    def build(m):
+        if m == "fixed":
+            return fixed_bpm_score(notes, 120)
+        if m == "ours_midi":
+            return make_score(notes)
+        if m == "ours_audio":
+            return make_score(notes, beat_info(dataset, slug, ckpt))
+        if m == "ours_audio_final0":
+            return make_score(notes, beat_info(dataset, slug, "final0"))
+        if m in ("oracle", "oracle_fixedhands"):
+            bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
+            return make_score(notes, bi, hands="fixed" if m == "oracle_fixedhands" else "tracking")
+        raise ValueError(m)
+
+    for m in methods:
+        t0 = time.time()
+        rec: Dict[str, Any] = {}
+        try:
+            if m == "musescore":
+                xml = musescore_baseline(notes, out_base / "musescore", slug)
+                view = align_view(read_musicxml(xml, 0.5), inputs)
+                rec["musescore_tempo_bpm"] = read_musicxml(xml, 0.5)["tempo_bpm"]
+                rec["musescore_pairs"] = view.get("time_axis", {}).get("n_pairs")
+                rec["parses"] = True
+                rec["bar_sum_problems"] = bar_sum_problems(xml)
+                rec["check_problems"] = None
+                rec["musescore_loads"] = True  # MuseScore produced this file itself
+            else:
+                doc = build(m)
+                d = out_base / m / slug
+                d.mkdir(parents=True, exist_ok=True)
+                save_score(doc, d / "score.json")
+                view = view_from_score(doc)
+                try:
+                    write_musicxml(doc, d / "out.musicxml")
+                    write_midi(doc, d / "out.mid")
+                    problems = check_musicxml(d / "out.musicxml", doc)
+                    rec["check_problems"] = len(problems)
+                    rec["check_messages"] = [str(p) for p in problems[:3]]
+                    rec["musescore_loads"] = musescore_loads(d / "out.musicxml")
+                except Exception as e:  # writer crash is a finding, metrics still computed
+                    rec["check_problems"] = None
+                    rec["write_error"] = f"{type(e).__name__}: {e}"
+                    rec["musescore_loads"] = None
+            rec.update(evaluate_view(view, ann, inputs))
+            rec["n_view_notes"] = len(view["notes"])
+            rec["time_signature"] = view["time_signature"]
+            rec["key_fifths"] = view["key_fifths"]
+        except Exception as e:
+            rec["error"] = f"{type(e).__name__}: {e}"
+        rec["seconds"] = round(time.time() - t0, 1)
+        if m in ("ours_audio", "ours_audio_final0"):
+            from mt.score.metrics import beat_f1
+
+            rec["checkpoint"] = ckpt if m == "ours_audio" else "final0"
+            raw = beat_info(dataset, slug, rec["checkpoint"])
+            # diagnostic only (not in the tables): the tracker's own output before the pipeline regularises the meter
+            rec["raw_tracker_beat_f1"] = beat_f1(ann["beats"], raw["beats"])
+            rec["raw_tracker_downbeat_f1"] = beat_f1(ann["downbeats"], raw["downbeats"])
+        piece["methods"][m] = rec
+        print(f"  [{slug[:20]}] {m}: " + (rec.get("error") or f"beatF1={rec['beat_f1']:.3f} barpos={rec['barpos_acc']}"),
+              flush=True)
+    piece["ref_time_signature"] = ann["time_signature"]
+    piece["ref_key_fifths"] = ann["key_fifths"]
+    return piece
+
+
+def _mean(xs):
+    xs = [x for x in xs if x is not None]
+    return sum(xs) / len(xs) if xs else None
+
+
+def summarize(pieces: List[Dict[str, Any]], method: str) -> Dict[str, Any]:
+    recs = [p["methods"][method] for p in pieces if method in p["methods"] and "error" not in p["methods"][method]]
+    s: Dict[str, Any] = {"n_pieces": len(recs)}
+    for k in ("beat_f1", "downbeat_f1", "hand_acc", "hand_coverage", "subbeat_acc", "barpos_acc"):
+        s[k] = _mean([r.get(k) for r in recs])
+    for k in ("ts_exact", "ts_numerator", "key_exact"):
+        s[k] = sum(1 for r in recs if r.get(k))
+    s["key_diff_abs_mean"] = _mean([abs(r["key_diff"]) for r in recs if "key_diff" in r])
+    s["hand_n"] = sum(r.get("hand_n", 0) for r in recs)
+    s["pos_n"] = sum(r.get("pos_n", 0) for r in recs)
+    s["offgrid_n"] = sum(r.get("offgrid_n", 0) for r in recs)
+    s["check_problems_total"] = sum(r["check_problems"] for r in recs if r.get("check_problems") is not None)
+    s["check_problem_pieces"] = sum(1 for r in recs if r.get("check_problems"))
+    s["bar_sum_problems_total"] = sum(r.get("bar_sum_problems") or 0 for r in recs)
+    loads = [r.get("musescore_loads") for r in recs]
+    s["musescore_loads_ok"] = sum(1 for x in loads if x is True)
+    s["musescore_loads_known"] = sum(1 for x in loads if x is not None)
+    s["errors"] = len(pieces) - len(recs)
+    return s
+
+
+def f3(x):
+    return "-" if x is None else f"{x:.3f}"
+
+
+def method_label(method, piece):
+    if method == "ours_audio_final0":
+        return f"{method} ({REF_NOTE})" + ("" if piece["audio_checkpoint"] != "final0" else f" [{NOFOLD_NOTE}]")
+    if method == "ours_audio":
+        return f"{method} ({piece['audio_checkpoint']})" + (f" [{NOFOLD_NOTE}]" if piece["audio_checkpoint"] == "final0" else "")
+    return method
+
+
+def checks_cell(r):
+    if r.get("write_error"):
+        return "NG: write error"
+    if r.get("check_problems") is None:
+        ok = r.get("parses") and r.get("bar_sum_problems") == 0
+        return "OK (parses, bar-sum 0)" if ok else f"parses={r.get('parses')}, bar-sum NG {r.get('bar_sum_problems')}"
+    return "OK" if r["check_problems"] == 0 else f"NG({r['check_problems']})"
+
+
+def loads_cell(r):
+    v = r.get("musescore_loads")
+    return "?" if v is None else ("yes" if v else "NO")
+
+
+HEADER = ("| Piece | Method | beat F1 | downbeat F1 | time sig | key | hand acc (n, coverage) | sub-beat acc | "
+          "bar-pos acc (n) | checks | MuseScore loads |\n|---|---|---|---|---|---|---|---|---|---|---|\n")
+
+
+def render_md(result: Dict[str, Any]) -> str:
+    pieces = result["pieces"]
+    n = len(pieces)
+    out = [f"# Score writing on {result['dataset']} (tier: {result['tier']})\n"]
+    out.append(f"Input notes: {'ground-truth performance' if result['tier'] == 'gt' else 'transkun detections with labels transferred by match_notes'}. "
+               f"Label coverage (labelled / input): " + ", ".join(
+                   f"{p['slug'].split('__')[0]} {p['label_coverage']:.1%}" for p in pieces) + ".\n")
+    out.append("Mean rows are macro means over pieces. 'ours_audio_final0' is trained on four of the five pieces "
+               "(optimistic reference, not for decisions). Time sig / key: method value, ✓ = equals annotation, key as "
+               "fifths (difference to annotation).\n")
+    for gname, methods in GROUPS:
+        ms = [m for m in methods if m in result["methods"]]
+        if not ms:
+            continue
+        out.append(f"\n## {gname}\n\n" + HEADER)
+        for m in ms:
+            for p in pieces:
+                r = p["methods"].get(m, {})
+                if "error" in r:
+                    out.append(f"| {p['slug']} | {method_label(m, p)} | ERROR: {r['error']} |||||||||\n")
+                    continue
+                ts = r["time_signature"]
+                key = f"{r['key_fifths']:+d} ({r['key_diff']:+d})"
+                hand = f"{f3(r['hand_acc'])} ({r['hand_n']}, {f3(r['hand_coverage'])})"
+                out.append(
+                    f"| {p['slug']} | {method_label(m, p)} | {f3(r['beat_f1'])} | {f3(r['downbeat_f1'])} | "
+                    f"{ts[0]}/{ts[1]} {'✓' if r['ts_exact'] else '✗'} | {key} {'✓' if r['key_exact'] else '✗'} | {hand} | "
+                    f"{f3(r['subbeat_acc'])} | {f3(r['barpos_acc'])} ({r['pos_n']}) | {checks_cell(r)} | {loads_cell(r)} |\n")
+            s = result["means"][m]
+            lbl = m + (f" ({REF_NOTE})" if m == "ours_audio_final0" else "")
+            chk = (f"{s['check_problems_total']} problems / {s['check_problem_pieces']} pieces"
+                   if m != "musescore" else f"bar-sum problems {s['bar_sum_problems_total']}")
+            ld = f"{s['musescore_loads_ok']}/{s['musescore_loads_known']}"
+            out.append(
+                f"| **mean** | **{lbl}** | {f3(s['beat_f1'])} | {f3(s['downbeat_f1'])} | {s['ts_exact']}/{s['n_pieces']} | "
+                f"{s['key_exact']}/{s['n_pieces']} | {f3(s['hand_acc'])} ({s['hand_n']}, {f3(s['hand_coverage'])}) | "
+                f"{f3(s['subbeat_acc'])} | {f3(s['barpos_acc'])} ({s['pos_n']}) | {chk} | {ld} |\n")
+    out.append("\nOff-grid reference notes (excluded from sub-beat / bar-pos accuracy): "
+               + ", ".join(f"{p['slug'].split('__')[0]} {next(iter(p['methods'].values())).get('offgrid_n', '?')}" for p in pieces) + ".\n")
+    return "".join(out)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Evaluate score writing on ASAP")
+    ap.add_argument("--dataset", required=True)
+    ap.add_argument("--tier", required=True, choices=["gt", "transkun"])
+    ap.add_argument("--methods", default=",".join(ALL_METHODS))
+    ap.add_argument("--results-dir", default="results")
+    ap.add_argument("--workers", type=int, default=5)
+    args = ap.parse_args(argv)
+    methods = [m.strip() for m in args.methods.split(",") if m.strip()]
+    bad = [m for m in methods if m not in ALL_METHODS]
+    if bad:
+        ap.error(f"unknown methods {bad}")
+    ds = Path(args.dataset).name
+    slugs = sorted(p.name[: -len(".gt.json")] for p in (ROOT / args.dataset).glob("*.gt.json"))
+    if not slugs:
+        print("no pieces found", file=sys.stderr)
+        return 1
+    # beat-tracker runs are cached; run them here (serially) so workers only read
+    if any(m.startswith("ours_audio") for m in methods):
+        for s in slugs:
+            if "ours_audio" in methods:
+                beat_info(args.dataset, s, piece_checkpoint(s))
+            if "ours_audio_final0" in methods:
+                beat_info(args.dataset, s, "final0")
+    jobs = [(args.dataset, args.tier, s, methods) for s in slugs]
+    if args.workers > 1:
+        with ProcessPoolExecutor(max_workers=args.workers) as ex:
+            pieces = list(ex.map(run_piece, jobs))
+    else:
+        pieces = [run_piece(j) for j in jobs]
+    result = {"dataset": ds, "tier": args.tier, "methods": methods, "pieces": pieces,
+              "means": {m: summarize(pieces, m) for m in methods}}
+    res_dir = ROOT / args.results_dir
+    res_dir.mkdir(parents=True, exist_ok=True)
+    jp = res_dir / f"score_{ds}_{args.tier}.json"
+    with open(jp, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=1, ensure_ascii=False)
+    (res_dir / f"score_{ds}_{args.tier}.md").write_text(render_md(result), encoding="utf-8")
+    print(f"wrote {jp}")
+    errs = [(p["slug"], m, r["error"]) for p in pieces for m, r in p["methods"].items() if "error" in r]
+    for e in errs:
+        print("ERROR", *e, file=sys.stderr)
+    return 1 if errs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
