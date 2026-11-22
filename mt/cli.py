@@ -47,6 +47,9 @@ def main():
                                    help="Checkpoint name passed to the beat backend")
     transcribe_parser.add_argument("--hands", type=str, default="tracking", choices=["tracking", "fixed"],
                                    help="Hand split for --beats midi / backend (default: tracking)")
+    transcribe_parser.add_argument("--meter", type=str, default="anchored", choices=["global", "anchored"],
+                                   help="Meter mode for --beats midi / backend: one global numerator/phase, or a grid "
+                                        "anchored on the tracker's downbeats (default: anchored)")
 
     args = parser.parse_args()
     
@@ -111,9 +114,9 @@ def transcribe(args):
             beats_json = os.path.join(output_dir, "beats.json")
             beat_info = run_beat_backend(args.beats, input_wav, beats_json, args.beat_checkpoint)
         print(f"Scoring notes with beats={args.beats}, hands={args.hands}...")
-        doc = make_score(notes, beat_info, hands=args.hands, source=source)
+        doc = make_score(notes, beat_info, hands=args.hands, source=source, meter=args.meter)
         if beat_info is not None:
-            doc["source"]["method"] = f"beats={args.beats};hands={args.hands}"
+            doc["source"]["method"] = f"beats={args.beats};hands={args.hands};meter={args.meter}"
     velocities = {i: n["velocity"] for i, n in enumerate(notes)}
 
     notes_json = os.path.join(output_dir, "notes.json")

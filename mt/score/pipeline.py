@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional
 from mt.score.beats import cover, midi_beats
 from mt.score.hands import split_fixed, split_tracking
 from mt.score.key import estimate_key_fifths
-from mt.score.meter import infer_meter
+from mt.score.meter import anchor_beats, infer_meter
 from mt.score.model import validate_score
 from mt.score.quantize import quantize
 from mt.score.tidy import tidy
@@ -16,6 +16,8 @@ def make_score(
     beat_info: Optional[Dict[str, Any]] = None,
     hands: str = "tracking",
     source: Optional[str] = None,
+    meter: str = "anchored",  # adopted on asap5 gt (stage 4g, see results/phase1b_summary.md)
+    key_profile: str = "temperley",  # adopted on asap5 gt (stage 4g; 5 pieces, no separate validation set)
 ) -> Dict[str, Any]:
     """Build a validated score JSON from note events (onset/offset in seconds).
 
@@ -23,6 +25,8 @@ def make_score(
     from a beat backend; None -> `midi_beats(notes)`."""
     if hands not in ("tracking", "fixed"):
         raise ValueError(f"unknown hands method {hands!r}")
+    if meter not in ("global", "anchored"):
+        raise ValueError(f"unknown meter mode {meter!r}")
     ordered = sorted(notes, key=lambda n: (n["onset"], n["pitch"]))
     if beat_info is None:
         beat_info = midi_beats(ordered)
@@ -39,16 +43,19 @@ def make_score(
         t_max = max(max(n["onset"], n["offset"]) for n in ordered)
     else:
         t_min = t_max = beats[0]
-    num, fd = infer_meter(beats, downbeats)
+    if meter == "anchored":
+        beats, num, fd = anchor_beats(beats, downbeats)
+    else:
+        num, fd = infer_meter(beats, downbeats)
     covered, n_pre = cover(beats, t_min, t_max)
     fd = (fd + n_pre) % num
     qn = quantize(ordered, covered)
-    key = estimate_key_fifths(ordered)
+    key = estimate_key_fifths(ordered, key_profile)
     staves = split_tracking(ordered) if hands == "tracking" else split_fixed(ordered)
     for q in qn:
         q["staff"] = staves[q["src"]]
     doc = {
-        "source": {"notes": source or "input note list", "method": f"beats={beat_name};hands={hands}"},
+        "source": {"notes": source or "input note list", "method": f"beats={beat_name};hands={hands};meter={meter}"},
         "time_signature": [num, 4],
         "key_fifths": key,
         "beats": covered,

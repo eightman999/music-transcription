@@ -173,6 +173,9 @@ PLAN.md 4.5 に基づく採用条件:
 
 - 手法: `fixed` / `musescore` (ベースライン)、`ours_midi` / `ours_audio` (beat_this の保留 fold チェックポイント) /
   `ours_audio_final0` (参考: 学習データを含む)、`oracle` / `oracle_fixedhands` (正解拍注釈)。
+- 拍子・小節頭は `--meter global|anchored` (`make_score(meter=...)`)、調は `make_score(key_profile=krumhansl|temperley|aarden|bellman)`。
+  `ours_audio` は global + krumhansl に固定、`ours_audio_anchored` は anchored、`ours_default` は `make_score` の既定値
+  (採否の根拠は `results/phase1b_summary.md` の「採否」。5 曲での選択で一般化はできない)。
 - 全手法を `mt/score/metrics.py` の同じ「view」に直して同じコードで採点する。MuseScore は MIDI のテンポを再推定して
   再配置するため、`align_view` が音の対応から秒軸を復元する。
 - 結果: `results/score_asap5_<tier>.{json,md}`、`results/phase1b_summary.md`。評価用データ (音声・MIDI・譜面) は git に入れない。

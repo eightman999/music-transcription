@@ -97,7 +97,7 @@ def test_source_method_recorded():
     notes = render(truth, 0.0)
     beats = [T0 + i * SP for i in range(16 * 4 + 1)]
     doc = make_score(notes, {"beats": beats, "downbeats": beats[::4]}, hands="fixed", source="x")
-    assert doc["source"] == {"notes": "x", "method": "beats=given;hands=fixed"}
+    assert doc["source"] == {"notes": "x", "method": "beats=given;hands=fixed;meter=anchored"}
 
 
 def test_cover_shifts_downbeat():
@@ -139,3 +139,11 @@ def test_make_score_never_mixes_beats(seed):
     for hands in ("tracking", "fixed"):
         doc = make_score(notes, {"beats": [0.5 * i for i in range(48)], "downbeats": []}, hands=hands)
         validate_score(doc)
+
+
+def test_anchored_meter_option():
+    notes = [{"pitch": 60, "onset": 0.5 * i, "offset": 0.5 * i + 0.25, "velocity": 80} for i in range(24)]
+    beats = [0.5 * i for i in range(25)]
+    doc = make_score(notes, {"beats": beats, "downbeats": beats[::4]}, meter="anchored")
+    assert doc["source"]["method"].endswith("meter=anchored")
+    assert doc["time_signature"] == [4, 4] and doc["first_downbeat"] == 0

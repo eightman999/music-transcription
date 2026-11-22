@@ -22,10 +22,13 @@ from typing import Any, Dict, List, Optional
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-ALL_METHODS = ["fixed", "musescore", "ours_midi", "ours_audio", "ours_audio_final0", "oracle", "oracle_fixedhands"]
+ALL_METHODS = ["fixed", "musescore", "ours_midi", "ours_audio", "ours_audio_anchored", "ours_audio_final0",
+               "ours_audio_final0_anchored", "ours_default", "oracle", "oracle_fixedhands"]
+REF_METHODS = ("ours_audio_final0", "ours_audio_final0_anchored")
+KEY_PROFILES = ["krumhansl", "temperley", "aarden", "bellman"]
 GROUPS = [
     ("ベースライン", ["fixed", "musescore"]),
-    ("提案手法", ["ours_midi", "ours_audio", "ours_audio_final0"]),
+    ("提案手法", ["ours_midi", "ours_audio", "ours_audio_anchored", "ours_default", "ours_audio_final0", "ours_audio_final0_anchored"]),
     ("上限 (正解拍注釈)", ["oracle", "oracle_fixedhands"]),
 ]
 REF_NOTE = "参考: 学習データを含む"
@@ -131,12 +134,20 @@ def run_piece(args) -> Dict[str, Any]:
     def build(m):
         if m == "fixed":
             return fixed_bpm_score(notes, 120)
+        # variants are named explicitly so that the tables keep comparing fixed variants whatever the defaults are
+        fixed_v = {"meter": "global", "key_profile": "krumhansl"}
         if m == "ours_midi":
-            return make_score(notes)
+            return make_score(notes, **fixed_v)
         if m == "ours_audio":
-            return make_score(notes, beat_info(dataset, slug, ckpt))
+            return make_score(notes, beat_info(dataset, slug, ckpt), **fixed_v)
+        if m == "ours_audio_anchored":
+            return make_score(notes, beat_info(dataset, slug, ckpt), meter="anchored", key_profile="krumhansl")
         if m == "ours_audio_final0":
-            return make_score(notes, beat_info(dataset, slug, "final0"))
+            return make_score(notes, beat_info(dataset, slug, "final0"), **fixed_v)
+        if m == "ours_audio_final0_anchored":
+            return make_score(notes, beat_info(dataset, slug, "final0"), meter="anchored", key_profile="krumhansl")
+        if m == "ours_default":  # make_score defaults + held-out audio beats
+            return make_score(notes, beat_info(dataset, slug, ckpt))
         if m in ("oracle", "oracle_fixedhands"):
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
             return make_score(notes, bi, hands="fixed" if m == "oracle_fixedhands" else "tracking")
@@ -179,10 +190,10 @@ def run_piece(args) -> Dict[str, Any]:
         except Exception as e:
             rec["error"] = f"{type(e).__name__}: {e}"
         rec["seconds"] = round(time.time() - t0, 1)
-        if m in ("ours_audio", "ours_audio_final0"):
+        if m.startswith("ours_audio") or m == "ours_default":
             from mt.score.metrics import beat_f1
 
-            rec["checkpoint"] = ckpt if m == "ours_audio" else "final0"
+            rec["checkpoint"] = "final0" if "final0" in m else ckpt
             raw = beat_info(dataset, slug, rec["checkpoint"])
             # diagnostic only (not in the tables): the tracker's own output before the pipeline regularises the meter
             rec["raw_tracker_beat_f1"] = beat_f1(ann["beats"], raw["beats"])
@@ -190,6 +201,12 @@ def run_piece(args) -> Dict[str, Any]:
         piece["methods"][m] = rec
         print(f"  [{slug[:20]}] {m}: " + (rec.get("error") or f"beatF1={rec['beat_f1']:.3f} barpos={rec['barpos_acc']}"),
               flush=True)
+    from mt.score.key import estimate_key_fifths
+
+    piece["key_profiles"] = {}
+    for prof in KEY_PROFILES:
+        k = estimate_key_fifths(notes, prof)
+        piece["key_profiles"][prof] = {"fifths": k, "exact": k == ann["key_fifths"]}
     piece["ref_time_signature"] = ann["time_signature"]
     piece["ref_key_fifths"] = ann["key_fifths"]
     return piece
@@ -226,9 +243,9 @@ def f3(x):
 
 
 def method_label(method, piece):
-    if method == "ours_audio_final0":
+    if method in REF_METHODS:
         return f"{method} ({REF_NOTE})" + ("" if piece["audio_checkpoint"] != "final0" else f" [{NOFOLD_NOTE}]")
-    if method == "ours_audio":
+    if method in ("ours_audio", "ours_audio_anchored", "ours_default"):
         return f"{method} ({piece['audio_checkpoint']})" + (f" [{NOFOLD_NOTE}]" if piece["audio_checkpoint"] == "final0" else "")
     return method
 
@@ -249,6 +266,29 @@ def loads_cell(r):
 
 HEADER = ("| Piece | Method | beat F1 | downbeat F1 | time sig | key | hand acc (n, coverage) | sub-beat acc | "
           "bar-pos acc (n) | checks | MuseScore loads |\n|---|---|---|---|---|---|---|---|---|---|---|\n")
+
+
+def key_profile_table(kp) -> str:
+    """Markdown table: per piece the estimated fifths per profile (✓ = equals the annotation)."""
+    if not kp:
+        return "(no key-profile data)"
+    profs = kp["profiles"]
+    lines = ["| Piece | annotated | " + " | ".join(profs) + " |", "|---|---|" + "---|" * len(profs)]
+    for p in kp["pieces"]:
+        cells = [f"{p[pr]['fifths']:+d} {'✓' if p[pr]['exact'] else '✗'}" for pr in profs]
+        lines.append(f"| {p['slug']} | {p['ref_key_fifths']:+d} | " + " | ".join(cells) + " |")
+    lines.append("| **exact matches** | | " + " | ".join(f"**{kp['exact'][pr]}/{len(kp['pieces'])}**" for pr in profs) + " |")
+    return "\n".join(lines)
+
+
+def key_profile_md(kp) -> str:
+    return "## Key profiles (estimated fifths from this tier's input notes, independent of beats)\n\n" + key_profile_table(kp) + "\n"
+
+
+def key_profile_summary(pieces) -> Dict[str, Any]:
+    rows = [{"slug": p["slug"], "ref_key_fifths": p["ref_key_fifths"], **p["key_profiles"]} for p in pieces]
+    return {"profiles": KEY_PROFILES, "pieces": rows,
+            "exact": {pr: sum(1 for r in rows if r[pr]["exact"]) for pr in KEY_PROFILES}}
 
 
 def render_md(result: Dict[str, Any]) -> str:
@@ -280,7 +320,7 @@ def render_md(result: Dict[str, Any]) -> str:
                     f"{ts[0]}/{ts[1]} {'✓' if r['ts_exact'] else '✗'} | {key} {'✓' if r['key_exact'] else '✗'} | {hand} | "
                     f"{f3(r['subbeat_acc'])} | {f3(r['barpos_acc'])} ({r['pos_n']}) | {checks_cell(r)} | {loads_cell(r)} |\n")
             s = result["means"][m]
-            lbl = m + (f" ({REF_NOTE})" if m == "ours_audio_final0" else "")
+            lbl = m + (f" ({REF_NOTE})" if m in REF_METHODS else "")
             chk = (f"{s['check_problems_total']} problems / {s['check_problem_pieces']} pieces"
                    if m != "musescore" else f"bar-sum problems {s['bar_sum_problems_total']}")
             ld = f"{s['musescore_loads_ok']}/{s['musescore_loads_known']}"
@@ -288,6 +328,7 @@ def render_md(result: Dict[str, Any]) -> str:
                 f"| **mean** | **{lbl}** | {f3(s['beat_f1'])} | {f3(s['downbeat_f1'])} | {s['ts_exact']}/{s['n_pieces']} | "
                 f"{s['key_exact']}/{s['n_pieces']} | {f3(s['hand_acc'])} ({s['hand_n']}, {f3(s['hand_coverage'])}) | "
                 f"{f3(s['subbeat_acc'])} | {f3(s['barpos_acc'])} ({s['pos_n']}) | {chk} | {ld} |\n")
+    out.append("\n" + key_profile_md(result.get("key_profiles")))
     out.append("\nOff-grid reference notes (excluded from sub-beat / bar-pos accuracy): "
                + ", ".join(f"{p['slug'].split('__')[0]} {next(iter(p['methods'].values())).get('offgrid_n', '?')}" for p in pieces) + ".\n")
     return "".join(out)
@@ -313,9 +354,9 @@ def main(argv=None):
     # beat-tracker runs are cached; run them here (serially) so workers only read
     if any(m.startswith("ours_audio") for m in methods):
         for s in slugs:
-            if "ours_audio" in methods:
+            if any(m in methods for m in ("ours_audio", "ours_audio_anchored", "ours_default")):
                 beat_info(args.dataset, s, piece_checkpoint(s))
-            if "ours_audio_final0" in methods:
+            if any(m in methods for m in REF_METHODS):
                 beat_info(args.dataset, s, "final0")
     jobs = [(args.dataset, args.tier, s, methods) for s in slugs]
     if args.workers > 1:
@@ -324,7 +365,8 @@ def main(argv=None):
     else:
         pieces = [run_piece(j) for j in jobs]
     result = {"dataset": ds, "tier": args.tier, "methods": methods, "pieces": pieces,
-              "means": {m: summarize(pieces, m) for m in methods}}
+              "means": {m: summarize(pieces, m) for m in methods},
+              "key_profiles": key_profile_summary(pieces)}
     res_dir = ROOT / args.results_dir
     res_dir.mkdir(parents=True, exist_ok=True)
     jp = res_dir / f"score_{ds}_{args.tier}.json"

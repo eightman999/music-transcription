@@ -33,3 +33,25 @@ def test_a_minor_and_c_minor():
 
 def test_empty():
     assert estimate_key_fifths([]) == 0
+
+
+def test_profiles_equal_music21():
+    from music21.analysis import discrete as d
+    from mt.score import key as K
+
+    for name, cls in (("krumhansl", d.KrumhanslSchmuckler), ("temperley", d.TemperleyKostkaPayne),
+                      ("aarden", d.AardenEssen), ("bellman", d.BellmanBudge)):
+        major, minor = K.PROFILES[name]
+        assert list(major) == list(cls().getWeights("major")), name
+        assert list(minor) == list(cls().getWeights("minor")), name
+
+
+@pytest.mark.parametrize("profile", ["krumhansl", "temperley", "aarden", "bellman"])
+def test_profiles_run(profile):
+    assert estimate_key_fifths(passage(0), profile) == 0
+    assert estimate_key_fifths(passage(2), profile) == 2
+
+
+def test_unknown_profile():
+    with pytest.raises(ValueError):
+        estimate_key_fifths(passage(0), "x")

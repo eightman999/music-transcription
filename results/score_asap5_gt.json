@@ -6,7 +6,10 @@
   "musescore",
   "ours_midi",
   "ours_audio",
+  "ours_audio_anchored",
   "ours_audio_final0",
+  "ours_audio_final0_anchored",
+  "ours_default",
   "oracle",
   "oracle_fixedhands"
  ],
@@ -43,7 +46,7 @@
       4
      ],
      "key_fifths": 0,
-     "seconds": 3.1
+     "seconds": 3.5
     },
     "musescore": {
      "musescore_tempo_bpm": 181.0,
@@ -72,11 +75,33 @@
       4
      ],
      "key_fifths": 1,
-     "seconds": 1.0
+     "seconds": 1.1
     },
     "ours_midi": {
-     "error": "ValueError: staff 2 beat 161 (ticks 1932..1944) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9])",
-     "seconds": 0.1
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.3179611650485437,
+     "downbeat_f1": 0.1437908496732026,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "key_exact": false,
+     "key_diff": 1,
+     "hand_n": 2528,
+     "hand_labelled": 2536,
+     "hand_acc": 0.8568037974683544,
+     "hand_coverage": 0.9968454258675079,
+     "pos_n": 2263,
+     "offgrid_n": 273,
+     "subbeat_acc": 0.3583738400353513,
+     "barpos_acc": 0.11621741051701281,
+     "n_view_notes": 2600,
+     "time_signature": [
+      4,
+      4
+     ],
+     "key_fifths": 2,
+     "seconds": 2.8
     },
     "ours_audio": {
      "check_problems": 0,
@@ -102,7 +127,36 @@
       4
      ],
      "key_fifths": 2,
-     "seconds": 2.5,
+     "seconds": 2.9,
+     "checkpoint": "fold2",
+     "raw_tracker_beat_f1": 0.7914032869785083,
+     "raw_tracker_downbeat_f1": 0.6542553191489361
+    },
+    "ours_audio_anchored": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.7647058823529411,
+     "downbeat_f1": 0.7605633802816901,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": false,
+     "key_diff": 1,
+     "hand_n": 2530,
+     "hand_labelled": 2536,
+     "hand_acc": 0.8569169960474309,
+     "hand_coverage": 0.9976340694006309,
+     "pos_n": 2263,
+     "offgrid_n": 273,
+     "subbeat_acc": 0.7507733097657976,
+     "barpos_acc": 0.7229341581970835,
+     "n_view_notes": 2602,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": 2,
+     "seconds": 2.9,
      "checkpoint": "fold2",
      "raw_tracker_beat_f1": 0.7914032869785083,
      "raw_tracker_downbeat_f1": 0.6542553191489361
@@ -136,6 +190,64 @@
      "raw_tracker_beat_f1": 0.8975,
      "raw_tracker_downbeat_f1": 0.9211822660098523
     },
+    "ours_audio_final0_anchored": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.8901869158878505,
+     "downbeat_f1": 0.9044289044289044,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": false,
+     "key_diff": 1,
+     "hand_n": 2529,
+     "hand_labelled": 2536,
+     "hand_acc": 0.8576512455516014,
+     "hand_coverage": 0.9972397476340694,
+     "pos_n": 2263,
+     "offgrid_n": 273,
+     "subbeat_acc": 0.8599204595669465,
+     "barpos_acc": 0.8510826336721167,
+     "n_view_notes": 2600,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": 2,
+     "seconds": 3.2,
+     "checkpoint": "final0",
+     "raw_tracker_beat_f1": 0.8975,
+     "raw_tracker_downbeat_f1": 0.9211822660098523
+    },
+    "ours_default": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.7647058823529411,
+     "downbeat_f1": 0.7605633802816901,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 2530,
+     "hand_labelled": 2536,
+     "hand_acc": 0.8569169960474309,
+     "hand_coverage": 0.9976340694006309,
+     "pos_n": 2263,
+     "offgrid_n": 273,
+     "subbeat_acc": 0.7507733097657976,
+     "barpos_acc": 0.7229341581970835,
+     "n_view_notes": 2602,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": 1,
+     "seconds": 3.0,
+     "checkpoint": "fold2",
+     "raw_tracker_beat_f1": 0.7914032869785083,
+     "raw_tracker_downbeat_f1": 0.6542553191489361
+    },
     "oracle": {
      "check_problems": 0,
      "check_messages": [],
@@ -144,8 +256,8 @@
      "downbeat_f1": 1.0,
      "ts_exact": true,
      "ts_numerator": true,
-     "key_exact": false,
-     "key_diff": 1,
+     "key_exact": true,
+     "key_diff": 0,
      "hand_n": 2532,
      "hand_labelled": 2536,
      "hand_acc": 0.8570300157977883,
@@ -159,8 +271,8 @@
       2,
       4
      ],
-     "key_fifths": 2,
-     "seconds": 2.5
+     "key_fifths": 1,
+     "seconds": 2.6
     },
     "oracle_fixedhands": {
      "check_problems": 0,
@@ -170,8 +282,8 @@
      "downbeat_f1": 1.0,
      "ts_exact": true,
      "ts_numerator": true,
-     "key_exact": false,
-     "key_diff": 1,
+     "key_exact": true,
+     "key_diff": 0,
      "hand_n": 2532,
      "hand_labelled": 2536,
      "hand_acc": 0.7614533965244866,
@@ -185,8 +297,26 @@
       2,
       4
      ],
-     "key_fifths": 2,
-     "seconds": 2.4
+     "key_fifths": 1,
+     "seconds": 2.7
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": 2,
+     "exact": false
+    },
+    "temperley": {
+     "fifths": 1,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 1,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 1,
+     "exact": true
     }
    },
    "ref_time_signature": [
@@ -227,7 +357,7 @@
       4
      ],
      "key_fifths": 0,
-     "seconds": 2.6
+     "seconds": 3.0
     },
     "musescore": {
      "musescore_tempo_bpm": 157.0,
@@ -282,21 +412,152 @@
       4
      ],
      "key_fifths": -3,
-     "seconds": 2.1
+     "seconds": 2.2
     },
     "ours_audio": {
-     "error": "ValueError: staff 1 beat 18 (ticks 216..228) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 1 beat 89 (ticks 1068..1080) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 1 beat 93 (ticks 1116..1128) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9])",
-     "seconds": 0.0,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.6785714285714286,
+     "downbeat_f1": 0.24489795918367344,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 1960,
+     "hand_labelled": 1978,
+     "hand_acc": 0.8734693877551021,
+     "hand_coverage": 0.9908998988877654,
+     "pos_n": 1962,
+     "offgrid_n": 16,
+     "subbeat_acc": 0.48521916411824667,
+     "barpos_acc": 0.14678899082568808,
+     "n_view_notes": 2093,
+     "time_signature": [
+      3,
+      4
+     ],
+     "key_fifths": -3,
+     "seconds": 2.4,
+     "checkpoint": "fold7",
+     "raw_tracker_beat_f1": 0.6785714285714286,
+     "raw_tracker_downbeat_f1": 0.7434554973821988
+    },
+    "ours_audio_anchored": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.5434173669467787,
+     "downbeat_f1": 0.6729857819905214,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 1968,
+     "hand_labelled": 1978,
+     "hand_acc": 0.8734756097560976,
+     "hand_coverage": 0.9949443882709808,
+     "pos_n": 1962,
+     "offgrid_n": 16,
+     "subbeat_acc": 0.4429153924566769,
+     "barpos_acc": 0.20948012232415902,
+     "n_view_notes": 2101,
+     "time_signature": [
+      3,
+      4
+     ],
+     "key_fifths": -3,
+     "seconds": 2.6,
      "checkpoint": "fold7",
      "raw_tracker_beat_f1": 0.6785714285714286,
      "raw_tracker_downbeat_f1": 0.7434554973821988
     },
     "ours_audio_final0": {
-     "error": "ValueError: staff 1 beat 122 (ticks 1464..1476) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9])",
-     "seconds": 0.0,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.8298429319371728,
+     "downbeat_f1": 0.2604166666666667,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 1968,
+     "hand_labelled": 1978,
+     "hand_acc": 0.8734756097560976,
+     "hand_coverage": 0.9949443882709808,
+     "pos_n": 1962,
+     "offgrid_n": 16,
+     "subbeat_acc": 0.626401630988787,
+     "barpos_acc": 0.23853211009174313,
+     "n_view_notes": 2099,
+     "time_signature": [
+      4,
+      4
+     ],
+     "key_fifths": -3,
+     "seconds": 2.5,
      "checkpoint": "final0",
      "raw_tracker_beat_f1": 0.8298429319371728,
      "raw_tracker_downbeat_f1": 0.8415300546448087
+    },
+    "ours_audio_final0_anchored": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.6219512195121951,
+     "downbeat_f1": 0.7475728155339807,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 1976,
+     "hand_labelled": 1978,
+     "hand_acc": 0.8739878542510121,
+     "hand_coverage": 0.9989888776541962,
+     "pos_n": 1962,
+     "offgrid_n": 16,
+     "subbeat_acc": 0.5045871559633027,
+     "barpos_acc": 0.4617737003058104,
+     "n_view_notes": 2107,
+     "time_signature": [
+      4,
+      4
+     ],
+     "key_fifths": -3,
+     "seconds": 2.5,
+     "checkpoint": "final0",
+     "raw_tracker_beat_f1": 0.8298429319371728,
+     "raw_tracker_downbeat_f1": 0.8415300546448087
+    },
+    "ours_default": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.5434173669467787,
+     "downbeat_f1": 0.6729857819905214,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 1968,
+     "hand_labelled": 1978,
+     "hand_acc": 0.8734756097560976,
+     "hand_coverage": 0.9949443882709808,
+     "pos_n": 1962,
+     "offgrid_n": 16,
+     "subbeat_acc": 0.4429153924566769,
+     "barpos_acc": 0.20948012232415902,
+     "n_view_notes": 2101,
+     "time_signature": [
+      3,
+      4
+     ],
+     "key_fifths": -3,
+     "seconds": 2.7,
+     "checkpoint": "fold7",
+     "raw_tracker_beat_f1": 0.6785714285714286,
+     "raw_tracker_downbeat_f1": 0.7434554973821988
     },
     "oracle": {
      "check_problems": 0,
@@ -322,7 +583,7 @@
       4
      ],
      "key_fifths": -3,
-     "seconds": 2.0
+     "seconds": 2.4
     },
     "oracle_fixedhands": {
      "check_problems": 0,
@@ -348,7 +609,25 @@
       4
      ],
      "key_fifths": -3,
-     "seconds": 2.1
+     "seconds": 2.2
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": -3,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -3,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -3,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": -3,
+     "exact": true
     }
    },
    "ref_time_signature": [
@@ -389,7 +668,7 @@
       4
      ],
      "key_fifths": 0,
-     "seconds": 3.6
+     "seconds": 4.3
     },
     "musescore": {
      "musescore_tempo_bpm": 148.0,
@@ -418,22 +697,175 @@
       4
      ],
      "key_fifths": -4,
-     "seconds": 1.3
+     "seconds": 1.4
     },
     "ours_midi": {
-     "error": "ValueError: staff 1 beat 221 (ticks 2652..2664) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 176 (ticks 2112..2124) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8])",
-     "seconds": 0.1
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.32077764277035237,
+     "downbeat_f1": 0.13559322033898305,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3376,
+     "hand_labelled": 3386,
+     "hand_acc": 0.8033175355450237,
+     "hand_coverage": 0.9970466627288836,
+     "pos_n": 2693,
+     "offgrid_n": 693,
+     "subbeat_acc": 0.27701448199034534,
+     "barpos_acc": 0.07166728555514296,
+     "n_view_notes": 4082,
+     "time_signature": [
+      4,
+      4
+     ],
+     "key_fifths": -4,
+     "seconds": 4.0
     },
     "ours_audio": {
-     "error": "ValueError: staff 2 beat 321 (ticks 3852..3864) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 366 (ticks 4392..4404) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 459 (ticks 5508..5520) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9])",
-     "seconds": 0.1,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.7287356321839079,
+     "downbeat_f1": 0.45011600928074247,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3369,
+     "hand_labelled": 3386,
+     "hand_acc": 0.8043929949539923,
+     "hand_coverage": 0.9949793266391022,
+     "pos_n": 2693,
+     "offgrid_n": 693,
+     "subbeat_acc": 0.46936502042331973,
+     "barpos_acc": 0.31414779056813963,
+     "n_view_notes": 4071,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": -4,
+     "seconds": 3.9,
+     "checkpoint": "final0",
+     "raw_tracker_beat_f1": 0.7287356321839079,
+     "raw_tracker_downbeat_f1": 0.7061503416856493
+    },
+    "ours_audio_anchored": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.626984126984127,
+     "downbeat_f1": 0.64,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3380,
+     "hand_labelled": 3386,
+     "hand_acc": 0.8038461538461539,
+     "hand_coverage": 0.9982279976373302,
+     "pos_n": 2693,
+     "offgrid_n": 693,
+     "subbeat_acc": 0.4225770516152989,
+     "barpos_acc": 0.3486817675454883,
+     "n_view_notes": 4087,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": -4,
+     "seconds": 4.5,
      "checkpoint": "final0",
      "raw_tracker_beat_f1": 0.7287356321839079,
      "raw_tracker_downbeat_f1": 0.7061503416856493
     },
     "ours_audio_final0": {
-     "error": "ValueError: staff 2 beat 321 (ticks 3852..3864) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 366 (ticks 4392..4404) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 459 (ticks 5508..5520) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9])",
-     "seconds": 0.1,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.7287356321839079,
+     "downbeat_f1": 0.45011600928074247,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3369,
+     "hand_labelled": 3386,
+     "hand_acc": 0.8043929949539923,
+     "hand_coverage": 0.9949793266391022,
+     "pos_n": 2693,
+     "offgrid_n": 693,
+     "subbeat_acc": 0.46936502042331973,
+     "barpos_acc": 0.31414779056813963,
+     "n_view_notes": 4071,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": -4,
+     "seconds": 4.3,
+     "checkpoint": "final0",
+     "raw_tracker_beat_f1": 0.7287356321839079,
+     "raw_tracker_downbeat_f1": 0.7061503416856493
+    },
+    "ours_audio_final0_anchored": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.626984126984127,
+     "downbeat_f1": 0.64,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3380,
+     "hand_labelled": 3386,
+     "hand_acc": 0.8038461538461539,
+     "hand_coverage": 0.9982279976373302,
+     "pos_n": 2693,
+     "offgrid_n": 693,
+     "subbeat_acc": 0.4225770516152989,
+     "barpos_acc": 0.3486817675454883,
+     "n_view_notes": 4087,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": -4,
+     "seconds": 4.3,
+     "checkpoint": "final0",
+     "raw_tracker_beat_f1": 0.7287356321839079,
+     "raw_tracker_downbeat_f1": 0.7061503416856493
+    },
+    "ours_default": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.626984126984127,
+     "downbeat_f1": 0.64,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3380,
+     "hand_labelled": 3386,
+     "hand_acc": 0.8038461538461539,
+     "hand_coverage": 0.9982279976373302,
+     "pos_n": 2693,
+     "offgrid_n": 693,
+     "subbeat_acc": 0.4225770516152989,
+     "barpos_acc": 0.3486817675454883,
+     "n_view_notes": 4087,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": -4,
+     "seconds": 4.0,
      "checkpoint": "final0",
      "raw_tracker_beat_f1": 0.7287356321839079,
      "raw_tracker_downbeat_f1": 0.7061503416856493
@@ -454,15 +886,15 @@
      "hand_coverage": 0.9961606615475487,
      "pos_n": 2693,
      "offgrid_n": 693,
-     "subbeat_acc": 0.6906795395469736,
-     "barpos_acc": 0.681767545488303,
+     "subbeat_acc": 0.6903082064611957,
+     "barpos_acc": 0.681396212402525,
      "n_view_notes": 4070,
      "time_signature": [
       2,
       4
      ],
      "key_fifths": -4,
-     "seconds": 3.1
+     "seconds": 3.3
     },
     "oracle_fixedhands": {
      "check_problems": 0,
@@ -480,15 +912,33 @@
      "hand_coverage": 0.9961606615475487,
      "pos_n": 2693,
      "offgrid_n": 693,
-     "subbeat_acc": 0.6906795395469736,
-     "barpos_acc": 0.681767545488303,
+     "subbeat_acc": 0.6903082064611957,
+     "barpos_acc": 0.681396212402525,
      "n_view_notes": 4070,
      "time_signature": [
       2,
       4
      ],
      "key_fifths": -4,
-     "seconds": 3.0
+     "seconds": 3.2
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": -4,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -4,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -5,
+     "exact": false
+    },
+    "bellman": {
+     "fifths": -4,
+     "exact": true
     }
    },
    "ref_time_signature": [
@@ -529,7 +979,7 @@
       4
      ],
      "key_fifths": 0,
-     "seconds": 2.3
+     "seconds": 2.5
     },
     "musescore": {
      "musescore_tempo_bpm": 170.0,
@@ -558,11 +1008,33 @@
       4
      ],
      "key_fifths": -3,
-     "seconds": 0.4
+     "seconds": 0.5
     },
     "ours_midi": {
-     "error": "ValueError: staff 2 beat 73 (ticks 876..888) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8])",
-     "seconds": 0.1
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.23770491803278687,
+     "downbeat_f1": 0.1,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 1009,
+     "hand_labelled": 1010,
+     "hand_acc": 0.8662041625371655,
+     "hand_coverage": 0.999009900990099,
+     "pos_n": 1004,
+     "offgrid_n": 6,
+     "subbeat_acc": 0.25298804780876494,
+     "barpos_acc": 0.05876494023904383,
+     "n_view_notes": 1247,
+     "time_signature": [
+      4,
+      4
+     ],
+     "key_fifths": -3,
+     "seconds": 2.0
     },
     "ours_audio": {
      "check_problems": 0,
@@ -588,7 +1060,36 @@
       4
      ],
      "key_fifths": -3,
-     "seconds": 1.6,
+     "seconds": 1.8,
+     "checkpoint": "fold0",
+     "raw_tracker_beat_f1": 0.6740947075208914,
+     "raw_tracker_downbeat_f1": 0.3974358974358975
+    },
+    "ours_audio_anchored": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.6113744075829385,
+     "downbeat_f1": 0.37125748502994016,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 1005,
+     "hand_labelled": 1010,
+     "hand_acc": 0.8656716417910447,
+     "hand_coverage": 0.995049504950495,
+     "pos_n": 1004,
+     "offgrid_n": 6,
+     "subbeat_acc": 0.5856573705179283,
+     "barpos_acc": 0.2818725099601594,
+     "n_view_notes": 1242,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": -3,
+     "seconds": 1.9,
      "checkpoint": "fold0",
      "raw_tracker_beat_f1": 0.6740947075208914,
      "raw_tracker_downbeat_f1": 0.3974358974358975
@@ -617,10 +1118,68 @@
       4
      ],
      "key_fifths": -3,
-     "seconds": 1.5,
+     "seconds": 1.8,
      "checkpoint": "final0",
      "raw_tracker_beat_f1": 0.7939393939393938,
      "raw_tracker_downbeat_f1": 0.5873015873015873
+    },
+    "ours_audio_final0_anchored": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.6956521739130435,
+     "downbeat_f1": 0.5323741007194245,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 1006,
+     "hand_labelled": 1010,
+     "hand_acc": 0.8658051689860835,
+     "hand_coverage": 0.996039603960396,
+     "pos_n": 1004,
+     "offgrid_n": 6,
+     "subbeat_acc": 0.704183266932271,
+     "barpos_acc": 0.3715139442231076,
+     "n_view_notes": 1241,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": -3,
+     "seconds": 1.8,
+     "checkpoint": "final0",
+     "raw_tracker_beat_f1": 0.7939393939393938,
+     "raw_tracker_downbeat_f1": 0.5873015873015873
+    },
+    "ours_default": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.6113744075829385,
+     "downbeat_f1": 0.37125748502994016,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 1005,
+     "hand_labelled": 1010,
+     "hand_acc": 0.8656716417910447,
+     "hand_coverage": 0.995049504950495,
+     "pos_n": 1004,
+     "offgrid_n": 6,
+     "subbeat_acc": 0.5856573705179283,
+     "barpos_acc": 0.2818725099601594,
+     "n_view_notes": 1242,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": -3,
+     "seconds": 1.9,
+     "checkpoint": "fold0",
+     "raw_tracker_beat_f1": 0.6740947075208914,
+     "raw_tracker_downbeat_f1": 0.3974358974358975
     },
     "oracle": {
      "check_problems": 0,
@@ -646,7 +1205,7 @@
       4
      ],
      "key_fifths": -3,
-     "seconds": 1.4
+     "seconds": 1.6
     },
     "oracle_fixedhands": {
      "check_problems": 0,
@@ -672,7 +1231,25 @@
       4
      ],
      "key_fifths": -3,
-     "seconds": 1.5
+     "seconds": 1.8
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": -3,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -3,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -3,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": -3,
+     "exact": true
     }
    },
    "ref_time_signature": [
@@ -713,7 +1290,7 @@
       4
      ],
      "key_fifths": 0,
-     "seconds": 3.4
+     "seconds": 3.8
     },
     "musescore": {
      "musescore_tempo_bpm": 98.0,
@@ -745,8 +1322,30 @@
      "seconds": 0.8
     },
     "ours_midi": {
-     "error": "ValueError: staff 2 beat 402 (ticks 4824..4836) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 485 (ticks 5820..5832) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8])",
-     "seconds": 0.2
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.3688073394495413,
+     "downbeat_f1": 0.13249211356466875,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 2267,
+     "hand_labelled": 2269,
+     "hand_acc": 0.8958976621085134,
+     "hand_coverage": 0.999118554429264,
+     "pos_n": 2269,
+     "offgrid_n": 0,
+     "subbeat_acc": 0.3239312472454826,
+     "barpos_acc": 0.09034817100044072,
+     "n_view_notes": 2361,
+     "time_signature": [
+      3,
+      4
+     ],
+     "key_fifths": 3,
+     "seconds": 3.3
     },
     "ours_audio": {
      "check_problems": 0,
@@ -772,7 +1371,36 @@
       4
      ],
      "key_fifths": 3,
-     "seconds": 2.4,
+     "seconds": 2.9,
+     "checkpoint": "fold4",
+     "raw_tracker_beat_f1": 0.808839779005525,
+     "raw_tracker_downbeat_f1": 0.8438538205980066
+    },
+    "ours_audio_anchored": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.8226652675760755,
+     "downbeat_f1": 0.7463556851311953,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 2244,
+     "hand_labelled": 2269,
+     "hand_acc": 0.8943850267379679,
+     "hand_coverage": 0.9889819303658,
+     "pos_n": 2269,
+     "offgrid_n": 0,
+     "subbeat_acc": 0.6319964742177171,
+     "barpos_acc": 0.3234905244601146,
+     "n_view_notes": 2337,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": 3,
+     "seconds": 2.7,
      "checkpoint": "fold4",
      "raw_tracker_beat_f1": 0.808839779005525,
      "raw_tracker_downbeat_f1": 0.8438538205980066
@@ -806,6 +1434,64 @@
      "raw_tracker_beat_f1": 0.9735349716446126,
      "raw_tracker_downbeat_f1": 0.9492753623188405
     },
+    "ours_audio_final0_anchored": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.9156193895870737,
+     "downbeat_f1": 0.9424460431654675,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 2267,
+     "hand_labelled": 2269,
+     "hand_acc": 0.8958976621085134,
+     "hand_coverage": 0.999118554429264,
+     "pos_n": 2269,
+     "offgrid_n": 0,
+     "subbeat_acc": 0.8453063023358308,
+     "barpos_acc": 0.8232701630674306,
+     "n_view_notes": 2361,
+     "time_signature": [
+      4,
+      4
+     ],
+     "key_fifths": 3,
+     "seconds": 3.2,
+     "checkpoint": "final0",
+     "raw_tracker_beat_f1": 0.9735349716446126,
+     "raw_tracker_downbeat_f1": 0.9492753623188405
+    },
+    "ours_default": {
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.8226652675760755,
+     "downbeat_f1": 0.7463556851311953,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 2244,
+     "hand_labelled": 2269,
+     "hand_acc": 0.8943850267379679,
+     "hand_coverage": 0.9889819303658,
+     "pos_n": 2269,
+     "offgrid_n": 0,
+     "subbeat_acc": 0.6319964742177171,
+     "barpos_acc": 0.3234905244601146,
+     "n_view_notes": 2337,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": 3,
+     "seconds": 2.8,
+     "checkpoint": "fold4",
+     "raw_tracker_beat_f1": 0.808839779005525,
+     "raw_tracker_downbeat_f1": 0.8438538205980066
+    },
     "oracle": {
      "check_problems": 0,
      "check_messages": [],
@@ -830,7 +1516,7 @@
       4
      ],
      "key_fifths": 3,
-     "seconds": 2.5
+     "seconds": 2.6
     },
     "oracle_fixedhands": {
      "check_problems": 0,
@@ -856,7 +1542,25 @@
       4
      ],
      "key_fifths": 3,
-     "seconds": 2.3
+     "seconds": 2.7
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": 3,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": 3,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 3,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 3,
+     "exact": true
     }
    },
    "ref_time_signature": [
@@ -912,70 +1616,136 @@
    "errors": 0
   },
   "ours_midi": {
-   "n_pieces": 1,
-   "beat_f1": 0.2866666666666666,
-   "downbeat_f1": 0.13872832369942195,
-   "hand_acc": 0.8736040609137056,
-   "hand_coverage": 0.9959555106167847,
-   "subbeat_acc": 0.29204892966360857,
-   "barpos_acc": 0.06422018348623854,
-   "ts_exact": 0,
-   "ts_numerator": 0,
-   "key_exact": 1,
-   "key_diff_abs_mean": 0.0,
-   "hand_n": 1970,
-   "pos_n": 1962,
-   "offgrid_n": 16,
-   "check_problems_total": 0,
-   "check_problem_pieces": 0,
-   "bar_sum_problems_total": 0,
-   "musescore_loads_ok": 1,
-   "musescore_loads_known": 1,
-   "errors": 4
-  },
-  "ours_audio": {
-   "n_pieces": 3,
-   "beat_f1": 0.7581125911683082,
-   "downbeat_f1": 0.44318278571152137,
-   "hand_acc": 0.8718970348821986,
-   "hand_coverage": 0.9918159438390393,
-   "subbeat_acc": 0.645985918676836,
-   "barpos_acc": 0.2941661464620961,
+   "n_pieces": 5,
+   "beat_f1": 0.3063835463935781,
+   "downbeat_f1": 0.13012090145525526,
+   "hand_acc": 0.8591654437145525,
+   "hand_coverage": 0.9975952109265078,
+   "subbeat_acc": 0.30087130934871054,
+   "barpos_acc": 0.08024359815957578,
    "ts_exact": 1,
    "ts_numerator": 1,
-   "key_exact": 2,
-   "key_diff_abs_mean": 0.3333333333333333,
-   "hand_n": 5768,
-   "pos_n": 5536,
-   "offgrid_n": 279,
+   "key_exact": 4,
+   "key_diff_abs_mean": 0.2,
+   "hand_n": 11150,
+   "pos_n": 10191,
+   "offgrid_n": 988,
    "check_problems_total": 0,
    "check_problem_pieces": 0,
    "bar_sum_problems_total": 0,
-   "musescore_loads_ok": 3,
-   "musescore_loads_known": 3,
-   "errors": 2
+   "musescore_loads_ok": 5,
+   "musescore_loads_known": 5,
+   "errors": 0
   },
-  "ours_audio_final0": {
-   "n_pieces": 3,
-   "beat_f1": 0.8895393510718699,
-   "downbeat_f1": 0.4941783511835654,
-   "hand_acc": 0.8735912970130064,
-   "hand_coverage": 0.9961515627860381,
-   "subbeat_acc": 0.7989839444900775,
-   "barpos_acc": 0.37857423200372536,
+  "ours_audio": {
+   "n_pieces": 5,
+   "beat_f1": 0.7363289668520522,
+   "downbeat_f1": 0.40491246511979595,
+   "hand_acc": 0.858710697471138,
+   "hand_coverage": 0.9922654114087971,
+   "subbeat_acc": 0.5785083881144149,
+   "barpos_acc": 0.26868704415602324,
    "ts_exact": 2,
    "ts_numerator": 2,
-   "key_exact": 2,
-   "key_diff_abs_mean": 0.3333333333333333,
-   "hand_n": 5792,
-   "pos_n": 5536,
-   "offgrid_n": 279,
+   "key_exact": 4,
+   "key_diff_abs_mean": 0.2,
+   "hand_n": 11097,
+   "pos_n": 10191,
+   "offgrid_n": 988,
    "check_problems_total": 0,
    "check_problem_pieces": 0,
    "bar_sum_problems_total": 0,
-   "musescore_loads_ok": 3,
-   "musescore_loads_known": 3,
-   "errors": 2
+   "musescore_loads_ok": 5,
+   "musescore_loads_known": 5,
+   "errors": 0
+  },
+  "ours_audio_anchored": {
+   "n_pieces": 5,
+   "beat_f1": 0.6738294102885721,
+   "downbeat_f1": 0.6382324664866694,
+   "hand_acc": 0.8588590856357389,
+   "hand_coverage": 0.9949675781250473,
+   "subbeat_acc": 0.5667839197146838,
+   "barpos_acc": 0.37729181649740096,
+   "ts_exact": 2,
+   "ts_numerator": 2,
+   "key_exact": 4,
+   "key_diff_abs_mean": 0.2,
+   "hand_n": 11127,
+   "pos_n": 10191,
+   "offgrid_n": 988,
+   "check_problems_total": 0,
+   "check_problem_pieces": 0,
+   "bar_sum_problems_total": 0,
+   "musescore_loads_ok": 5,
+   "musescore_loads_known": 5,
+   "errors": 0
+  },
+  "ours_audio_final0": {
+   "n_pieces": 5,
+   "beat_f1": 0.8454393234673381,
+   "downbeat_f1": 0.4386135458996211,
+   "hand_acc": 0.8597284991498219,
+   "hand_coverage": 0.9956756806536393,
+   "subbeat_acc": 0.6985436969764678,
+   "barpos_acc": 0.3376805193342117,
+   "ts_exact": 4,
+   "ts_numerator": 4,
+   "key_exact": 4,
+   "key_diff_abs_mean": 0.2,
+   "hand_n": 11129,
+   "pos_n": 10191,
+   "offgrid_n": 988,
+   "check_problems_total": 0,
+   "check_problem_pieces": 0,
+   "bar_sum_problems_total": 0,
+   "musescore_loads_ok": 5,
+   "musescore_loads_known": 5,
+   "errors": 0
+  },
+  "ours_audio_final0_anchored": {
+   "n_pieces": 5,
+   "beat_f1": 0.7500787651768579,
+   "downbeat_f1": 0.7533643727695554,
+   "hand_acc": 0.8594376169486729,
+   "hand_coverage": 0.9979229562630512,
+   "subbeat_acc": 0.66731484728273,
+   "barpos_acc": 0.5712644417627908,
+   "ts_exact": 4,
+   "ts_numerator": 4,
+   "key_exact": 4,
+   "key_diff_abs_mean": 0.2,
+   "hand_n": 11158,
+   "pos_n": 10191,
+   "offgrid_n": 988,
+   "check_problems_total": 0,
+   "check_problem_pieces": 0,
+   "bar_sum_problems_total": 0,
+   "musescore_loads_ok": 5,
+   "musescore_loads_known": 5,
+   "errors": 0
+  },
+  "ours_default": {
+   "n_pieces": 5,
+   "beat_f1": 0.6738294102885721,
+   "downbeat_f1": 0.6382324664866694,
+   "hand_acc": 0.8588590856357389,
+   "hand_coverage": 0.9949675781250473,
+   "subbeat_acc": 0.5667839197146838,
+   "barpos_acc": 0.37729181649740096,
+   "ts_exact": 2,
+   "ts_numerator": 2,
+   "key_exact": 5,
+   "key_diff_abs_mean": 0.0,
+   "hand_n": 11127,
+   "pos_n": 10191,
+   "offgrid_n": 988,
+   "check_problems_total": 0,
+   "check_problem_pieces": 0,
+   "bar_sum_problems_total": 0,
+   "musescore_loads_ok": 5,
+   "musescore_loads_known": 5,
+   "errors": 0
   },
   "oracle": {
    "n_pieces": 5,
@@ -983,12 +1753,12 @@
    "downbeat_f1": 0.9989010989010989,
    "hand_acc": 0.8591854477603105,
    "hand_coverage": 0.99832261549032,
-   "subbeat_acc": 0.8908991800457111,
-   "barpos_acc": 0.889116781233977,
+   "subbeat_acc": 0.8908249134285555,
+   "barpos_acc": 0.8890425146168213,
    "ts_exact": 5,
    "ts_numerator": 5,
-   "key_exact": 4,
-   "key_diff_abs_mean": 0.2,
+   "key_exact": 5,
+   "key_diff_abs_mean": 0.0,
    "hand_n": 11159,
    "pos_n": 10191,
    "offgrid_n": 988,
@@ -1005,12 +1775,12 @@
    "downbeat_f1": 0.9989010989010989,
    "hand_acc": 0.7868557414968623,
    "hand_coverage": 0.99832261549032,
-   "subbeat_acc": 0.8908991800457111,
-   "barpos_acc": 0.889116781233977,
+   "subbeat_acc": 0.8908249134285555,
+   "barpos_acc": 0.8890425146168213,
    "ts_exact": 5,
    "ts_numerator": 5,
-   "key_exact": 4,
-   "key_diff_abs_mean": 0.2,
+   "key_exact": 5,
+   "key_diff_abs_mean": 0.0,
    "hand_n": 11159,
    "pos_n": 10191,
    "offgrid_n": 988,
@@ -1020,6 +1790,122 @@
    "musescore_loads_ok": 5,
    "musescore_loads_known": 5,
    "errors": 0
+  }
+ },
+ "key_profiles": {
+  "profiles": [
+   "krumhansl",
+   "temperley",
+   "aarden",
+   "bellman"
+  ],
+  "pieces": [
+   {
+    "slug": "Beethoven__Piano_Sonatas__10-1__Hou02M",
+    "ref_key_fifths": 1,
+    "krumhansl": {
+     "fifths": 2,
+     "exact": false
+    },
+    "temperley": {
+     "fifths": 1,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 1,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 1,
+     "exact": true
+    }
+   },
+   {
+    "slug": "Chopin__Etudes_op_10__12__Bult-ItoS04M",
+    "ref_key_fifths": -3,
+    "krumhansl": {
+     "fifths": -3,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -3,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -3,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": -3,
+     "exact": true
+    }
+   },
+   {
+    "slug": "Liszt__Transcendental_Etudes__10__CaoJ03M",
+    "ref_key_fifths": -4,
+    "krumhansl": {
+     "fifths": -4,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -4,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -5,
+     "exact": false
+    },
+    "bellman": {
+     "fifths": -4,
+     "exact": true
+    }
+   },
+   {
+    "slug": "Rachmaninoff__Preludes_op_23__6__Nikiforov14M",
+    "ref_key_fifths": -3,
+    "krumhansl": {
+     "fifths": -3,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -3,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -3,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": -3,
+     "exact": true
+    }
+   },
+   {
+    "slug": "Schubert__Piano_Sonatas__664-1__BuiJL06M",
+    "ref_key_fifths": 3,
+    "krumhansl": {
+     "fifths": 3,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": 3,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 3,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 3,
+     "exact": true
+    }
+   }
+  ],
+  "exact": {
+   "krumhansl": 4,
+   "temperley": 5,
+   "aarden": 4,
+   "bellman": 5
   }
  }
 }

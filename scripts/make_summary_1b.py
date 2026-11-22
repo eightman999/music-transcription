@@ -9,7 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REF_LABEL = "参考: 学習データを含む"
-DECISION_EXCLUDED = {"ours_audio_final0"}
+DECISION_EXCLUDED = {"ours_audio_final0", "ours_audio_final0_anchored"}
+KEY_ORDER = ["krumhansl", "temperley", "aarden", "bellman"]
 
 
 def load(p):
@@ -55,6 +56,56 @@ def component_line(res, label, candidates, key, name):
     return f"- {label} ({name}): 最良は **{top[0]}** ({top[1]:.3f}){gap}。全体: {allv}"
 
 
+def decide_meter(gt):
+    """Adopt `anchored` iff its mean barpos_acc is higher than `global`'s and its mean downbeat_f1 is not lower."""
+    g, a = gt["means"]["ours_audio"], gt["means"]["ours_audio_anchored"]
+    adopt = a["barpos_acc"] > g["barpos_acc"] and a["downbeat_f1"] >= g["downbeat_f1"]
+    return ("anchored" if adopt else "global"), g, a
+
+
+def decide_key(gt):
+    """Most exact matches over the pieces; a tie that includes krumhansl keeps krumhansl; any other tie is
+    broken by the fixed order krumhansl, temperley, aarden, bellman."""
+    ex = gt["key_profiles"]["exact"]
+    top = max(ex.values())
+    tied = [p for p in KEY_ORDER if ex[p] == top]
+    return ("krumhansl" if "krumhansl" in tied else tied[0]), ex, tied
+
+
+def adoption_section(gt, tk):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from eval_score import key_profile_table
+
+    meter, _, _ = decide_meter(gt)
+    key, ex, tied = decide_key(gt)
+    out = ["\n## 採否 (tier gt の平均に機械的な規則を適用)\n"]
+    out.append("### 拍子・小節頭 (meter): `global` (曲全体で 1 つの拍子と位相) と `anchored` (トラッカーの小節頭に格子を合わせる)\n")
+    out.append("規則: `anchored` の barpos_acc 平均が `global` より高く、かつ downbeat_f1 平均が `global` より低くない場合に採用、それ以外は `global` を維持。\n")
+    out.append("| tier | 方式 (method) | beat F1 | downbeat F1 | sub-beat acc | bar-pos acc |\n|---|---|---|---|---|---|")
+    for tname, res in (("gt", gt), ("transkun", tk)):
+        for lbl, m in (("global", "ours_audio"), ("anchored", "ours_audio_anchored")):
+            x = res["means"][m]
+            out.append(f"| {tname} | {lbl} ({m}) | {f3(x['beat_f1'])} | {f3(x['downbeat_f1'])} | {f3(x['subbeat_acc'])} | {f3(x['barpos_acc'])} |")
+    out.append("")
+    meter, g, a = decide_meter(gt)
+    out.append(f"判定 (gt): anchored bar-pos {a['barpos_acc']:.3f} vs global {g['barpos_acc']:.3f} ({'高い' if a['barpos_acc'] > g['barpos_acc'] else '高くない'})、"
+               f"anchored downbeat F1 {a['downbeat_f1']:.3f} vs global {g['downbeat_f1']:.3f} ({'低くない' if a['downbeat_f1'] >= g['downbeat_f1'] else '低い'}) "
+               f"-> **{meter}** を採用。\n")
+    d_beat = a["beat_f1"] - g["beat_f1"]
+    out.append(f"副作用: beat F1 は gt tier で {d_beat:+.3f} ({'低下' if d_beat < 0 else '上昇または同等'}) (原因は未調査。anchored は小節頭の間の拍を等間隔に置き換える区間があり、拍の位置は注釈とずれうる)。\n")
+    out.append("### 調 (key profile)\n")
+    out.append("規則: 5 曲での完全一致数が最大のプロファイルを採用。krumhansl を含む同数なら krumhansl を維持 (krumhansl を含まない同数は krumhansl, temperley, aarden, bellman の順で先のもの)。\n")
+    out.append(key_profile_table(gt["key_profiles"]) + "\n")
+    out.append("一致数: " + " / ".join(f"{p} {ex[p]}" for p in KEY_ORDER) + f"。最大 {max(ex.values())} 件の同数候補: {', '.join(tied)} -> **{key}** を採用。\n")
+    if "ours_default" in gt["means"]:
+        x = gt["means"]["ours_default"]
+        out.append(f"`make_score` の既定値は上記の採用結果に設定した。確認用の行 ours_default (gt tier): beat F1 {f3(x['beat_f1'])}、downbeat F1 {f3(x['downbeat_f1'])}、"
+                   f"sub-beat acc {f3(x['subbeat_acc'])}、bar-pos acc {f3(x['barpos_acc'])}、key 一致 {x['key_exact']}/{x['n_pieces']}。\n")
+    out.append("**注意: 5 曲では一般化できない。これらの選択は評価に使った 5 曲そのもので行ったもので、別の検証用データは無い。"
+               "曲間のばらつきが大きく、調の一致数 1 件の差は 1 曲の結果にすぎない。**\n")
+    return "\n".join(out)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--results-dir", default="results")
@@ -70,6 +121,7 @@ def main(argv=None):
     for title, res in (("tier gt (正解演奏ノート入力、後処理のみ)", gt), ("tier transkun (採用検出器の出力を入力)", tk)):
         out.append(f"\n## 平均表: {title}\n\n" + mean_table(res) + "\n")
 
+    out.append(adoption_section(gt, tk))
     out.append("\n## transkun の検出スコア (asap5)\n")
     out.append("| Piece | GT notes | est notes | onset P/R/F | onset+offset P/R/F |\n|---|---|---|---|---|")
     keys = ("onset_only", "onset_offset")
@@ -93,11 +145,11 @@ def main(argv=None):
     out.append("\n## 構成要素ごとの最良 (実測平均、参考行 ours_audio_final0 は判断から除外)\n")
     for tname, res in (("gt", gt), ("transkun", tk)):
         out.append(f"\n### tier {tname}\n")
-        out.append(component_line(res, "拍", ["ours_audio", "ours_midi", "fixed", "musescore"], "beat_f1", "beat F1"))
-        out.append(component_line(res, "拍", ["ours_audio", "ours_midi", "fixed", "musescore"], "downbeat_f1", "downbeat F1"))
+        out.append(component_line(res, "拍", ["ours_audio", "ours_audio_anchored", "ours_midi", "fixed", "musescore"], "beat_f1", "beat F1"))
+        out.append(component_line(res, "拍", ["ours_audio", "ours_audio_anchored", "ours_midi", "fixed", "musescore"], "downbeat_f1", "downbeat F1"))
         out.append(component_line(res, "手の分離", ["oracle", "oracle_fixedhands", "musescore"], "hand_acc", "hand accuracy"))
         out.append(component_line(res, "量子化 (正しい拍が与えられたとき)", ["oracle"], "subbeat_acc", "oracle の sub-beat accuracy"))
-        out.append(component_line(res, "エンドツーエンド", ["ours_audio", "ours_midi", "fixed", "musescore"], "barpos_acc", "bar-position accuracy"))
+        out.append(component_line(res, "エンドツーエンド", ["ours_audio", "ours_audio_anchored", "ours_midi", "fixed", "musescore"], "barpos_acc", "bar-position accuracy"))
     if "ours_audio_final0" in gt["means"]:
         out.append(f"\n参考 (判断に使わない): ours_audio_final0 ({REF_LABEL}) の gt tier beat F1 = {f3(gt['means']['ours_audio_final0']['beat_f1'])}、"
                    f"downbeat F1 = {f3(gt['means']['ours_audio_final0']['downbeat_f1'])}。")

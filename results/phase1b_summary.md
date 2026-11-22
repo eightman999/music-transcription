@@ -9,11 +9,14 @@
 |---|---|---|---|---|---|---|---|---|---|
 | fixed | 0.242 | 0.088 | 3/5 | 0/5 | 0.787 (11170, 0.999) | 0.218 | 0.053 (10191) | 0 / 0 曲 | 5/5 |
 | musescore | 0.495 | 0.136 | 3/5 | 5/5 | 0.735 (11179, 1.000) | 0.353 | 0.068 (10191) | bar-sum 0 | 5/5 |
-| ours_midi (エラー 4 曲) | 0.287 | 0.139 | 0/1 | 1/1 | 0.874 (1970, 0.996) | 0.292 | 0.064 (1962) | 0 / 0 曲 | 1/1 |
-| ours_audio (エラー 2 曲) | 0.758 | 0.443 | 1/3 | 2/3 | 0.872 (5768, 0.992) | 0.646 | 0.294 (5536) | 0 / 0 曲 | 3/3 |
-| ours_audio_final0 (参考: 学習データを含む) (エラー 2 曲) | 0.890 | 0.494 | 2/3 | 2/3 | 0.874 (5792, 0.996) | 0.799 | 0.379 (5536) | 0 / 0 曲 | 3/3 |
-| oracle | 1.000 | 0.999 | 5/5 | 4/5 | 0.859 (11159, 0.998) | 0.891 | 0.889 (10191) | 0 / 0 曲 | 5/5 |
-| oracle_fixedhands | 1.000 | 0.999 | 5/5 | 4/5 | 0.787 (11159, 0.998) | 0.891 | 0.889 (10191) | 0 / 0 曲 | 5/5 |
+| ours_midi | 0.306 | 0.130 | 1/5 | 4/5 | 0.859 (11150, 0.998) | 0.301 | 0.080 (10191) | 0 / 0 曲 | 5/5 |
+| ours_audio | 0.736 | 0.405 | 2/5 | 4/5 | 0.859 (11097, 0.992) | 0.579 | 0.269 (10191) | 0 / 0 曲 | 5/5 |
+| ours_audio_anchored | 0.674 | 0.638 | 2/5 | 4/5 | 0.859 (11127, 0.995) | 0.567 | 0.377 (10191) | 0 / 0 曲 | 5/5 |
+| ours_audio_final0 (参考: 学習データを含む) | 0.845 | 0.439 | 4/5 | 4/5 | 0.860 (11129, 0.996) | 0.699 | 0.338 (10191) | 0 / 0 曲 | 5/5 |
+| ours_audio_final0_anchored (参考: 学習データを含む) | 0.750 | 0.753 | 4/5 | 4/5 | 0.859 (11158, 0.998) | 0.667 | 0.571 (10191) | 0 / 0 曲 | 5/5 |
+| ours_default | 0.674 | 0.638 | 2/5 | 5/5 | 0.859 (11127, 0.995) | 0.567 | 0.377 (10191) | 0 / 0 曲 | 5/5 |
+| oracle | 1.000 | 0.999 | 5/5 | 5/5 | 0.859 (11159, 0.998) | 0.891 | 0.889 (10191) | 0 / 0 曲 | 5/5 |
+| oracle_fixedhands | 1.000 | 0.999 | 5/5 | 5/5 | 0.787 (11159, 0.998) | 0.891 | 0.889 (10191) | 0 / 0 曲 | 5/5 |
 
 
 ## 平均表: tier transkun (採用検出器の出力を入力)
@@ -22,11 +25,51 @@
 |---|---|---|---|---|---|---|---|---|---|
 | fixed | 0.242 | 0.088 | 3/5 | 0/5 | 0.787 (11022, 1.000) | 0.217 | 0.053 (10062) | 0 / 0 曲 | 5/5 |
 | musescore | 0.484 | 0.205 | 3/5 | 5/5 | 0.746 (11027, 1.000) | 0.358 | 0.126 (10062) | bar-sum 0 | 5/5 |
-| ours_midi (エラー 3 曲) | 0.270 | 0.108 | 0/2 | 2/2 | 0.869 (2945, 0.998) | 0.274 | 0.054 (2930) | 0 / 0 曲 | 2/2 |
-| ours_audio (エラー 3 曲) | 0.741 | 0.407 | 0/2 | 2/2 | 0.881 (3190, 0.992) | 0.593 | 0.199 (3215) | 0 / 0 曲 | 2/2 |
-| ours_audio_final0 (参考: 学習データを含む) (エラー 2 曲) | 0.890 | 0.494 | 2/3 | 2/3 | 0.874 (5722, 0.997) | 0.798 | 0.377 (5464) | 0 / 0 曲 | 3/3 |
-| oracle | 1.000 | 0.999 | 5/5 | 4/5 | 0.860 (11006, 0.998) | 0.890 | 0.889 (10062) | 0 / 0 曲 | 5/5 |
-| oracle_fixedhands | 1.000 | 0.999 | 5/5 | 4/5 | 0.786 (11006, 0.998) | 0.890 | 0.889 (10062) | 0 / 0 曲 | 5/5 |
+| ours_midi | 0.312 | 0.115 | 0/5 | 4/5 | 0.860 (11009, 0.998) | 0.304 | 0.071 (10062) | 0 / 0 曲 | 5/5 |
+| ours_audio | 0.736 | 0.405 | 2/5 | 4/5 | 0.859 (10952, 0.993) | 0.578 | 0.269 (10062) | 0 / 0 曲 | 5/5 |
+| ours_audio_anchored | 0.674 | 0.638 | 2/5 | 4/5 | 0.859 (10981, 0.996) | 0.568 | 0.378 (10062) | 0 / 0 曲 | 5/5 |
+| ours_audio_final0 (参考: 学習データを含む) | 0.845 | 0.439 | 4/5 | 4/5 | 0.860 (10983, 0.996) | 0.700 | 0.338 (10062) | 0 / 0 曲 | 5/5 |
+| ours_audio_final0_anchored (参考: 学習データを含む) | 0.750 | 0.753 | 4/5 | 4/5 | 0.860 (11010, 0.998) | 0.669 | 0.573 (10062) | 0 / 0 曲 | 5/5 |
+| ours_default | 0.674 | 0.638 | 2/5 | 5/5 | 0.859 (10981, 0.996) | 0.568 | 0.378 (10062) | 0 / 0 曲 | 5/5 |
+| oracle | 1.000 | 0.999 | 5/5 | 5/5 | 0.860 (11006, 0.998) | 0.890 | 0.889 (10062) | 0 / 0 曲 | 5/5 |
+| oracle_fixedhands | 1.000 | 0.999 | 5/5 | 5/5 | 0.786 (11006, 0.998) | 0.890 | 0.889 (10062) | 0 / 0 曲 | 5/5 |
+
+
+## 採否 (tier gt の平均に機械的な規則を適用)
+
+### 拍子・小節頭 (meter): `global` (曲全体で 1 つの拍子と位相) と `anchored` (トラッカーの小節頭に格子を合わせる)
+
+規則: `anchored` の barpos_acc 平均が `global` より高く、かつ downbeat_f1 平均が `global` より低くない場合に採用、それ以外は `global` を維持。
+
+| tier | 方式 (method) | beat F1 | downbeat F1 | sub-beat acc | bar-pos acc |
+|---|---|---|---|---|---|
+| gt | global (ours_audio) | 0.736 | 0.405 | 0.579 | 0.269 |
+| gt | anchored (ours_audio_anchored) | 0.674 | 0.638 | 0.567 | 0.377 |
+| transkun | global (ours_audio) | 0.736 | 0.405 | 0.578 | 0.269 |
+| transkun | anchored (ours_audio_anchored) | 0.674 | 0.638 | 0.568 | 0.378 |
+
+判定 (gt): anchored bar-pos 0.377 vs global 0.269 (高い)、anchored downbeat F1 0.638 vs global 0.405 (低くない) -> **anchored** を採用。
+
+副作用: beat F1 は gt tier で -0.062 (低下) (原因は未調査。anchored は小節頭の間の拍を等間隔に置き換える区間があり、拍の位置は注釈とずれうる)。
+
+### 調 (key profile)
+
+規則: 5 曲での完全一致数が最大のプロファイルを採用。krumhansl を含む同数なら krumhansl を維持 (krumhansl を含まない同数は krumhansl, temperley, aarden, bellman の順で先のもの)。
+
+| Piece | annotated | krumhansl | temperley | aarden | bellman |
+|---|---|---|---|---|---|
+| Beethoven__Piano_Sonatas__10-1__Hou02M | +1 | +2 ✗ | +1 ✓ | +1 ✓ | +1 ✓ |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | -3 | -3 ✓ | -3 ✓ | -3 ✓ | -3 ✓ |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | -4 | -4 ✓ | -4 ✓ | -5 ✗ | -4 ✓ |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | -3 | -3 ✓ | -3 ✓ | -3 ✓ | -3 ✓ |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | +3 | +3 ✓ | +3 ✓ | +3 ✓ | +3 ✓ |
+| **exact matches** | | **4/5** | **5/5** | **4/5** | **5/5** |
+
+一致数: krumhansl 4 / temperley 5 / aarden 4 / bellman 5。最大 5 件の同数候補: temperley, bellman -> **temperley** を採用。
+
+`make_score` の既定値は上記の採用結果に設定した。確認用の行 ours_default (gt tier): beat F1 0.674、downbeat F1 0.638、sub-beat acc 0.567、bar-pos acc 0.377、key 一致 5/5。
+
+**注意: 5 曲では一般化できない。これらの選択は評価に使った 5 曲そのもので行ったもので、別の検証用データは無い。曲間のばらつきが大きく、調の一致数 1 件の差は 1 曲の結果にすぎない。**
 
 
 ## transkun の検出スコア (asap5)
@@ -41,48 +84,30 @@
 | **mean** | - | - | 0.999/0.979/0.989 | 0.797/0.782/0.790 |
 
 
-**警告: 実行エラーのある手法 (gt/ours_midi, gt/ours_audio, gt/ours_audio_final0, transkun/ours_midi, transkun/ours_audio, transkun/ours_audio_final0) は一部の曲だけの平均であり、他の手法と曲集合が異なるため比較に使えない。**
-
-
 ## 構成要素ごとの最良 (実測平均、参考行 ours_audio_final0 は判断から除外)
 
 
 ### tier gt
 
-- 拍 (beat F1): 最良は **ours_audio** (0.758)、次点 musescore との差 +0.263。全体: ours_audio 0.758 / musescore 0.495 / ours_midi 0.287 / fixed 0.242
-- 拍 (downbeat F1): 最良は **ours_audio** (0.443)、次点 ours_midi との差 +0.304。全体: ours_audio 0.443 / ours_midi 0.139 / musescore 0.136 / fixed 0.088
+- 拍 (beat F1): 最良は **ours_audio** (0.736)、次点 ours_audio_anchored との差 +0.062。全体: ours_audio 0.736 / ours_audio_anchored 0.674 / musescore 0.495 / ours_midi 0.306 / fixed 0.242
+- 拍 (downbeat F1): 最良は **ours_audio_anchored** (0.638)、次点 ours_audio との差 +0.233。全体: ours_audio_anchored 0.638 / ours_audio 0.405 / musescore 0.136 / ours_midi 0.130 / fixed 0.088
 - 手の分離 (hand accuracy): 最良は **oracle** (0.859)、次点 oracle_fixedhands との差 +0.072。全体: oracle 0.859 / oracle_fixedhands 0.787 / musescore 0.735
 - 量子化 (正しい拍が与えられたとき) (oracle の sub-beat accuracy): 最良は **oracle** (0.891)。全体: oracle 0.891
-- エンドツーエンド (bar-position accuracy): 最良は **ours_audio** (0.294)、次点 musescore との差 +0.226。全体: ours_audio 0.294 / musescore 0.068 / ours_midi 0.064 / fixed 0.053
+- エンドツーエンド (bar-position accuracy): 最良は **ours_audio_anchored** (0.377)、次点 ours_audio との差 +0.109。全体: ours_audio_anchored 0.377 / ours_audio 0.269 / ours_midi 0.080 / musescore 0.068 / fixed 0.053
 
 ### tier transkun
 
-- 拍 (beat F1): 最良は **ours_audio** (0.741)、次点 musescore との差 +0.258。全体: ours_audio 0.741 / musescore 0.484 / ours_midi 0.270 / fixed 0.242
-- 拍 (downbeat F1): 最良は **ours_audio** (0.407)、次点 musescore との差 +0.202。全体: ours_audio 0.407 / musescore 0.205 / ours_midi 0.108 / fixed 0.088
+- 拍 (beat F1): 最良は **ours_audio** (0.736)、次点 ours_audio_anchored との差 +0.062。全体: ours_audio 0.736 / ours_audio_anchored 0.674 / musescore 0.484 / ours_midi 0.312 / fixed 0.242
+- 拍 (downbeat F1): 最良は **ours_audio_anchored** (0.638)、次点 ours_audio との差 +0.233。全体: ours_audio_anchored 0.638 / ours_audio 0.405 / musescore 0.205 / ours_midi 0.115 / fixed 0.088
 - 手の分離 (hand accuracy): 最良は **oracle** (0.860)、次点 oracle_fixedhands との差 +0.073。全体: oracle 0.860 / oracle_fixedhands 0.786 / musescore 0.746
 - 量子化 (正しい拍が与えられたとき) (oracle の sub-beat accuracy): 最良は **oracle** (0.890)。全体: oracle 0.890
-- エンドツーエンド (bar-position accuracy): 最良は **ours_audio** (0.199)、次点 musescore との差 +0.073。全体: ours_audio 0.199 / musescore 0.126 / ours_midi 0.054 / fixed 0.053
+- エンドツーエンド (bar-position accuracy): 最良は **ours_audio_anchored** (0.378)、次点 ours_audio との差 +0.109。全体: ours_audio_anchored 0.378 / ours_audio 0.269 / musescore 0.126 / ours_midi 0.071 / fixed 0.053
 
-参考 (判断に使わない): ours_audio_final0 (参考: 学習データを含む) の gt tier beat F1 = 0.890、downbeat F1 = 0.494。
+参考 (判断に使わない): ours_audio_final0 (参考: 学習データを含む) の gt tier beat F1 = 0.845、downbeat F1 = 0.439。
 
 ## 整合性チェックの失敗
 
-- [gt] Beethoven / ours_midi: 実行エラー: ValueError: staff 2 beat 161 (ticks 1932..1944) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9])
-- [gt] Chopin / ours_audio: 実行エラー: ValueError: staff 1 beat 18 (ticks 216..228) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 1 beat 89 (ticks 1068..1080) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 1 beat 93 (ticks 1116..1128) mixes triplet boundaries and 16th bou
-- [gt] Chopin / ours_audio_final0: 実行エラー: ValueError: staff 1 beat 122 (ticks 1464..1476) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9])
-- [gt] Liszt / ours_midi: 実行エラー: ValueError: staff 1 beat 221 (ticks 2652..2664) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 176 (ticks 2112..2124) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8])
-- [gt] Liszt / ours_audio: 実行エラー: ValueError: staff 2 beat 321 (ticks 3852..3864) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 366 (ticks 4392..4404) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 459 (ticks 5508..5520) mixes triplet boundaries and 16t
-- [gt] Liszt / ours_audio_final0: 実行エラー: ValueError: staff 2 beat 321 (ticks 3852..3864) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 366 (ticks 4392..4404) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 459 (ticks 5508..5520) mixes triplet boundaries and 16t
-- [gt] Rachmaninoff / ours_midi: 実行エラー: ValueError: staff 2 beat 73 (ticks 876..888) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8])
-- [gt] Schubert / ours_midi: 実行エラー: ValueError: staff 2 beat 402 (ticks 4824..4836) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 485 (ticks 5820..5832) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8])
-- [transkun] Beethoven / ours_midi: 実行エラー: ValueError: staff 2 beat 161 (ticks 1932..1944) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9])
-- [transkun] Beethoven / ours_audio: 実行エラー: ValueError: staff 1 beat 384 (ticks 4608..4620) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9])
-- [transkun] Chopin / ours_audio: 実行エラー: ValueError: staff 1 beat 93 (ticks 1116..1128) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9]); staff 2 beat 147 (ticks 1764..1776) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8])
-- [transkun] Chopin / ours_audio_final0: 実行エラー: ValueError: staff 2 beat 350 (ticks 4200..4212) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8])
-- [transkun] Liszt / ours_midi: 実行エラー: ValueError: staff 1 beat 221 (ticks 2652..2664) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 176 (ticks 2112..2124) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8])
-- [transkun] Liszt / ours_audio: 実行エラー: ValueError: staff 1 beat 102 (ticks 1224..1236) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9]); staff 2 beat 321 (ticks 3852..3864) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 366 (ticks 4392..4404) mixes triplet boundaries and 16t
-- [transkun] Liszt / ours_audio_final0: 実行エラー: ValueError: staff 1 beat 102 (ticks 1224..1236) mixes triplet boundaries and 16th boundaries (positions in beat: [4, 9]); staff 2 beat 321 (ticks 3852..3864) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 366 (ticks 4392..4404) mixes triplet boundaries and 16t
-- [transkun] Schubert / ours_midi: 実行エラー: ValueError: staff 2 beat 283 (ticks 3396..3408) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 402 (ticks 4824..4836) mixes triplet boundaries and 16th boundaries (positions in beat: [3, 8]); staff 2 beat 485 (ticks 5820..5832) mixes triplet boundaries and 16t
+なし
 
 ## 注意
 
