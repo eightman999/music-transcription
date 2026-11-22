@@ -19,6 +19,17 @@ _EXPORTS = {
     "write_midi": "mt.score.write",
     "check_musicxml": "mt.score.check",
     "fixed_bpm_score": "mt.score.fixed",
+    "cover": "mt.score.beats",
+    "beat_position": "mt.score.beats",
+    "midi_beats": "mt.score.beats",
+    "load_beat_json": "mt.score.beats",
+    "infer_meter": "mt.score.meter",
+    "quantize": "mt.score.quantize",
+    "estimate_key_fifths": "mt.score.key",
+    "split_fixed": "mt.score.hands",
+    "split_tracking": "mt.score.hands",
+    "tidy": "mt.score.tidy",
+    "make_score": "mt.score.pipeline",
 }
 
 __all__ = sorted(_EXPORTS)

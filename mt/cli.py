@@ -8,12 +8,17 @@ Usage:
 import os
 import sys
 import argparse
+import subprocess
 from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Import from mt package
 from mt.backends import run_backend
 from mt.schema import load_json
+from mt.score.beats import load_beat_json
 from mt.score.fixed import fixed_bpm_score
+from mt.score.pipeline import make_score
 from mt.score.model import save_score
 from mt.score.write import write_midi, write_musicxml
 from mt.score.check import check_musicxml
@@ -35,6 +40,14 @@ def main():
     transcribe_parser.add_argument("--hand-split", type=int, default=60,
                                    help="MIDI pitch to split hands (default: 60 = C4)")
     
+    transcribe_parser.add_argument("--beats", type=str, default="fixed",
+                                   help="Beat source: fixed (fixed BPM), midi (MIDI-only tracker) "
+                                        "or a beat backend name under beat_backends/ (default: fixed)")
+    transcribe_parser.add_argument("--beat-checkpoint", type=str, default=None,
+                                   help="Checkpoint name passed to the beat backend")
+    transcribe_parser.add_argument("--hands", type=str, default="tracking", choices=["tracking", "fixed"],
+                                   help="Hand split for --beats midi / backend (default: tracking)")
+
     args = parser.parse_args()
     
     if args.command == "transcribe":
@@ -42,6 +55,25 @@ def main():
     else:
         parser.print_help()
         sys.exit(1)
+
+
+def run_beat_backend(name, wav, out_json, checkpoint=None):
+    """Run beat_backends/<name>/run.py in its own venv as a separate process; return its beat info."""
+    backend_dir = REPO_ROOT / "beat_backends" / name
+    py = backend_dir / ".venv" / "bin" / "python"
+    cmd = [str(py), str(backend_dir / "run.py"), str(Path(wav).resolve()), str(Path(out_json).resolve())]
+    if checkpoint:
+        cmd.append(checkpoint)
+    print(f"Running beat backend {name}...")
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        print(res.stdout)
+        print(res.stderr, file=sys.stderr)
+        raise SystemExit(f"beat backend {name} failed with exit code {res.returncode}")
+    info = load_beat_json(out_json)
+    info["name"] = name
+    print(f"Beat backend produced {len(info['beats'])} beats, {len(info['downbeats'])} downbeats")
+    return info
 
 
 def transcribe(args):
@@ -65,12 +97,23 @@ def transcribe(args):
     wall_time, peak_rss = run_backend(backend, input_wav, tmp_json)
     print(f"Backend completed in {wall_time:.2f}s, peak RSS: {peak_rss/1024:.1f} MB")
     
-    # Score the notes: fixed-BPM baseline -> score JSON -> MusicXML / MIDI
-    print(f"Scoring notes with BPM {bpm}...")
     data = load_json(tmp_json)
     notes = sorted(data["notes"], key=lambda n: (n["onset"], n["pitch"]))
-    doc = fixed_bpm_score(notes, bpm=bpm, hand_split_pitch=hand_split)
-    doc["source"]["notes"] = f"{backend} backend on {input_wav}"
+    source = f"{backend} backend on {input_wav}"
+    if args.beats == "fixed":
+        # Fixed-BPM baseline -> score JSON -> MusicXML / MIDI
+        print(f"Scoring notes with BPM {bpm}...")
+        doc = fixed_bpm_score(notes, bpm=bpm, hand_split_pitch=hand_split)
+        doc["source"]["notes"] = source
+    else:
+        beat_info = None
+        if args.beats != "midi":
+            beats_json = os.path.join(output_dir, "beats.json")
+            beat_info = run_beat_backend(args.beats, input_wav, beats_json, args.beat_checkpoint)
+        print(f"Scoring notes with beats={args.beats}, hands={args.hands}...")
+        doc = make_score(notes, beat_info, hands=args.hands, source=source)
+        if beat_info is not None:
+            doc["source"]["method"] = f"beats={args.beats};hands={args.hands}"
     velocities = {i: n["velocity"] for i, n in enumerate(notes)}
 
     notes_json = os.path.join(output_dir, "notes.json")

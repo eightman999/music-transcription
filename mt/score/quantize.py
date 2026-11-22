@@ -1,0 +1,63 @@
+"""Quantise notes to the tick grid (12 ticks per beat; 16ths or 8th-note triplets) given beats."""
+
+from typing import Any, Dict, List
+
+import numpy as np
+
+from mt.score.beats import beat_position
+from mt.score.model import TICKS_PER_BEAT
+
+_BIN = (0.0, 0.25, 0.5, 0.75, 1.0)
+_TRI = (0.0, 1 / 3, 2 / 3, 1.0)
+_CARRY = 1 - 1 / 24
+
+
+def _snap(frac: float, grid) -> float:
+    return min(grid, key=lambda g: abs(g - frac))
+
+
+def _locate(pos: float):
+    b = int(np.floor(pos))
+    f = pos - b
+    if f > _CARRY:
+        b, f = b + 1, 0.0
+    return max(b, 0), (f if b >= 0 else 0.0)
+
+
+def quantize(notes, beats) -> List[Dict[str, Any]]:
+    """Quantise `notes` (dicts with pitch/onset/offset, sorted by (onset, pitch); `src` is the
+    index in that order) to ticks. `beats` must already cover all notes.
+    Returns [{"src", "pitch", "onset_tick", "dur_tick"}] sorted by (onset_tick, pitch, src)."""
+    notes = list(notes)
+    if not notes:
+        return []
+    on_pos = beat_position(beats, np.array([n["onset"] for n in notes]))
+    off_pos = beat_position(beats, np.array([n["offset"] for n in notes]))
+    loc = [_locate(float(p)) for p in on_pos]
+
+    per_beat: Dict[int, List[float]] = {}
+    for b, f in loc:
+        per_beat.setdefault(b, []).append(f)
+    grids: Dict[int, tuple] = {}
+    for b, fs in per_beat.items():
+        cb = sum(abs(f - _snap(f, _BIN)) for f in fs)
+        ct = sum(abs(f - _snap(f, _TRI)) for f in fs)
+        hit = any(abs(_snap(f, _TRI) - g) < 1e-9 for f in fs for g in (1 / 3, 2 / 3))
+        grids[b] = _TRI if (ct < 0.7 * cb and hit) else _BIN
+
+    out = {}
+    for src, n in enumerate(notes):
+        b, f = loc[src]
+        grid = grids[b]
+        on = TICKS_PER_BEAT * b + int(round(TICKS_PER_BEAT * _snap(f, grid)))
+        eb, ef = _locate(float(off_pos[src]))
+        egrid = grids.get(eb, _BIN)
+        end = TICKS_PER_BEAT * eb + int(round(TICKS_PER_BEAT * _snap(ef, egrid)))
+        rel = on % TICKS_PER_BEAT
+        step = min(int(round(TICKS_PER_BEAT * g)) for g in grid if int(round(TICKS_PER_BEAT * g)) > rel) - rel
+        dur = max(end - on, step)
+        rec = {"src": src, "pitch": int(n["pitch"]), "onset_tick": on, "dur_tick": dur}
+        key = (on, rec["pitch"])
+        if key not in out or dur > out[key]["dur_tick"]:
+            out[key] = rec
+    return sorted(out.values(), key=lambda d: (d["onset_tick"], d["pitch"], d["src"]))
