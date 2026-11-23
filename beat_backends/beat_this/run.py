@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""beat_this beat/downbeat tracker (no DBN).
+"""beat_this beat/downbeat tracker (no DBN by default).
 
-Usage: run.py <in.wav> <out.json> [checkpoint]   or   run.py <in.wav> <out.json> --checkpoint NAME
+Usage: run.py <in.wav> <out.json> [checkpoint] [--dbn]   or   run.py <in.wav> <out.json> --checkpoint NAME [--dbn]
 NAME is a beat_this checkpoint name (default final0; fold0..fold7 for the cross-validation models).
-Run with beat_backends/beat_this/.venv/bin/python.
+Run with beat_backends/beat_this/.venv/bin/python. `--dbn` turns on beat_this's madmom DBN post-processing
+and needs madmom: use beat_backends/beat_this_dbn/.venv/bin/python (see beat_backends/beat_this_dbn/NOTES.md).
 """
 import argparse
 import json
@@ -27,13 +28,14 @@ def models_dir() -> Path:
     return cands[-1]
 
 
-def main() -> int:
+def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("wav")
     ap.add_argument("out")
     ap.add_argument("ckpt_pos", nargs="?", default=None)
     ap.add_argument("--checkpoint", default=None)
-    a = ap.parse_args()
+    ap.add_argument("--dbn", action="store_true", help="madmom DBN post-processing (needs madmom)")
+    a = ap.parse_args(argv)
     name = a.checkpoint or a.ckpt_pos or "final0"
 
     # search order: $MT_MODELS_DIR, data/models, _staging/models; first with the file wins
@@ -55,14 +57,14 @@ def main() -> int:
         "cuda" if torch.cuda.is_available() else "cpu")
     t0 = time.time()
     try:
-        f2b = File2Beats(checkpoint_path=str(ckpt) if ckpt else name, device=device, dbn=False)
+        f2b = File2Beats(checkpoint_path=str(ckpt) if ckpt else name, device=device, dbn=a.dbn)
         beats, downbeats = f2b(a.wav)
     except Exception as e:  # MPS op failure -> retry on CPU, and say so
         if device == "cpu":
             raise
         print(f"[warn] {device} failed ({type(e).__name__}: {e}); retrying on cpu", file=sys.stderr)
         device = "cpu"
-        f2b = File2Beats(checkpoint_path=str(ckpt) if ckpt else name, device=device, dbn=False)
+        f2b = File2Beats(checkpoint_path=str(ckpt) if ckpt else name, device=device, dbn=a.dbn)
         beats, downbeats = f2b(a.wav)
     wall = time.time() - t0
 
@@ -80,6 +82,7 @@ def main() -> int:
             "checkpoint": name,
             "checkpoint_file": str(ckpt.name) if ckpt else None,
             "wall_seconds": round(wall, 3),
+            "dbn": bool(a.dbn),
         },
     }
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)

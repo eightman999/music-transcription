@@ -147,3 +147,24 @@ def test_anchored_meter_option():
     doc = make_score(notes, {"beats": beats, "downbeats": beats[::4]}, meter="anchored")
     assert doc["source"]["method"].endswith("meter=anchored")
     assert doc["time_signature"] == [4, 4] and doc["first_downbeat"] == 0
+
+
+@pytest.mark.parametrize("beat_fix", [None, "dedupe", "unify"])
+def test_beat_fix_end_to_end(tmp_path, beat_fix):
+    truth = true_piece()
+    notes = render(truth, 0.012)
+    true_beats = [T0 - SP + i * SP for i in range(16 * 4 + 2)]
+    info = {"beats": true_beats, "downbeats": true_beats[1::4], "name": "true"}
+    doc = make_score(notes, info, beat_fix=beat_fix)
+    validate_score(doc)
+    assert doc["source"]["method"].endswith("meter=anchored" + (f";beat_fix={beat_fix}" if beat_fix else ""))
+    assert doc["time_signature"] == [4, 4] and doc["first_downbeat"] == 1
+    p = tmp_path / "a.musicxml"
+    write_musicxml(doc, str(p))
+    assert check_musicxml(str(p), doc) == []
+
+
+def test_beat_fix_rejects_unknown_value():
+    with pytest.raises(ValueError):
+        make_score([{"pitch": 60, "onset": 0.0, "offset": 0.4, "velocity": 80}],
+                   {"beats": [0.0, 0.5], "downbeats": []}, beat_fix="bogus")

@@ -50,6 +50,9 @@ def main():
     transcribe_parser.add_argument("--meter", type=str, default="anchored", choices=["global", "anchored"],
                                    help="Meter mode for --beats midi / backend: one global numerator/phase, or a grid "
                                         "anchored on the tracker's downbeats (default: anchored)")
+    transcribe_parser.add_argument("--beat-fix", type=str, default="none", choices=["none", "dedupe", "unify"],
+                                   help="Make the beat backend's output metrically consistent before the meter step "
+                                        "(default: none)")
 
     args = parser.parse_args()
     
@@ -114,9 +117,11 @@ def transcribe(args):
             beats_json = os.path.join(output_dir, "beats.json")
             beat_info = run_beat_backend(args.beats, input_wav, beats_json, args.beat_checkpoint)
         print(f"Scoring notes with beats={args.beats}, hands={args.hands}...")
-        doc = make_score(notes, beat_info, hands=args.hands, source=source, meter=args.meter)
+        beat_fix = None if args.beat_fix == "none" else args.beat_fix
+        doc = make_score(notes, beat_info, hands=args.hands, source=source, meter=args.meter, beat_fix=beat_fix)
         if beat_info is not None:
-            doc["source"]["method"] = f"beats={args.beats};hands={args.hands};meter={args.meter}"
+            doc["source"]["method"] = (f"beats={args.beats};hands={args.hands};meter={args.meter}"
+                                       + (f";beat_fix={beat_fix}" if beat_fix else ""))
     velocities = {i: n["velocity"] for i, n in enumerate(notes)}
 
     notes_json = os.path.join(output_dir, "notes.json")
