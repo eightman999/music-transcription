@@ -72,6 +72,159 @@ def decide_key(gt):
     return ("krumhansl" if "krumhansl" in tied else tied[0]), ex, tied
 
 
+# ---- stage 5c: beat post-processing variants -------------------------------------------------------------------------
+sys.path.insert(0, str(ROOT / "scripts"))
+from eval_score import VARIANTS, summarize  # noqa: E402
+
+DEFAULT_VARIANT = "bt_none_anchored"
+CHOICE_FILE = "beat_fix_choice.json"
+MARGIN, TIE = 0.01, 0.005
+
+
+def in_scope(piece):
+    """Phase 1b's score model supports denominator 4 only; derived from the annotated time signature (ann.json)."""
+    return piece["ref_time_signature"][1] == 4
+
+
+def scope_pieces(res, scope):
+    return [p for p in res["pieces"] if scope == "all" or in_scope(p)]
+
+
+def variant_mean(res, m, scope):
+    return summarize(scope_pieces(res, scope), m)
+
+
+def preference(v):
+    """Sort key for ties: no DBN, then none < dedupe < unify, then anchored before global."""
+    be, fix, mt_ = VARIANTS[v]
+    return (be == "beat_this_dbn", [None, "dedupe", "unify"].index(fix), mt_ != "anchored")
+
+
+def decide_beat_fix(gt, scope="in"):
+    """Mechanical choice rule on tier gt. A variant with an error in any (scope) piece cannot be chosen."""
+    rows = {}
+    for v in VARIANTS:
+        sm = variant_mean(gt, v, scope)
+        rows[v] = sm
+    ok = {v: r for v, r in rows.items() if r["errors"] == 0 and r["barpos_acc"] is not None}
+    ranking = sorted(ok, key=lambda v: -ok[v]["barpos_acc"])
+    best = ok[ranking[0]]["barpos_acc"]
+    tied = sorted([v for v in ok if ok[v]["barpos_acc"] >= best - TIE], key=preference)
+    winner = tied[0]
+    base = ok[DEFAULT_VARIANT]["barpos_acc"]
+    replaces = ok[winner]["barpos_acc"] > base + MARGIN
+    return {"scope": scope, "ranking": ranking, "tied": tied, "winner": winner, "replaces": replaces,
+            "chosen": winner if replaces else DEFAULT_VARIANT, "winner_barpos": ok[winner]["barpos_acc"],
+            "default_barpos": base, "best_barpos": best, "excluded_errors": [v for v in rows if v not in ok]}
+
+
+def f3n(x):
+    return "-" if x is None else f"{x:.3f}"
+
+
+def beat_fix_section(gt, tk, dataset):
+    """Development-set section: ranking, per-piece table, decision. Also writes the choice file (see main)."""
+    inn, allp = scope_pieces(gt, "in"), scope_pieces(gt, "all")
+    d_in, d_all = decide_beat_fix(gt, "in"), decide_beat_fix(gt, "all")
+    out = ["\n## 拍の後処理の採否\n"]
+    out.append(f"開発セット {dataset} は {len(allp)} 曲 (小さい標本)。うち拍子の分母が 4 の範囲内の曲は {len(inn)} 曲 "
+               "(`ann.json` の拍子から機械的に判定。範囲外: " + ", ".join(p["slug"].split("__")[0] + " " + str(p["ref_time_signature"][0]) + "/" + str(p["ref_time_signature"][1])
+                                                                   for p in allp if not in_scope(p)) + ")。"
+               "**選択は範囲内の平均で行う**。Schumann Toccata の 2 演奏は同一作品で両方を平均に含むため、標本は全 10 曲で実質 9 作品、範囲内 8 曲で実質 7 作品。\n")
+    out.append("全変種は保留 fold のチェックポイント、手 = tracking、調 = temperley。規則 (tier gt): "
+               "(1) 範囲内の bar-pos accuracy 平均で順位付け。(2) 首位が `bt_none_anchored` (現在の既定値) を 0.01 より大きく上回る場合だけ置き換える。"
+               "(3) 首位から 0.005 以内の同点は DBN なし → none < dedupe < unify → anchored < global の順で優先。"
+               "エラーのある変種は選べない。\n")
+    out.append("### 順位 (平均: 範囲内 / 全曲)\n")
+    out.append("| 変種 | bar-pos (範囲内) | bar-pos (全曲) | downbeat F1 (範囲内/全曲) | beat F1 (範囲内/全曲) | sub-beat (範囲内/全曲) | "
+               "bar-pos が改善/悪化/同値 (範囲内, 対 bt_none_anchored) | 改善/悪化/同値 (全曲) | エラー曲数 |\n|---|---|---|---|---|---|---|---|---|")
+    def cmp(res, v, scope):
+        base = {p["slug"]: p["methods"][DEFAULT_VARIANT] for p in scope_pieces(res, scope)}
+        a = b = c = 0
+        for p in scope_pieces(res, scope):
+            x, y = p["methods"][v], base[p["slug"]]
+            if "error" in x or "error" in y:
+                continue
+            d = x["barpos_acc"] - y["barpos_acc"]
+            a += d > 1e-9; b += d < -1e-9; c += abs(d) <= 1e-9
+        return f"{a}/{b}/{c}"
+    for v in d_in["ranking"] + d_in["excluded_errors"]:
+        mi, ma = variant_mean(gt, v, "in"), variant_mean(gt, v, "all")
+        out.append(f"| {v} | {f3n(mi['barpos_acc'])} | {f3n(ma['barpos_acc'])} | {f3n(mi['downbeat_f1'])} / {f3n(ma['downbeat_f1'])} | "
+                   f"{f3n(mi['beat_f1'])} / {f3n(ma['beat_f1'])} | {f3n(mi['subbeat_acc'])} / {f3n(ma['subbeat_acc'])} | "
+                   f"{cmp(gt, v, 'in')} | {cmp(gt, v, 'all')} | {mi['errors']} (範囲内) / {ma['errors']} (全曲) |")
+    out.append("\n### 曲ごと (tier gt): bar-pos / downbeat F1 / beat F1 / sub-beat\n")
+    vs = list(VARIANTS)
+    out.append("| piece (範囲) | " + " | ".join(vs) + " |\n|---|" + "---|" * len(vs))
+    for p in gt["pieces"]:
+        cells = []
+        for v in vs:
+            r = p["methods"][v]
+            cells.append("ERR" if "error" in r else f"{f3n(r['barpos_acc'])} / {f3n(r['downbeat_f1'])} / {f3n(r['beat_f1'])} / {f3n(r['subbeat_acc'])}")
+        out.append(f"| {p['slug'].split('__')[0]} {p['slug'].split('__')[-2][:12]} {p['ref_time_signature'][0]}/{p['ref_time_signature'][1]} "
+                   f"({'範囲内' if in_scope(p) else '範囲外'}) | " + " | ".join(cells) + " |")
+    out.append("\n### tier transkun の平均 (参考。選択には使わない)\n")
+    out.append("| 変種 | bar-pos (範囲内/全曲) | downbeat F1 (範囲内/全曲) | beat F1 (範囲内/全曲) | sub-beat (範囲内/全曲) |\n|---|---|---|---|---|")
+    for v in vs:
+        mi, ma = variant_mean(tk, v, "in"), variant_mean(tk, v, "all")
+        out.append(f"| {v} | {f3n(mi['barpos_acc'])} / {f3n(ma['barpos_acc'])} | {f3n(mi['downbeat_f1'])} / {f3n(ma['downbeat_f1'])} | "
+                   f"{f3n(mi['beat_f1'])} / {f3n(ma['beat_f1'])} | {f3n(mi['subbeat_acc'])} / {f3n(ma['subbeat_acc'])} |")
+    out.append("\n### 判定\n")
+    for d in (d_in, d_all):
+        lbl = "範囲内 (判定に使う)" if d["scope"] == "in" else "全 10 曲 (参考)"
+        out.append(f"- {lbl}: 首位 {d['ranking'][0]} ({d['best_barpos']:.3f})、0.005 以内の同点 {', '.join(d['tied'])} -> 優先順の先頭 **{d['winner']}** ({d['winner_barpos']:.3f})。"
+                   f"`{DEFAULT_VARIANT}` は {d['default_barpos']:.3f}、差 {d['winner_barpos'] - d['default_barpos']:+.3f} "
+                   f"(閾値 +{MARGIN})。-> " + (f"**{d['winner']} に置き換える**。" if d["replaces"] else f"**既定値 {DEFAULT_VARIANT} を維持**。")
+                   + (f" エラーで選べない変種: {', '.join(d['excluded_errors'])}。" if d["excluded_errors"] else ""))
+    if d_in["chosen"] != d_all["chosen"]:
+        out.append(f"- **注意: 全 10 曲の順位なら {d_all['chosen']} が選ばれ、範囲内の判定 ({d_in['chosen']}) と異なる。範囲内の判定を採用する。**")
+    else:
+        out.append("- 全 10 曲の順位でも同じ変種が選ばれる。")
+    out.append("")
+    out.append(fix_effect_table(gt, tk, d_in["chosen"], "選択された変種"))
+    return "\n".join(out), d_in, d_all
+
+
+def fix_effect_table(gt, tk, v, label):
+    out = [f"\n### {label} ({v}): 拍の後処理の効果 (トラッカー生出力 -> beat_fix 直後, F1 平均)\n",
+           "| tier | 範囲 | raw beat F1 | fixed beat F1 | raw downbeat F1 | fixed downbeat F1 |\n|---|---|---|---|---|---|"]
+    for tname, res in (("gt", gt), ("transkun", tk)):
+        for scope in ("in", "all"):
+            recs = [p["methods"][v] for p in scope_pieces(res, scope) if "error" not in p["methods"][v]]
+            m = lambda k: f3n(sum(r[k] for r in recs) / len(recs)) if recs else "-"
+            out.append(f"| {tname} | {'範囲内' if scope == 'in' else '全曲'} | {m('raw_tracker_beat_f1')} | {m('fixed_beat_f1')} | "
+                       f"{m('raw_tracker_downbeat_f1')} | {m('fixed_downbeat_f1')} |")
+    return "\n".join(out) + "\n"
+
+
+def test_section(gt, tk, choice):
+    """asap5 section: the variant chosen on the development set, next to the previous default; all variants for reference."""
+    v = choice["chosen"]
+    out = ["\n## 開発セットで選んだ構成のテスト結果\n",
+           f"選択は開発セット ({choice['dataset']}) で固定済み (`results/{CHOICE_FILE}`): **{v}** (前の既定値 `{DEFAULT_VARIANT}`)。"
+           "テストセットの結果は選択に使っていない。asap5 は全 5 曲が範囲内 (分母 4)。\n"]
+    for tname, res in (("gt", gt), ("transkun", tk)):
+        out.append(f"\n### tier {tname}: {v} 対 {DEFAULT_VARIANT} (bar-pos / downbeat F1 / beat F1 / sub-beat)\n")
+        out.append(f"| piece | {v} | {DEFAULT_VARIANT} |\n|---|---|---|")
+        cell = lambda r: "ERR" if "error" in r else f"{f3n(r['barpos_acc'])} / {f3n(r['downbeat_f1'])} / {f3n(r['beat_f1'])} / {f3n(r['subbeat_acc'])}"
+        for p in res["pieces"]:
+            out.append(f"| {p['slug'].split('__')[0]} {p['slug'].split('__')[-2][:12]} | {cell(p['methods'][v])} | {cell(p['methods'][DEFAULT_VARIANT])} |")
+        mm = lambda m: cell({k: res["means"][m][k] for k in ("barpos_acc", "downbeat_f1", "beat_f1", "subbeat_acc")})
+        out.append(f"| **mean** | {mm(v)} | {mm(DEFAULT_VARIANT)} |")
+    out.append("\n### 8 変種の平均 (参考 (選択には不使用))\n")
+    out.append("| 変種 | tier gt: bar-pos / downbeat F1 / beat F1 / sub-beat | tier transkun: 同左 |\n|---|---|---|")
+    for m in VARIANTS:
+        cells = []
+        for res in (gt, tk):
+            x = res["means"][m]
+            cells.append("ERR" if x["errors"] else f"{f3n(x['barpos_acc'])} / {f3n(x['downbeat_f1'])} / {f3n(x['beat_f1'])} / {f3n(x['subbeat_acc'])}")
+        out.append(f"| {m}{' (選択)' if m == v else ''} | {cells[0]} | {cells[1]} |")
+    out.append(fix_effect_table(gt, tk, v, "選択された変種"))
+    ranked = sorted((m for m in VARIANTS if not gt["means"][m]["errors"]), key=lambda m: -gt["means"][m]["barpos_acc"])
+    out.append(f"観察 (選択は変更しない): asap5 tier gt の bar-pos 平均で最良の変種は {ranked[0]} ({gt['means'][ranked[0]]['barpos_acc']:.3f})。\n")
+    return "\n".join(out)
+
+
 def adoption_section(gt, tk, dataset="asap5"):
     sys.path.insert(0, str(ROOT / "scripts"))
     from eval_score import key_profile_table
@@ -187,6 +340,13 @@ def main(argv=None):
                "分割表に無い曲は final0 を使った。ours_audio_final0 は学習データを含む参考値。\n"
                "- 声部分離は未実装で、1 譜表 1 声部として扱っている。\n"
                "- 拍の単位は 4 分音符固定である。\n")
+    if ds != "asap5" and DEFAULT_VARIANT in gt["means"]:  # a development set: choose (and write the choice down)
+        sec, d_in, d_all = beat_fix_section(gt, tk, ds)
+        out.append(sec)
+        json.dump({"dataset": ds, "rule": "see results/phase1b_summary_%s.md, section 拍の後処理の採否" % ds, "in_scope_decision": d_in,
+                   "all_pieces_decision": d_all, "chosen": d_in["chosen"]}, open(rd / CHOICE_FILE, "w"), indent=1)
+    elif ds == "asap5" and (rd / CHOICE_FILE).exists() and DEFAULT_VARIANT in gt["means"]:
+        out.append(test_section(gt, tk, load(rd / CHOICE_FILE)))
     path = rd / ("phase1b_summary.md" if ds == "asap5" else f"phase1b_summary_{ds}.md")
     path.write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"wrote {path}")

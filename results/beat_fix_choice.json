@@ -1,0 +1,55 @@
+{
+ "dataset": "asap_dev",
+ "rule": "see results/phase1b_summary_asap_dev.md, section \u62cd\u306e\u5f8c\u51e6\u7406\u306e\u63a1\u5426",
+ "in_scope_decision": {
+  "scope": "in",
+  "ranking": [
+   "bt_unify_anchored",
+   "bt_dedupe_anchored",
+   "bt_none_anchored",
+   "dbn_none_global",
+   "dbn_none_anchored",
+   "dbn_dedupe_anchored",
+   "bt_none_global",
+   "bt_unify_global"
+  ],
+  "tied": [
+   "bt_none_anchored",
+   "bt_dedupe_anchored",
+   "bt_unify_anchored"
+  ],
+  "winner": "bt_none_anchored",
+  "replaces": false,
+  "chosen": "bt_none_anchored",
+  "winner_barpos": 0.48134694705972875,
+  "default_barpos": 0.48134694705972875,
+  "best_barpos": 0.48502771766914987,
+  "excluded_errors": []
+ },
+ "all_pieces_decision": {
+  "scope": "all",
+  "ranking": [
+   "dbn_none_global",
+   "dbn_none_anchored",
+   "dbn_dedupe_anchored",
+   "bt_unify_anchored",
+   "bt_dedupe_anchored",
+   "bt_none_anchored",
+   "bt_none_global",
+   "bt_unify_global"
+  ],
+  "tied": [
+   "dbn_none_anchored",
+   "dbn_none_global",
+   "dbn_dedupe_anchored"
+  ],
+  "winner": "dbn_none_anchored",
+  "replaces": true,
+  "chosen": "dbn_none_anchored",
+  "winner_barpos": 0.44642327240485075,
+  "default_barpos": 0.43112905333292256,
+  "best_barpos": 0.44642327240485075,
+  "excluded_errors": []
+ },
+ "chosen": "bt_none_anchored"
+}

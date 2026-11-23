@@ -22,19 +22,39 @@ from typing import Any, Dict, List, Optional
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+# stage 5c variants are added to the older methods; none of the older ones is dropped (ours_audio / ours_audio_anchored
+# use the krumhansl profile, so they are not identical to bt_none_global / bt_none_anchored).
 ALL_METHODS = ["fixed", "musescore", "ours_midi", "ours_audio", "ours_audio_anchored", "ours_audio_final0",
                "ours_audio_final0_anchored", "ours_default", "oracle", "oracle_fixedhands"]
+# name -> (beat backend, beat_fix, meter); key = temperley, hands = tracking, held-out checkpoint
+VARIANTS = {
+    "bt_none_global": ("beat_this", None, "global"),
+    "bt_none_anchored": ("beat_this", None, "anchored"),
+    "bt_dedupe_anchored": ("beat_this", "dedupe", "anchored"),
+    "bt_unify_global": ("beat_this", "unify", "global"),
+    "bt_unify_anchored": ("beat_this", "unify", "anchored"),
+    "dbn_none_global": ("beat_this_dbn", None, "global"),
+    "dbn_none_anchored": ("beat_this_dbn", None, "anchored"),
+    "dbn_dedupe_anchored": ("beat_this_dbn", "dedupe", "anchored"),
+}
+ALL_METHODS = ALL_METHODS + list(VARIANTS)
+DEFAULT_BEAT_BACKEND = "beat_this"  # backend used by `ours_default` (make_score defaults for beat_fix / meter)
 REF_METHODS = ("ours_audio_final0", "ours_audio_final0_anchored")
 KEY_PROFILES = ["krumhansl", "temperley", "aarden", "bellman"]
 GROUPS = [
     ("ベースライン", ["fixed", "musescore"]),
     ("提案手法", ["ours_midi", "ours_audio", "ours_audio_anchored", "ours_default", "ours_audio_final0", "ours_audio_final0_anchored"]),
+    ("拍の後処理の変種 (stage 5c)", list(VARIANTS)),
     ("上限 (正解拍注釈)", ["oracle", "oracle_fixedhands"]),
 ]
 REF_NOTE = "参考: 学習データを含む"
 NOFOLD_NOTE = "分割表に無し (final0 使用)"
 BEAT_PY = ROOT / "beat_backends/beat_this/.venv/bin/python"
 BEAT_RUN = ROOT / "beat_backends/beat_this/run.py"
+BEAT_BACKENDS = {
+    "beat_this": (BEAT_PY, BEAT_RUN),
+    "beat_this_dbn": (ROOT / "beat_backends/beat_this_dbn/.venv/bin/python", ROOT / "beat_backends/beat_this_dbn/run.py"),
+}
 
 
 def load_json(p):
@@ -52,16 +72,30 @@ def piece_checkpoint(slug: str) -> str:
     return f"fold{fold}" if fold is not None else "final0"
 
 
-def beat_info(dataset: str, slug: str, ckpt: str) -> Dict[str, Any]:
+def beat_info(dataset: str, slug: str, ckpt: str, backend: str = "beat_this") -> Dict[str, Any]:
     from mt.score.beats import load_beat_json
 
-    out = ROOT / "out/beats" / Path(dataset).name / "beat_this" / f"{slug}.{ckpt}.json"
+    py, run = BEAT_BACKENDS[backend]
+    out = ROOT / "out/beats" / Path(dataset).name / backend / f"{slug}.{ckpt}.json"
     if not out.exists() or out.stat().st_size == 0:
         out.parent.mkdir(parents=True, exist_ok=True)
         wav = ROOT / dataset / f"{slug}.wav"
-        subprocess.run([str(BEAT_PY), str(BEAT_RUN), str(wav), str(out), ckpt], check=True)
+        subprocess.run([str(py), str(run), str(wav), str(out), ckpt], check=True, timeout=1800)
     d = load_beat_json(out)
-    return {"beats": d["beats"], "downbeats": d["downbeats"], "name": f"beat_this:{ckpt}"}
+    return {"beats": d["beats"], "downbeats": d["downbeats"], "name": f"{backend}:{ckpt}"}
+
+
+def fixed_beats(info: Dict[str, Any], beat_fix, onsets) -> Dict[str, Any]:
+    """The beats / downbeats after `beat_fix`, exactly as make_score applies it (for the diagnostic F1)."""
+    if beat_fix is None or len(info["beats"]) < 3:
+        return info
+    from mt.score.beat_fix import dedupe, unify_level
+
+    if beat_fix == "dedupe":
+        b, d = dedupe(list(info["beats"]), list(info["downbeats"]))
+    else:
+        b, d = unify_level(list(info["beats"]), list(info["downbeats"]), onsets)
+    return {"beats": b, "downbeats": d}
 
 
 def musescore_loads(xml: Path) -> Optional[bool]:
@@ -147,7 +181,10 @@ def run_piece(args) -> Dict[str, Any]:
         if m == "ours_audio_final0_anchored":
             return make_score(notes, beat_info(dataset, slug, "final0"), meter="anchored", key_profile="krumhansl")
         if m == "ours_default":  # make_score defaults + held-out audio beats
-            return make_score(notes, beat_info(dataset, slug, ckpt))
+            return make_score(notes, beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND))
+        if m in VARIANTS:
+            be, fix, mt_ = VARIANTS[m]
+            return make_score(notes, beat_info(dataset, slug, ckpt, be), meter=mt_, key_profile="temperley", beat_fix=fix)
         if m in ("oracle", "oracle_fixedhands"):
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
             return make_score(notes, bi, hands="fixed" if m == "oracle_fixedhands" else "tracking")
@@ -190,14 +227,22 @@ def run_piece(args) -> Dict[str, Any]:
         except Exception as e:
             rec["error"] = f"{type(e).__name__}: {e}"
         rec["seconds"] = round(time.time() - t0, 1)
-        if m.startswith("ours_audio") or m == "ours_default":
+        if m.startswith("ours_audio") or m == "ours_default" or m in VARIANTS:
             from mt.score.metrics import beat_f1
 
             rec["checkpoint"] = "final0" if "final0" in m else ckpt
-            raw = beat_info(dataset, slug, rec["checkpoint"])
-            # diagnostic only (not in the tables): the tracker's own output before the pipeline regularises the meter
-            rec["raw_tracker_beat_f1"] = beat_f1(ann["beats"], raw["beats"])
-            rec["raw_tracker_downbeat_f1"] = beat_f1(ann["downbeats"], raw["downbeats"])
+            be, fix = (VARIANTS[m][:2] if m in VARIANTS else (DEFAULT_BEAT_BACKEND if m == "ours_default" else "beat_this", None))
+            try:
+                raw = beat_info(dataset, slug, rec["checkpoint"], be)
+                # diagnostic only (not in the tables): the tracker's own output before the pipeline regularises the meter
+                rec["raw_tracker_beat_f1"] = beat_f1(ann["beats"], raw["beats"])
+                rec["raw_tracker_downbeat_f1"] = beat_f1(ann["downbeats"], raw["downbeats"])
+                if m in VARIANTS:  # right after beat_fix, before the meter step
+                    fx = fixed_beats(raw, fix, [n["onset"] for n in notes])
+                    rec["fixed_beat_f1"] = beat_f1(ann["beats"], fx["beats"])
+                    rec["fixed_downbeat_f1"] = beat_f1(ann["downbeats"], fx["downbeats"])
+            except Exception as e:
+                rec.setdefault("error", f"{type(e).__name__}: {e}")
         piece["methods"][m] = rec
         print(f"  [{slug[:20]}] {m}: " + (rec.get("error") or f"beatF1={rec['beat_f1']:.3f} barpos={rec['barpos_acc']}"),
               flush=True)
@@ -352,12 +397,20 @@ def main(argv=None):
         print("no pieces found", file=sys.stderr)
         return 1
     # beat-tracker runs are cached; run them here (serially) so workers only read
-    if any(m.startswith("ours_audio") for m in methods):
-        for s in slugs:
-            if any(m in methods for m in ("ours_audio", "ours_audio_anchored", "ours_default")):
-                beat_info(args.dataset, s, piece_checkpoint(s))
-            if any(m in methods for m in REF_METHODS):
-                beat_info(args.dataset, s, "final0")
+    for s in slugs:
+        pre = []
+        if any(m in methods for m in ("ours_audio", "ours_audio_anchored", "ours_default")) or any(
+                VARIANTS[m][0] == "beat_this" for m in methods if m in VARIANTS):
+            pre.append((piece_checkpoint(s), "beat_this"))
+        if any(m in methods for m in REF_METHODS):
+            pre.append(("final0", "beat_this"))
+        if any(VARIANTS[m][0] == "beat_this_dbn" for m in methods if m in VARIANTS):
+            pre.append((piece_checkpoint(s), "beat_this_dbn"))
+        for ck, be in pre:
+            try:
+                beat_info(args.dataset, s, ck, be)
+            except Exception as e:  # recorded per method by run_piece (cell becomes an error)
+                print(f"beat backend {be} failed on {s}: {type(e).__name__}: {e}", file=sys.stderr)
     jobs = [(args.dataset, args.tier, s, methods) for s in slugs]
     if args.workers > 1:
         with ProcessPoolExecutor(max_workers=args.workers) as ex:
