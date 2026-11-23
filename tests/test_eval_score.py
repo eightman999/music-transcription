@@ -23,3 +23,37 @@ def test_summarize_means():
     pieces = [{"methods": {"m": mk(0.2)}}, {"methods": {"m": mk(0.8)}}]
     s = es.summarize(pieces, "m")
     assert abs(s["beat_f1"] - 0.5) < 1e-9 and s["ts_exact"] == 1 and s["hand_acc"] is None and s["pos_n"] == 4
+
+
+def test_variants_are_defined():
+    assert set(es.VARIANTS) <= set(es.ALL_METHODS) and len(es.VARIANTS) == 8
+    assert es.VARIANTS["bt_none_anchored"] == ("beat_this", None, "anchored")
+
+
+def _gt(means, ts=None):
+    ts = ts or {}
+    pieces = [{"slug": f"p{i}", "ref_time_signature": ts.get(i, [4, 4]),
+               "methods": {v: {"barpos_acc": b} for v, b in means[i].items()}} for i in range(len(means))]
+    return {"pieces": pieces}
+
+
+def test_choice_rule(monkeypatch):
+    sys_path = str(Path(__file__).resolve().parent.parent / "scripts")
+    import sys
+    sys.path.insert(0, sys_path)
+    import make_summary_1b as ms
+
+    base = {v: 0.5 for v in es.VARIANTS}
+    # winner above margin, with a tie: prefers no DBN, then none < dedupe < unify, then anchored
+    a = dict(base, bt_unify_anchored=0.62, bt_dedupe_anchored=0.618, dbn_none_global=0.62)
+    d = ms.decide_beat_fix(_gt([a, a]))
+    assert d["winner"] == "bt_dedupe_anchored" and d["replaces"] and d["chosen"] == "bt_dedupe_anchored"
+    # within the margin of the default: the default stays
+    b = dict(base, bt_unify_anchored=0.505)
+    d = ms.decide_beat_fix(_gt([b]))
+    assert d["chosen"] == "bt_none_anchored" and not d["replaces"]
+    # out-of-scope pieces (denominator 8) do not count for scope "in"
+    c = dict(base, dbn_none_global=0.9)
+    gt = _gt([base, c], ts={1: [3, 8]})
+    assert ms.decide_beat_fix(gt, "in")["chosen"] == "bt_none_anchored"
+    assert ms.decide_beat_fix(gt, "all")["winner"] != "bt_none_anchored"

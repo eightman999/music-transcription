@@ -202,7 +202,8 @@ def test_section(gt, tk, choice):
     v = choice["chosen"]
     out = ["\n## 開発セットで選んだ構成のテスト結果\n",
            f"選択は開発セット ({choice['dataset']}) で固定済み (`results/{CHOICE_FILE}`): **{v}** (前の既定値 `{DEFAULT_VARIANT}`)。"
-           "テストセットの結果は選択に使っていない。asap5 は全 5 曲が範囲内 (分母 4)。\n"]
+           "テストセットの結果は選択に使っていない。asap5 は全 5 曲が範囲内 (分母 4)。"
+           + ("選択は既定値の維持なので、左右の列は同一である。" if v == DEFAULT_VARIANT else "") + "\n"]
     for tname, res in (("gt", gt), ("transkun", tk)):
         out.append(f"\n### tier {tname}: {v} 対 {DEFAULT_VARIANT} (bar-pos / downbeat F1 / beat F1 / sub-beat)\n")
         out.append(f"| piece | {v} | {DEFAULT_VARIANT} |\n|---|---|---|")
