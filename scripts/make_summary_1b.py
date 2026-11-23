@@ -97,7 +97,7 @@ def variant_mean(res, m, scope):
 def preference(v):
     """Sort key for ties: no DBN, then none < dedupe < unify, then anchored before global."""
     be, fix, mt_ = VARIANTS[v]
-    return (be == "beat_this_dbn", [None, "dedupe", "unify"].index(fix), mt_ != "anchored")
+    return (be in ("beat_this_dbn", "hybrid"), [None, "dedupe", "unify"].index(fix), mt_ != "anchored")
 
 
 def decide_beat_fix(gt, scope="in"):
@@ -163,6 +163,7 @@ def beat_fix_section(gt, tk, dataset):
             cells.append("ERR" if "error" in r else f"{f3n(r['barpos_acc'])} / {f3n(r['downbeat_f1'])} / {f3n(r['beat_f1'])} / {f3n(r['subbeat_acc'])}")
         out.append(f"| {p['slug'].split('__')[0]} {p['slug'].split('__')[-2][:12]} {p['ref_time_signature'][0]}/{p['ref_time_signature'][1]} "
                    f"({'範囲内' if in_scope(p) else '範囲外'}) | " + " | ".join(cells) + " |")
+    out.append(dropped_table(gt))
     out.append("\n### tier transkun の平均 (参考。選択には使わない)\n")
     out.append("| 変種 | bar-pos (範囲内/全曲) | downbeat F1 (範囲内/全曲) | beat F1 (範囲内/全曲) | sub-beat (範囲内/全曲) |\n|---|---|---|---|---|")
     for v in vs:
@@ -183,6 +184,21 @@ def beat_fix_section(gt, tk, dataset):
     out.append("")
     out.append(fix_effect_table(gt, tk, d_in["chosen"], "選択された変種"))
     return "\n".join(out), d_in, d_all
+
+
+def dropped_table(res):
+    """hyb_*: plain-tracker downbeats farther than 70 ms from every DBN beat (anchor_beats drops them)."""
+    out = ["\n### hybrid: DBN の拍から 70 ms を超えて離れ、anchored で捨てられる plain トラッカーの小節頭 (tier gt, 曲ごと)\n",
+           "| piece | 小節頭数 | 捨てられた数 | 割合 |\n|---|---|---|---|"]
+    tot = dr = 0
+    for p in res["pieces"]:
+        r = p["methods"].get("hyb_anchored", {})
+        if "downbeats_total" not in r:
+            continue
+        tot += r["downbeats_total"]; dr += r["downbeats_dropped"]
+        out.append(f"| {p['slug'].split('__')[0]} {p['slug'].split('__')[-2][:12]} | {r['downbeats_total']} | {r['downbeats_dropped']} | {r['downbeats_dropped_frac']:.3f} |")
+    out.append(f"| **合計** | {tot} | {dr} | {dr / tot:.3f} |" if tot else "| (データなし) | | | |")
+    return "\n".join(out) + "\n"
 
 
 def fix_effect_table(gt, tk, v, label):
@@ -212,7 +228,7 @@ def test_section(gt, tk, choice):
             out.append(f"| {p['slug'].split('__')[0]} {p['slug'].split('__')[-2][:12]} | {cell(p['methods'][v])} | {cell(p['methods'][DEFAULT_VARIANT])} |")
         mm = lambda m: cell({k: res["means"][m][k] for k in ("barpos_acc", "downbeat_f1", "beat_f1", "subbeat_acc")})
         out.append(f"| **mean** | {mm(v)} | {mm(DEFAULT_VARIANT)} |")
-    out.append("\n### 8 変種の平均 (参考 (選択には不使用))\n")
+    out.append("\n### 全変種の平均 (参考 (選択には不使用))\n")
     out.append("| 変種 | tier gt: bar-pos / downbeat F1 / beat F1 / sub-beat | tier transkun: 同左 |\n|---|---|---|")
     for m in VARIANTS:
         cells = []
@@ -220,6 +236,7 @@ def test_section(gt, tk, choice):
             x = res["means"][m]
             cells.append("ERR" if x["errors"] else f"{f3n(x['barpos_acc'])} / {f3n(x['downbeat_f1'])} / {f3n(x['beat_f1'])} / {f3n(x['subbeat_acc'])}")
         out.append(f"| {m}{' (選択)' if m == v else ''} | {cells[0]} | {cells[1]} |")
+    out.append(dropped_table(gt))
     out.append(fix_effect_table(gt, tk, v, "選択された変種"))
     ranked = sorted((m for m in VARIANTS if not gt["means"][m]["errors"]), key=lambda m: -gt["means"][m]["barpos_acc"])
     out.append(f"観察 (選択は変更しない): asap5 tier gt の bar-pos 平均で最良の変種は {ranked[0]} ({gt['means'][ranked[0]]['barpos_acc']:.3f})。\n")

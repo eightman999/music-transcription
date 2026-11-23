@@ -36,6 +36,9 @@ VARIANTS = {
     "dbn_none_global": ("beat_this_dbn", None, "global"),
     "dbn_none_anchored": ("beat_this_dbn", None, "anchored"),
     "dbn_dedupe_anchored": ("beat_this_dbn", "dedupe", "anchored"),
+    # stage 5d: hybrid beat source = DBN beats + plain tracker downbeats (same held-out checkpoint), no beat_fix
+    "hyb_anchored": ("hybrid", None, "anchored"),
+    "hyb_global": ("hybrid", None, "global"),
 }
 ALL_METHODS = ALL_METHODS + list(VARIANTS)
 DEFAULT_BEAT_BACKEND = "beat_this"  # backend used by `ours_default` (make_score defaults for beat_fix / meter)
@@ -44,7 +47,7 @@ KEY_PROFILES = ["krumhansl", "temperley", "aarden", "bellman"]
 GROUPS = [
     ("ベースライン", ["fixed", "musescore"]),
     ("提案手法", ["ours_midi", "ours_audio", "ours_audio_anchored", "ours_default", "ours_audio_final0", "ours_audio_final0_anchored"]),
-    ("拍の後処理の変種 (stage 5c)", list(VARIANTS)),
+    ("拍の後処理の変種 (stage 5c / 5d)", list(VARIANTS)),
     ("上限 (正解拍注釈)", ["oracle", "oracle_fixedhands"]),
 ]
 REF_NOTE = "参考: 学習データを含む"
@@ -83,6 +86,14 @@ def beat_info(dataset: str, slug: str, ckpt: str, backend: str = "beat_this") ->
         subprocess.run([str(py), str(run), str(wav), str(out), ckpt], check=True, timeout=1800)
     d = load_beat_json(out)
     return {"beats": d["beats"], "downbeats": d["downbeats"], "name": f"{backend}:{ckpt}"}
+
+
+def variant_beat_info(dataset: str, slug: str, ckpt: str, backend: str) -> Dict[str, Any]:
+    """Beat source of a variant; "hybrid" = beat_this_dbn beats with beat_this downbeats."""
+    if backend != "hybrid":
+        return beat_info(dataset, slug, ckpt, backend)
+    dbn, plain = beat_info(dataset, slug, ckpt, "beat_this_dbn"), beat_info(dataset, slug, ckpt, "beat_this")
+    return {"beats": dbn["beats"], "downbeats": plain["downbeats"], "name": f"hybrid:dbn-beats+plain-downbeats:{ckpt}"}
 
 
 def fixed_beats(info: Dict[str, Any], beat_fix, onsets) -> Dict[str, Any]:
@@ -184,7 +195,7 @@ def run_piece(args) -> Dict[str, Any]:
             return make_score(notes, beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND))
         if m in VARIANTS:
             be, fix, mt_ = VARIANTS[m]
-            return make_score(notes, beat_info(dataset, slug, ckpt, be), meter=mt_, key_profile="temperley", beat_fix=fix)
+            return make_score(notes, variant_beat_info(dataset, slug, ckpt, be), meter=mt_, key_profile="temperley", beat_fix=fix)
         if m in ("oracle", "oracle_fixedhands"):
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
             return make_score(notes, bi, hands="fixed" if m == "oracle_fixedhands" else "tracking")
@@ -233,10 +244,19 @@ def run_piece(args) -> Dict[str, Any]:
             rec["checkpoint"] = "final0" if "final0" in m else ckpt
             be, fix = (VARIANTS[m][:2] if m in VARIANTS else (DEFAULT_BEAT_BACKEND if m == "ours_default" else "beat_this", None))
             try:
-                raw = beat_info(dataset, slug, rec["checkpoint"], be)
+                raw = variant_beat_info(dataset, slug, rec["checkpoint"], be)
                 # diagnostic only (not in the tables): the tracker's own output before the pipeline regularises the meter
                 rec["raw_tracker_beat_f1"] = beat_f1(ann["beats"], raw["beats"])
                 rec["raw_tracker_downbeat_f1"] = beat_f1(ann["downbeats"], raw["downbeats"])
+                if be == "hybrid":  # downbeats of the plain tracker that no DBN beat is within 70 ms of (dropped by anchor_beats)
+                    import numpy as np
+
+                    from mt.score.meter import MAX_DIST
+
+                    b = np.asarray(raw["beats"])
+                    drop = sum(1 for d in raw["downbeats"] if abs(b - d).min() > MAX_DIST)
+                    rec["downbeats_total"], rec["downbeats_dropped"] = len(raw["downbeats"]), drop
+                    rec["downbeats_dropped_frac"] = drop / len(raw["downbeats"]) if raw["downbeats"] else None
                 if m in VARIANTS:  # right after beat_fix, before the meter step
                     fx = fixed_beats(raw, fix, [n["onset"] for n in notes])
                     rec["fixed_beat_f1"] = beat_f1(ann["beats"], fx["beats"])
@@ -400,11 +420,11 @@ def main(argv=None):
     for s in slugs:
         pre = []
         if any(m in methods for m in ("ours_audio", "ours_audio_anchored", "ours_default")) or any(
-                VARIANTS[m][0] == "beat_this" for m in methods if m in VARIANTS):
+                VARIANTS[m][0] in ("beat_this", "hybrid") for m in methods if m in VARIANTS):
             pre.append((piece_checkpoint(s), "beat_this"))
         if any(m in methods for m in REF_METHODS):
             pre.append(("final0", "beat_this"))
-        if any(VARIANTS[m][0] == "beat_this_dbn" for m in methods if m in VARIANTS):
+        if any(VARIANTS[m][0] in ("beat_this_dbn", "hybrid") for m in methods if m in VARIANTS):
             pre.append((piece_checkpoint(s), "beat_this_dbn"))
         for ck, be in pre:
             try:

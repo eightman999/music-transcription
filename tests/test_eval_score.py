@@ -26,7 +26,7 @@ def test_summarize_means():
 
 
 def test_variants_are_defined():
-    assert set(es.VARIANTS) <= set(es.ALL_METHODS) and len(es.VARIANTS) == 8
+    assert set(es.VARIANTS) <= set(es.ALL_METHODS) and len(es.VARIANTS) == 10
     assert es.VARIANTS["bt_none_anchored"] == ("beat_this", None, "anchored")
 
 
@@ -57,3 +57,12 @@ def test_choice_rule(monkeypatch):
     gt = _gt([base, c], ts={1: [3, 8]})
     assert ms.decide_beat_fix(gt, "in")["chosen"] == "bt_none_anchored"
     assert ms.decide_beat_fix(gt, "all")["winner"] != "bt_none_anchored"
+
+
+def test_hybrid_counts_as_dbn_in_ties():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    import make_summary_1b as ms
+
+    assert ms.preference("bt_unify_anchored") < ms.preference("hyb_anchored")
+    assert ms.preference("hyb_anchored") < ms.preference("hyb_global")
