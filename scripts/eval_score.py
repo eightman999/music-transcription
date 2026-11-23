@@ -41,7 +41,7 @@ VARIANTS = {
     "hyb_global": ("hybrid", None, "global"),
 }
 ALL_METHODS = ALL_METHODS + list(VARIANTS)
-DEFAULT_BEAT_BACKEND = "beat_this"  # backend used by `ours_default` (make_score defaults for beat_fix / meter)
+DEFAULT_BEAT_BACKEND = "hybrid"  # stage 5d: mirrors `--beats beat_this_dbn --downbeats-from beat_this`; backend used by `ours_default` (make_score defaults for beat_fix / meter)
 REF_METHODS = ("ours_audio_final0", "ours_audio_final0_anchored")
 KEY_PROFILES = ["krumhansl", "temperley", "aarden", "bellman"]
 GROUPS = [
@@ -192,13 +192,13 @@ def run_piece(args) -> Dict[str, Any]:
         if m == "ours_audio_final0_anchored":
             return make_score(notes, beat_info(dataset, slug, "final0"), meter="anchored", key_profile="krumhansl")
         if m == "ours_default":  # make_score defaults + held-out audio beats
-            return make_score(notes, beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND))
+            return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND))
         if m in VARIANTS:
             be, fix, mt_ = VARIANTS[m]
             return make_score(notes, variant_beat_info(dataset, slug, ckpt, be), meter=mt_, key_profile="temperley", beat_fix=fix)
         if m in ("oracle", "oracle_fixedhands"):
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
-            return make_score(notes, bi, hands="fixed" if m == "oracle_fixedhands" else "tracking")
+            return make_score(notes, bi, hands="fixed" if m == "oracle_fixedhands" else "tracking", meter="anchored")
         raise ValueError(m)
 
     for m in methods:
@@ -424,7 +424,7 @@ def main(argv=None):
             pre.append((piece_checkpoint(s), "beat_this"))
         if any(m in methods for m in REF_METHODS):
             pre.append(("final0", "beat_this"))
-        if any(VARIANTS[m][0] in ("beat_this_dbn", "hybrid") for m in methods if m in VARIANTS):
+        if "ours_default" in methods or any(VARIANTS[m][0] in ("beat_this_dbn", "hybrid") for m in methods if m in VARIANTS):
             pre.append((piece_checkpoint(s), "beat_this_dbn"))
         for ck, be in pre:
             try:

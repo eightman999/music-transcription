@@ -16,7 +16,7 @@ def make_score(
     beat_info: Optional[Dict[str, Any]] = None,
     hands: str = "tracking",
     source: Optional[str] = None,
-    meter: str = "anchored",  # adopted on asap5 gt (stage 4g, see results/phase1b_summary.md)
+    meter: str = "global",  # stage 5d: chosen on asap_dev with the hybrid beat source (DBN beats + plain downbeats); stage 4g had anchored for plain beats
     key_profile: str = "temperley",  # adopted on asap5 gt (stage 4g; 5 pieces, no separate validation set)
     beat_fix: Optional[str] = None,  # None | "dedupe" | "unify" (stage 5b candidates; default unchanged)
 ) -> Dict[str, Any]:

@@ -41,12 +41,12 @@ Mean rows are macro means over pieces. 'ours_audio_final0' is trained on the pie
 | Rachmaninoff__Preludes_op_23__6__Nikiforov14M | ours_audio_anchored (fold0) | 0.611 | 0.371 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1005, 0.995) | 0.586 | 0.282 (1004) | OK | yes |
 | Schubert__Piano_Sonatas__664-1__BuiJL06M | ours_audio_anchored (fold4) | 0.823 | 0.746 | 2/4 ✗ | +3 (+0) ✓ | 0.894 (2244, 0.989) | 0.632 | 0.323 (2269) | OK | yes |
 | **mean** | **ours_audio_anchored** | 0.674 | 0.638 | 2/5 | 4/5 | 0.859 (11127, 0.995) | 0.567 | 0.377 (10191) | 0 problems / 0 pieces | 5/5 |
-| Beethoven__Piano_Sonatas__10-1__Hou02M | ours_default (fold2) | 0.765 | 0.761 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2530, 0.998) | 0.751 | 0.723 (2263) | OK | yes |
-| Chopin__Etudes_op_10__12__Bult-ItoS04M | ours_default (fold7) | 0.543 | 0.673 | 3/4 ✗ | -3 (+0) ✓ | 0.873 (1968, 0.995) | 0.443 | 0.209 (1962) | OK | yes |
-| Liszt__Transcendental_Etudes__10__CaoJ03M | ours_default (final0) [分割表に無し (final0 使用)] | 0.627 | 0.640 | 2/4 ✓ | -4 (+0) ✓ | 0.804 (3380, 0.998) | 0.423 | 0.349 (2693) | OK | yes |
-| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | ours_default (fold0) | 0.611 | 0.371 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1005, 0.995) | 0.586 | 0.282 (1004) | OK | yes |
-| Schubert__Piano_Sonatas__664-1__BuiJL06M | ours_default (fold4) | 0.823 | 0.746 | 2/4 ✗ | +3 (+0) ✓ | 0.894 (2244, 0.989) | 0.632 | 0.323 (2269) | OK | yes |
-| **mean** | **ours_default** | 0.674 | 0.638 | 2/5 | 5/5 | 0.859 (11127, 0.995) | 0.567 | 0.377 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | ours_default (fold2) | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.766 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | ours_default (fold7) | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | ours_default (final0) [分割表に無し (final0 使用)] | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | ours_default (fold0) | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | ours_default (fold4) | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.797 | 0.789 (2269) | OK | yes |
+| **mean** | **ours_default** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.602 | 0.491 (10191) | 0 problems / 0 pieces | 5/5 |
 | Beethoven__Piano_Sonatas__10-1__Hou02M | ours_audio_final0 (参考: 学習データを含む) | 0.897 | 0.529 | 2/4 ✓ | +2 (+1) ✗ | 0.859 (2519, 0.993) | 0.802 | 0.411 (2263) | OK | yes |
 | Chopin__Etudes_op_10__12__Bult-ItoS04M | ours_audio_final0 (参考: 学習データを含む) | 0.830 | 0.260 | 4/4 ✓ | -3 (+0) ✓ | 0.873 (1968, 0.995) | 0.626 | 0.239 (1962) | OK | yes |
 | Liszt__Transcendental_Etudes__10__CaoJ03M | ours_audio_final0 (参考: 学習データを含む) [分割表に無し (final0 使用)] | 0.729 | 0.450 | 2/4 ✓ | -4 (+0) ✓ | 0.804 (3369, 0.995) | 0.469 | 0.314 (2693) | OK | yes |
@@ -60,7 +60,7 @@ Mean rows are macro means over pieces. 'ours_audio_final0' is trained on the pie
 | Schubert__Piano_Sonatas__664-1__BuiJL06M | ours_audio_final0_anchored (参考: 学習データを含む) | 0.916 | 0.942 | 4/4 ✓ | +3 (+0) ✓ | 0.896 (2267, 0.999) | 0.845 | 0.823 (2269) | OK | yes |
 | **mean** | **ours_audio_final0_anchored (参考: 学習データを含む)** | 0.750 | 0.753 | 4/5 | 4/5 | 0.859 (11158, 0.998) | 0.667 | 0.571 (10191) | 0 problems / 0 pieces | 5/5 |
 
-## 拍の後処理の変種 (stage 5c)
+## 拍の後処理の変種 (stage 5c / 5d)
 
 | Piece | Method | beat F1 | downbeat F1 | time sig | key | hand acc (n, coverage) | sub-beat acc | bar-pos acc (n) | checks | MuseScore loads |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -112,6 +112,18 @@ Mean rows are macro means over pieces. 'ours_audio_final0' is trained on the pie
 | Rachmaninoff__Preludes_op_23__6__Nikiforov14M | dbn_dedupe_anchored | 0.556 | 0.356 | 4/4 ✓ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.246 (1004) | OK | yes |
 | Schubert__Piano_Sonatas__664-1__BuiJL06M | dbn_dedupe_anchored | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.797 | 0.789 (2269) | OK | yes |
 | **mean** | **dbn_dedupe_anchored** | 0.680 | 0.623 | 2/5 | 5/5 | 0.860 (11079, 0.991) | 0.602 | 0.374 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | hyb_anchored | 0.754 | 0.745 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2530, 0.998) | 0.743 | 0.714 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | hyb_anchored | 0.506 | 0.756 | 3/4 ✗ | -3 (+0) ✓ | 0.873 (1930, 0.976) | 0.430 | 0.232 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | hyb_anchored | 0.628 | 0.617 | 2/4 ✓ | -4 (+0) ✓ | 0.807 (3354, 0.991) | 0.397 | 0.334 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | hyb_anchored | 0.538 | 0.340 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.527 | 0.249 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | hyb_anchored | 0.791 | 0.836 | 4/4 ✓ | +3 (+0) ✓ | 0.896 (2268, 1.000) | 0.695 | 0.603 (2269) | OK | yes |
+| **mean** | **hyb_anchored** | 0.643 | 0.659 | 3/5 | 5/5 | 0.860 (11088, 0.992) | 0.558 | 0.426 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | hyb_global | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.766 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | hyb_global | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | hyb_global | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | hyb_global | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | hyb_global | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.797 | 0.789 (2269) | OK | yes |
+| **mean** | **hyb_global** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.602 | 0.491 (10191) | 0 problems / 0 pieces | 5/5 |
 
 ## 上限 (正解拍注釈)
 

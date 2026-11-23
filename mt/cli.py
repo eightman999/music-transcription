@@ -47,9 +47,12 @@ def main():
                                    help="Checkpoint name passed to the beat backend")
     transcribe_parser.add_argument("--hands", type=str, default="tracking", choices=["tracking", "fixed"],
                                    help="Hand split for --beats midi / backend (default: tracking)")
-    transcribe_parser.add_argument("--meter", type=str, default="anchored", choices=["global", "anchored"],
+    transcribe_parser.add_argument("--downbeats-from", type=str, default=None,
+                                   help="Optional second beat backend (same checkpoint) whose downbeats replace those of "
+                                        "--beats; the documented command is --beats beat_this_dbn --downbeats-from beat_this")
+    transcribe_parser.add_argument("--meter", type=str, default="global", choices=["global", "anchored"],
                                    help="Meter mode for --beats midi / backend: one global numerator/phase, or a grid "
-                                        "anchored on the tracker's downbeats (default: anchored)")
+                                        "anchored on the tracker's downbeats (default: global)")
     transcribe_parser.add_argument("--beat-fix", type=str, default="none", choices=["none", "dedupe", "unify"],
                                    help="Make the beat backend's output metrically consistent before the meter step "
                                         "(default: none)")
@@ -61,6 +64,12 @@ def main():
     else:
         parser.print_help()
         sys.exit(1)
+
+
+def combine_beats(beat_info, downbeat_info):
+    """Beats of `beat_info`, downbeats of `downbeat_info` (make_score's anchor / infer_meter does the alignment)."""
+    return {"beats": beat_info["beats"], "downbeats": downbeat_info["downbeats"],
+            "name": f"{beat_info['name']}+downbeats:{downbeat_info['name']}"}
 
 
 def run_beat_backend(name, wav, out_json, checkpoint=None):
@@ -116,11 +125,15 @@ def transcribe(args):
         if args.beats != "midi":
             beats_json = os.path.join(output_dir, "beats.json")
             beat_info = run_beat_backend(args.beats, input_wav, beats_json, args.beat_checkpoint)
+            if args.downbeats_from:
+                other = run_beat_backend(args.downbeats_from, input_wav, os.path.join(output_dir, "beats_downbeats.json"),
+                                         args.beat_checkpoint)
+                beat_info = combine_beats(beat_info, other)
         print(f"Scoring notes with beats={args.beats}, hands={args.hands}...")
         beat_fix = None if args.beat_fix == "none" else args.beat_fix
         doc = make_score(notes, beat_info, hands=args.hands, source=source, meter=args.meter, beat_fix=beat_fix)
         if beat_info is not None:
-            doc["source"]["method"] = (f"beats={args.beats};hands={args.hands};meter={args.meter}"
+            doc["source"]["method"] = (f"beats={args.beats}" + (f"+downbeats:{args.downbeats_from}" if args.downbeats_from else "") + f";hands={args.hands};meter={args.meter}"
                                        + (f";beat_fix={beat_fix}" if beat_fix else ""))
     velocities = {i: n["velocity"] for i, n in enumerate(notes)}
 

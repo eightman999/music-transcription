@@ -188,8 +188,13 @@ PLAN.md 4.5 に基づく採用条件:
 - 評価は `--dataset data/asap_dev` を渡すだけで同じ手順 (`eval_detect.py` / `eval_score.py` / `make_summary_1b.py --dataset asap_dev`)。
   出力は `results/score_asap_dev_<tier>.*`、`results/detect_asap_dev.*`、`results/phase1b_summary_asap_dev.md`。
 - 拍の後処理 (stage 5c): `eval_score.py` の 8 変種 (`bt_*` / `dbn_*`、beat_this / beat_this_dbn × `beat_fix` × meter) を開発セットの
-  範囲内 8 曲 (拍子の分母 4) の bar-pos 平均で機械的に選んだ。結果は既定値 `bt_none_anchored` の維持
-  (`results/phase1b_summary_asap_dev.md` 「拍の後処理の採否」、`results/beat_fix_choice.json`)。asap5 は選択後に一度だけ評価した。
+  範囲内 8 曲 (拍子の分母 4) の bar-pos 平均で機械的に選んだ。stage 5c の結果は既定値 `bt_none_anchored` の維持 (stage 5d で hybrid に更新、下記)。
+  詳細は `results/phase1b_summary_asap_dev.md` 「拍の後処理の採否」。asap5 は選択後に一度だけ評価した。
+- stage 5d: DBN の拍 + 通常トラッカーの小節頭 (hybrid) を 2 変種 (`hyb_anchored` / `hyb_global`) として追加し、同じ規則で選択。
+  結果は `results/phase1b_summary_asap_dev.md` と `results/beat_fix_choice.json` (`hyb_global`)。既定値は `make_score(meter="global")`、
+  文書化したコマンドは
+  `.venv/bin/python -m mt.cli transcribe in.wav --backend transkun --beats beat_this_dbn --downbeats-from beat_this -o out/`
+  (`--beat-checkpoint <fold名>` で保留 fold を指定。`ours_default` は同じ構成を評価する)。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)

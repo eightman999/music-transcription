@@ -66,17 +66,17 @@ Mean rows are macro means over pieces. 'ours_audio_final0' is trained on the pie
 | Schumann__Toccata__DupreeF13M | ours_audio_anchored (fold5) | 0.670 | 0.640 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5617, 1.000) | 0.619 | 0.547 (5609) | OK | yes |
 | Schumann__Toccata_repeat__WangY07M | ours_audio_anchored (fold5) | 0.640 | 0.572 | 2/4 ✓ | +1 (+1) ✗ | 0.892 (7470, 1.000) | 0.473 | 0.344 (7459) | OK | yes |
 | **mean** | **ours_audio_anchored** | 0.668 | 0.614 | 6/10 | 8/10 | 0.885 (37805, 0.995) | 0.586 | 0.432 (36743) | 0 problems / 0 pieces | 10/10 |
-| Beethoven__Piano_Sonatas__12-1__Kleisen05M | ours_default (fold5) | 0.676 | 0.455 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3009, 0.999) | 0.631 | 0.251 (2990) | OK | yes |
-| Beethoven__Piano_Sonatas__16-1__BuiJL02M | ours_default (fold6) | 0.930 | 0.929 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.881 | 0.866 (3114) | OK | yes |
-| Beethoven__Piano_Sonatas__18-1__LeungR02M | ours_default (fold3) | 0.735 | 0.768 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3191, 0.998) | 0.751 | 0.674 (3047) | OK | yes |
-| Beethoven__Piano_Sonatas__5-1__Colafelice02M | ours_default (fold6) | 0.538 | 0.619 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2043, 0.999) | 0.418 | 0.257 (2022) | OK | yes |
-| Chopin__Polonaises__53__Chon08M | ours_default (final0) [分割表に無し (final0 使用)] | 0.625 | 0.640 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5105, 0.982) | 0.660 | 0.537 (4712) | OK | yes |
-| Liszt__Concert_Etude_S145__1__Kleisen06M | ours_default (fold4) | 0.611 | 0.383 | 2/4 ✗ | -5 (+0) ✓ | 0.914 (2815, 0.997) | 0.441 | 0.183 (2286) | OK | yes |
-| Liszt__Transcendental_Etudes__3__Huang14M | ours_default (fold7) | 0.540 | 0.388 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1570, 0.999) | 0.400 | 0.215 (1566) | OK | yes |
-| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | ours_default (fold1) | 0.716 | 0.741 | 3/4 ✓ | -4 (+0) ✓ | 0.906 (3858, 0.980) | 0.581 | 0.450 (3938) | OK | yes |
-| Schumann__Toccata__DupreeF13M | ours_default (fold5) | 0.670 | 0.640 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5617, 1.000) | 0.619 | 0.547 (5609) | OK | yes |
-| Schumann__Toccata_repeat__WangY07M | ours_default (fold5) | 0.640 | 0.572 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7470, 1.000) | 0.473 | 0.344 (7459) | OK | yes |
-| **mean** | **ours_default** | 0.668 | 0.614 | 6/10 | 10/10 | 0.885 (37805, 0.995) | 0.586 | 0.432 (36743) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | ours_default (fold5) | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3009, 0.999) | 0.859 | 0.295 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | ours_default (fold6) | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.905 | 0.900 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | ours_default (fold3) | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.884 | 0.865 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | ours_default (fold6) | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.371 | 0.198 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | ours_default (final0) [分割表に無し (final0 使用)] | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.837 | 0.799 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | ours_default (fold4) | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.481 | 0.214 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | ours_default (fold7) | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.353 | 0.218 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | ours_default (fold1) | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.546 | 0.379 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | ours_default (fold5) | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5614, 0.999) | 0.772 | 0.750 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | ours_default (fold5) | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.767 | 0.665 (7459) | OK | yes |
+| **mean** | **ours_default** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37722, 0.993) | 0.678 | 0.528 (36743) | 0 problems / 0 pieces | 10/10 |
 | Beethoven__Piano_Sonatas__12-1__Kleisen05M | ours_audio_final0 (参考: 学習データを含む) | 0.995 | 0.382 | 3/4 ✗ | -4 (+0) ✓ | 0.912 (3007, 0.998) | 0.963 | 0.312 (2990) | OK | yes |
 | Beethoven__Piano_Sonatas__16-1__BuiJL02M | ours_audio_final0 (参考: 学習データを含む) | 0.988 | 0.575 | 2/4 ✓ | +2 (+1) ✗ | 0.790 (3127, 1.000) | 0.938 | 0.513 (3114) | OK | yes |
 | Beethoven__Piano_Sonatas__18-1__LeungR02M | ours_audio_final0 (参考: 学習データを含む) | 0.977 | 0.611 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.943 | 0.530 (3047) | OK | yes |

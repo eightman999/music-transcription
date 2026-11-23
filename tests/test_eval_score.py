@@ -66,3 +66,11 @@ def test_hybrid_counts_as_dbn_in_ties():
 
     assert ms.preference("bt_unify_anchored") < ms.preference("hyb_anchored")
     assert ms.preference("hyb_anchored") < ms.preference("hyb_global")
+
+
+def test_cli_combine_beats_and_defaults():
+    from mt.cli import combine_beats
+
+    d = combine_beats({"beats": [0.0, 0.5, 1.0], "downbeats": [0.0], "name": "dbn"}, {"beats": [9.0], "downbeats": [0.52], "name": "plain"})
+    assert d["beats"] == [0.0, 0.5, 1.0] and d["downbeats"] == [0.52] and d["name"] == "dbn+downbeats:plain"
+    assert es.DEFAULT_BEAT_BACKEND == "hybrid"

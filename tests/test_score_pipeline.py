@@ -97,7 +97,7 @@ def test_source_method_recorded():
     notes = render(truth, 0.0)
     beats = [T0 + i * SP for i in range(16 * 4 + 1)]
     doc = make_score(notes, {"beats": beats, "downbeats": beats[::4]}, hands="fixed", source="x")
-    assert doc["source"] == {"notes": "x", "method": "beats=given;hands=fixed;meter=anchored"}
+    assert doc["source"] == {"notes": "x", "method": "beats=given;hands=fixed;meter=global"}
 
 
 def test_cover_shifts_downbeat():
@@ -157,7 +157,7 @@ def test_beat_fix_end_to_end(tmp_path, beat_fix):
     info = {"beats": true_beats, "downbeats": true_beats[1::4], "name": "true"}
     doc = make_score(notes, info, beat_fix=beat_fix)
     validate_score(doc)
-    assert doc["source"]["method"].endswith("meter=anchored" + (f";beat_fix={beat_fix}" if beat_fix else ""))
+    assert doc["source"]["method"].endswith("meter=global" + (f";beat_fix={beat_fix}" if beat_fix else ""))
     assert doc["time_signature"] == [4, 4] and doc["first_downbeat"] == 1
     p = tmp_path / "a.musicxml"
     write_musicxml(doc, str(p))
