@@ -8,7 +8,7 @@ CACHE = Path(__file__).parent.parent / "data/_downloads/asap"
 
 
 def mk(i, comp="A", **kw):
-    r = {"composer": comp, "midi_performance": f"{comp}/{i}.mid", "maestro_midi_performance": f"{{maestro}}/m{i}.midi",
+    r = {"composer": comp, "folder": f"{comp}/p{i}", "midi_performance": f"{comp}/{i}.mid", "maestro_midi_performance": f"{{maestro}}/m{i}.midi",
          "start": "", "end": ""}
     r.update(kw)
     return r
@@ -69,6 +69,20 @@ def test_warp_and_match():
             assert h is None and b is None
         else:
             assert h == truth[n["pitch"]][0] and abs(b - truth[n["pitch"]][1]) < 0.05
+
+
+def test_selection_options():
+    two = [mk(1, "A"), mk(2, "A"), mk(3, "B")]
+    rows = lambda **kw: [r["midi_performance"] for r in select_rows(two, M, A, 5, **kw)]
+    assert rows() == ["A/1.mid", "B/3.mid"]
+    assert rows(one_per_piece=True) == ["A/1.mid", "A/2.mid", "B/3.mid"]
+    assert rows(exclude_folders={"A/p1"}) == ["A/2.mid", "B/3.mid"]
+    two2 = [mk(1, "A"), mk(1, "A", midi_performance="A/1b.mid")]
+    a = dict(A, **{"A/1.mid": dict(A["A/1.mid"], perf_key_signatures={"0": [0, 1], "5": [0, 2]})})
+    assert sel(two2[:1], ann=a) == []
+    assert [r["midi_performance"] for r in select_rows(two2[:1], M, a, 5, allow_key_changes=True)] == ["A/1.mid"]
+    a["A/1.mid"] = dict(a["A/1.mid"], perf_time_signatures={"0": 1, "5": 2})
+    assert [r["midi_performance"] for r in select_rows(two2[:1], M, a, 5, allow_key_changes=True)] == []
 
 
 @pytest.mark.skipif(not (CACHE / "asap_annotations.json").exists(), reason="no ASAP cache")

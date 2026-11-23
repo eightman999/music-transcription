@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generate results/phase1b_summary.md (Japanese) from results/score_asap5_{gt,transkun}.json and
-results/detect_asap5.json. No measured value is written literally in this script."""
+"""Generate results/phase1b_summary.md (asap5) or results/phase1b_summary_<name>.md (--dataset <name>; Japanese)
+from results/score_<name>_{gt,transkun}.json and results/detect_<name>.json. No measured value is written literally in this script."""
 
 import argparse
 import json
@@ -72,7 +72,7 @@ def decide_key(gt):
     return ("krumhansl" if "krumhansl" in tied else tied[0]), ex, tied
 
 
-def adoption_section(gt, tk):
+def adoption_section(gt, tk, dataset="asap5"):
     sys.path.insert(0, str(ROOT / "scripts"))
     from eval_score import key_profile_table
 
@@ -94,35 +94,42 @@ def adoption_section(gt, tk):
     d_beat = a["beat_f1"] - g["beat_f1"]
     out.append(f"副作用: beat F1 は gt tier で {d_beat:+.3f} ({'低下' if d_beat < 0 else '上昇または同等'}) (原因は未調査。anchored は小節頭の間の拍を等間隔に置き換える区間があり、拍の位置は注釈とずれうる)。\n")
     out.append("### 調 (key profile)\n")
-    out.append("規則: 5 曲での完全一致数が最大のプロファイルを採用。krumhansl を含む同数なら krumhansl を維持 (krumhansl を含まない同数は krumhansl, temperley, aarden, bellman の順で先のもの)。\n")
+    out.append(f"規則: {len(gt['pieces'])} 曲での完全一致数が最大のプロファイルを採用。krumhansl を含む同数なら krumhansl を維持 (krumhansl を含まない同数は krumhansl, temperley, aarden, bellman の順で先のもの)。\n")
     out.append(key_profile_table(gt["key_profiles"]) + "\n")
     out.append("一致数: " + " / ".join(f"{p} {ex[p]}" for p in KEY_ORDER) + f"。最大 {max(ex.values())} 件の同数候補: {', '.join(tied)} -> **{key}** を採用。\n")
     if "ours_default" in gt["means"]:
         x = gt["means"]["ours_default"]
-        out.append(f"`make_score` の既定値は上記の採用結果に設定した。確認用の行 ours_default (gt tier): beat F1 {f3(x['beat_f1'])}、downbeat F1 {f3(x['downbeat_f1'])}、"
+        out.append(f"{'`make_score` の既定値は上記の採用結果に設定した。' if dataset == 'asap5' else 'この表は判定の再現であり、`make_score` の既定値は変更していない。'}確認用の行 ours_default (gt tier): beat F1 {f3(x['beat_f1'])}、downbeat F1 {f3(x['downbeat_f1'])}、"
                    f"sub-beat acc {f3(x['subbeat_acc'])}、bar-pos acc {f3(x['barpos_acc'])}、key 一致 {x['key_exact']}/{x['n_pieces']}。\n")
-    out.append("**注意: 5 曲では一般化できない。これらの選択は評価に使った 5 曲そのもので行ったもので、別の検証用データは無い。"
-               "曲間のばらつきが大きく、調の一致数 1 件の差は 1 曲の結果にすぎない。**\n")
+    if dataset == "asap5":
+        out.append("**注意: 5 曲では一般化できない。これらの選択は評価に使った 5 曲そのもので行ったもので、別の検証用データは無い。"
+                   "曲間のばらつきが大きく、調の一致数 1 件の差は 1 曲の結果にすぎない。**\n")
+    else:
+        out.append(f"**注意: これは開発セット ({dataset}, {len(gt['pieces'])} 曲) での機械的な判定で、既定値は変更しない。"
+                   "曲間のばらつきが大きく、調の一致数 1 件の差は 1 曲の結果にすぎない。**\n")
     return "\n".join(out)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--results-dir", default="results")
+    ap.add_argument("--dataset", default="asap5", help="dataset name (base name of the dataset dir)")
     args = ap.parse_args(argv)
     rd = ROOT / args.results_dir
-    gt = load(rd / "score_asap5_gt.json")
-    tk = load(rd / "score_asap5_transkun.json")
-    det = load(rd / "detect_asap5.json")
+    ds = args.dataset
+    gt = load(rd / f"score_{ds}_gt.json")
+    tk = load(rd / f"score_{ds}_transkun.json")
+    det = load(rd / f"detect_{ds}.json")
+    n_pieces = len(gt["pieces"])
 
-    out = ["# Phase 1b 評価まとめ (ASAP 5 曲)\n"]
-    out.append("このファイルは `scripts/make_summary_1b.py` が `results/score_asap5_gt.json`、`results/score_asap5_transkun.json`、"
-               "`results/detect_asap5.json` から生成した。各表は曲ごとのマクロ平均。\n")
+    out = [f"# Phase 1b 評価まとめ ({'ASAP 5 曲' if ds == 'asap5' else f'{ds}, {n_pieces} 曲'})\n"]
+    out.append(f"このファイルは `scripts/make_summary_1b.py` が `results/score_{ds}_gt.json`、`results/score_{ds}_transkun.json`、"
+               f"`results/detect_{ds}.json` から生成した。各表は曲ごとのマクロ平均。\n")
     for title, res in (("tier gt (正解演奏ノート入力、後処理のみ)", gt), ("tier transkun (採用検出器の出力を入力)", tk)):
         out.append(f"\n## 平均表: {title}\n\n" + mean_table(res) + "\n")
 
-    out.append(adoption_section(gt, tk))
-    out.append("\n## transkun の検出スコア (asap5)\n")
+    out.append(adoption_section(gt, tk, ds))
+    out.append(f"\n## transkun の検出スコア ({ds})\n")
     out.append("| Piece | GT notes | est notes | onset P/R/F | onset+offset P/R/F |\n|---|---|---|---|---|")
     keys = ("onset_only", "onset_offset")
     for r in det:
@@ -173,14 +180,14 @@ def main(argv=None):
     out.extend(fails or ["なし"])
 
     out.append("\n## 注意\n")
-    out.append("- 5 曲のみの評価であり、曲間のばらつきが大きい。平均の差は統計的に頑健とは言えない。\n"
+    out.append(f"- {n_pieces} 曲のみの評価であり、曲間のばらつきが大きい。平均の差は統計的に頑健とは言えない。\n"
                "- ラベル (手・原譜上の位置) は原譜 MIDI を拍注釈で写して対応付けた派生ラベルで、被覆率は 100% ではない。"
                "ラベルの無い音は手・位置の指標から除外している。\n"
                "- beat_this は交差検証の保留側チェックポイント (その曲を学習に使っていないもの) で測った。"
                "分割表に無い曲は final0 を使った。ours_audio_final0 は学習データを含む参考値。\n"
                "- 声部分離は未実装で、1 譜表 1 声部として扱っている。\n"
                "- 拍の単位は 4 分音符固定である。\n")
-    path = rd / "phase1b_summary.md"
+    path = rd / ("phase1b_summary.md" if ds == "asap5" else f"phase1b_summary_{ds}.md")
     path.write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"wrote {path}")
     return 0

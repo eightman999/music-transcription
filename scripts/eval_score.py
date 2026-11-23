@@ -298,7 +298,7 @@ def render_md(result: Dict[str, Any]) -> str:
     out.append(f"Input notes: {'ground-truth performance' if result['tier'] == 'gt' else 'transkun detections with labels transferred by match_notes'}. "
                f"Label coverage (labelled / input): " + ", ".join(
                    f"{p['slug'].split('__')[0]} {p['label_coverage']:.1%}" for p in pieces) + ".\n")
-    out.append("Mean rows are macro means over pieces. 'ours_audio_final0' is trained on four of the five pieces "
+    out.append("Mean rows are macro means over pieces. 'ours_audio_final0' is trained on the pieces that have a fold "
                "(optimistic reference, not for decisions). Time sig / key: method value, ✓ = equals annotation, key as "
                "fifths (difference to annotation).\n")
     for gname, methods in GROUPS:

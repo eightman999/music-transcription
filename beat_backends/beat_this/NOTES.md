@@ -22,6 +22,12 @@
 | fold2 | 81054590 | cece4323bccc50738e415c91c204c93ca7021e42ab3a24da6a84dccaa7cc0d4c |
 | fold4 | 81054590 | 0a17b1691edbae73a7fac35f6d26d5f8f9aa483b0e3aff5d891c74140f836c52 |
 | fold7 | 81054590 | f26bed3c18c8f338a39b5a9524ffea7dce654e847ccf3d006e147fa7bf71d43f |
+| fold1 | 81054590 | 617b5b9641cefa585c975c97ac4e7fb9c00165ec9827303e8a88fdbd5ff3b71f |
+| fold3 | 81054590 | 849de186a21ed1cd41d0ac78dc412c61f5283dcafffa9dd32f390674c50792cf |
+| fold5 | 81054590 | ea651e7a0d1a1b243ad3ff268969c8c3d4b7e6d06b1bfb451b020d40526275c2 |
+| fold6 | 81054590 | 07b32a484f2c99b676e7061650ea2cd2f9f889d87ea6c712782c5855742070b1 |
+
+(fold1/3/5/6 were fetched for the development set with the package's own `load_checkpoint` under `TORCH_HOME=data/models/beat_this`, the same call `setup.sh` makes, because `setup.sh` also reinstalls packages and rewrites `requirements.lock`.)
 
 - 変種（READMEより）: `final0-2`（GTZAN以外の全データ、3シード）、`small0-2`、`single_final0-2`（single split）、`fold0`-`fold7`（8分割CV、各foldにつき1シード）、`hung0-2` と ablation 用 `single_*`。
 
@@ -37,7 +43,24 @@
 - fold番号と checkpoint名の関係: `beat_this/dataset/dataset.py` は `part == fold` を検証、`part != fold` を訓練に使い、`launch_scripts/train.py` の `--fold` のhelpは "the CV fold number to *not* train on (0-based)"。実際に取得した `fold0/2/4/7` のチェックポイント内 `datamodule_hyper_parameters['fold']` がそれぞれ 0/2/4/7、`final0` は None であることも確認。よって `foldN` = 分割ファイルのfold N を訓練から除いたモデル（確度: 高）。
 - 結果: Beethoven 10-1 Hou02M は fold2、Chopin op10-12 Bult-ItoS04M は fold7、Rachmaninoff op23-6 Nikiforov14M は fold0、Schubert 664-1 BuiJL06M は fold4。
 - **Liszt/Transcendental_Etudes/10/CaoJ03M は分割ファイルに存在しない**（8-folds.split / single.split / asap/annotations/beats のいずれにも無い。v1.0・v1.1の8-folds.splitにも無い）。ASAP本体の metadata.csv には存在する。理由（注釈が無いため除外された等）は上流に記載がなく不明。訓練データはsplitファイルから作られるので、`final0` を含むどのチェックポイントもこの曲では訓練していないはずだが、これは上流コード（main）からの推論であり、リリース時点のコードでの確認はしていない。
-- 評価用に必要な fold は 0, 2, 4, 7（取得済み）。
+- asap5（テスト用5曲）に必要な fold は 0, 2, 4, 7（取得済み）。
+
+### 開発セット `data/asap_dev`（10曲、`asap_folds.json` に追記済み）
+asap5 は「評価のみ」、選択・調整は asap_dev で行う。導出は上記と同じ（分割ファイルを 2026-11-23 に main から取得、stem は `/`→`_`）。
+| slug | fold | 備考 |
+|---|---|---|
+| Beethoven 12-1 Kleisen05M | 5 | |
+| Beethoven 16-1 BuiJL02M | 6 | |
+| Beethoven 18-1 LeungR02M | 3 | |
+| Beethoven 5-1 Colafelice02M | 6 | |
+| Chopin Polonaises 53 Chon08M | null (final0) | 分割ファイルにも `asap/annotations/beats` にも無い |
+| Liszt Concert Etude S145/1 Kleisen06M | 4 | |
+| Liszt Transcendental Etudes 3 Huang14M | 7 | |
+| Schubert Impromptu op.90 D.899 4_no_repeat Huang10M | 1 | |
+| Schumann Toccata DupreeF13M | 5 | stem は `Schumann_Toccata_no_repeat_DupreeF13M`（上流はフォルダ名が違う） |
+| Schumann Toccata_repeat WangY07M | 5 | stem は `Schumann_Toccata_WangY07M`（同上） |
+- Toccata の2曲は機械的な stem 置換では一致しない（ASAP本体のフォルダ名 `Toccata` / `Toccata_repeat` に対し、分割ファイルは `Toccata_no_repeat` / `Toccata`）。同一演奏であることを、`asap/annotations/beats/<上流stem>.beats` と `asap_dev/<slug>.ann.json` の拍時刻が全拍一致（759拍・565拍、最大差 0.0）することで確認し、その行の fold を採用した（確度: 高）。厳密な stem 置換だけなら `null`（final0 = 訓練に含まれる可能性）になるので、非漏洩の側に倒した。
+- 追加で取得した checkpoint: fold1, fold3, fold5, fold6。
 
 ## デバイス
 - Apple MPS が使えれば MPS、無ければCUDA、CPU（`run.py`、MPS失敗時はCPUで再試行し `meta.device` に実際の値を記録）。この環境では MPS で動作。

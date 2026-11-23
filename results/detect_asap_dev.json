@@ -1,0 +1,342 @@
+[
+  {
+    "clip": "Liszt__Concert_Etude_S145__1__Kleisen06M",
+    "backend": "transkun",
+    "num_gt_notes": 3297,
+    "num_est_notes": 3115,
+    "onset_only": {
+      "precision": 0.9993579454253612,
+      "recall": 0.9441916894146194,
+      "f1": 0.9709918902058641
+    },
+    "onset_offset": {
+      "precision": 0.7884430176565008,
+      "recall": 0.7449196239005156,
+      "f1": 0.7660636306924516
+    },
+    "onset_offset_sustained": {
+      "precision": 0.09213483146067415,
+      "recall": 0.0870488322717622,
+      "f1": 0.08951965065502183
+    },
+    "onset_velocity": {
+      "precision": 0.9951845906902087,
+      "recall": 0.9402487109493479,
+      "f1": 0.9669369931378665
+    },
+    "onset_dev_median_ms": 2.0833333333314386,
+    "wall_time": 25.928450107574463,
+    "real_time_factor": 0.1174044475331278,
+    "peak_rss_mb": 759.171875,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Beethoven__Piano_Sonatas__12-1__Kleisen05M",
+    "backend": "transkun",
+    "num_gt_notes": 3194,
+    "num_est_notes": 3099,
+    "onset_only": {
+      "precision": 0.9983865763149403,
+      "recall": 0.9686912961803381,
+      "f1": 0.9833147942157953
+    },
+    "onset_offset": {
+      "precision": 0.7834785414649887,
+      "recall": 0.7601753287413902,
+      "f1": 0.7716510408390276
+    },
+    "onset_offset_sustained": {
+      "precision": 0.5188770571151985,
+      "recall": 0.5034439574201628,
+      "f1": 0.511044017161926
+    },
+    "onset_velocity": {
+      "precision": 0.9941916747337851,
+      "recall": 0.9646211646837821,
+      "f1": 0.9791832194501827
+    },
+    "onset_dev_median_ms": -0.7812499999886313,
+    "wall_time": 37.5043740272522,
+    "real_time_factor": 0.09223225858233354,
+    "peak_rss_mb": 963.75,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Schumann__Toccata_repeat__WangY07M",
+    "backend": "transkun",
+    "num_gt_notes": 8266,
+    "num_est_notes": 7812,
+    "onset_only": {
+      "precision": 0.9980798771121352,
+      "recall": 0.9432615533510768,
+      "f1": 0.9698967533275283
+    },
+    "onset_offset": {
+      "precision": 0.8461341525857655,
+      "recall": 0.799661263005081,
+      "f1": 0.8222415723348675
+    },
+    "onset_offset_sustained": {
+      "precision": 0.32693292370711724,
+      "recall": 0.30897653036535205,
+      "f1": 0.3177012066177386
+    },
+    "onset_velocity": {
+      "precision": 0.9937275985663082,
+      "recall": 0.9391483184127752,
+      "f1": 0.9656673715636273
+    },
+    "onset_dev_median_ms": 0.0,
+    "wall_time": 31.04958415031433,
+    "real_time_factor": 0.07659635770947429,
+    "peak_rss_mb": 1073.84375,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Liszt__Transcendental_Etudes__3__Huang14M",
+    "backend": "transkun",
+    "num_gt_notes": 1911,
+    "num_est_notes": 1863,
+    "onset_only": {
+      "precision": 0.9994632313472893,
+      "recall": 0.9743589743589743,
+      "f1": 0.9867514573396926
+    },
+    "onset_offset": {
+      "precision": 0.5668276972624798,
+      "recall": 0.5525902668759811,
+      "f1": 0.5596184419713831
+    },
+    "onset_offset_sustained": {
+      "precision": 0.225979602791197,
+      "recall": 0.22030350601779172,
+      "f1": 0.22310545839957605
+    },
+    "onset_velocity": {
+      "precision": 0.9973161567364466,
+      "recall": 0.9722658294086866,
+      "f1": 0.9846316905140435
+    },
+    "onset_dev_median_ms": -1.0416666666657193,
+    "wall_time": 23.220795154571533,
+    "real_time_factor": 0.08876662342483777,
+    "peak_rss_mb": 803.9375,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Beethoven__Piano_Sonatas__18-1__LeungR02M",
+    "backend": "transkun",
+    "num_gt_notes": 3260,
+    "num_est_notes": 3243,
+    "onset_only": {
+      "precision": 0.9993832870798643,
+      "recall": 0.9941717791411043,
+      "f1": 0.9967707212055975
+    },
+    "onset_offset": {
+      "precision": 0.9568300955905026,
+      "recall": 0.951840490797546,
+      "f1": 0.9543287713363061
+    },
+    "onset_offset_sustained": {
+      "precision": 0.8476719087264878,
+      "recall": 0.8432515337423313,
+      "f1": 0.8454559434107335
+    },
+    "onset_velocity": {
+      "precision": 0.9981498612395929,
+      "recall": 0.9929447852760737,
+      "f1": 0.9955405197601106
+    },
+    "onset_dev_median_ms": 0.5208333333399651,
+    "wall_time": 28.287067890167236,
+    "real_time_factor": 0.07974403399316259,
+    "peak_rss_mb": 1051.171875,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Beethoven__Piano_Sonatas__16-1__BuiJL02M",
+    "backend": "transkun",
+    "num_gt_notes": 3264,
+    "num_est_notes": 3178,
+    "onset_only": {
+      "precision": 0.9977973568281938,
+      "recall": 0.9715073529411765,
+      "f1": 0.9844768705371003
+    },
+    "onset_offset": {
+      "precision": 0.9398993077407174,
+      "recall": 0.9151348039215687,
+      "f1": 0.9273517541136294
+    },
+    "onset_offset_sustained": {
+      "precision": 0.7306482064191315,
+      "recall": 0.7113970588235294,
+      "f1": 0.720894132257063
+    },
+    "onset_velocity": {
+      "precision": 0.9943360604153556,
+      "recall": 0.9681372549019608,
+      "f1": 0.9810617820552623
+    },
+    "onset_dev_median_ms": 0.5208333333257542,
+    "wall_time": 22.60405206680298,
+    "real_time_factor": 0.0800300131925936,
+    "peak_rss_mb": 958.0,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Beethoven__Piano_Sonatas__5-1__Colafelice02M",
+    "backend": "transkun",
+    "num_gt_notes": 2111,
+    "num_est_notes": 2082,
+    "onset_only": {
+      "precision": 0.9995196926032661,
+      "recall": 0.9857887257224064,
+      "f1": 0.9926067254948724
+    },
+    "onset_offset": {
+      "precision": 0.7934678194044188,
+      "recall": 0.7825675035528186,
+      "f1": 0.7879799666110183
+    },
+    "onset_offset_sustained": {
+      "precision": 0.5365033621517772,
+      "recall": 0.5291331122690668,
+      "f1": 0.5327927498211305
+    },
+    "onset_velocity": {
+      "precision": 0.9985590778097982,
+      "recall": 0.9848413074372335,
+      "f1": 0.991652754590985
+    },
+    "onset_dev_median_ms": 0.0,
+    "wall_time": 22.219836235046387,
+    "real_time_factor": 0.08139213926374281,
+    "peak_rss_mb": 926.0625,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Chopin__Polonaises__53__Chon08M",
+    "backend": "transkun",
+    "num_gt_notes": 6277,
+    "num_est_notes": 5828,
+    "onset_only": {
+      "precision": 0.997254632807138,
+      "recall": 0.9259200254898837,
+      "f1": 0.9602643535729039
+    },
+    "onset_offset": {
+      "precision": 0.803363074811256,
+      "recall": 0.745897721841644,
+      "f1": 0.7735646427096241
+    },
+    "onset_offset_sustained": {
+      "precision": 0.3026767330130405,
+      "recall": 0.28102596781902184,
+      "f1": 0.2914498141263941
+    },
+    "onset_velocity": {
+      "precision": 0.9907343857240906,
+      "recall": 0.9198661781105624,
+      "f1": 0.9539859562164394
+    },
+    "onset_dev_median_ms": 2.0833333333314386,
+    "wall_time": 27.49065399169922,
+    "real_time_factor": 0.071960099215173,
+    "peak_rss_mb": 1044.484375,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Schumann__Toccata__DupreeF13M",
+    "backend": "transkun",
+    "num_gt_notes": 6173,
+    "num_est_notes": 5912,
+    "onset_only": {
+      "precision": 0.9993234100135318,
+      "recall": 0.9570711161509801,
+      "f1": 0.977741001241208
+    },
+    "onset_offset": {
+      "precision": 0.8870094722598105,
+      "recall": 0.849505912846266,
+      "f1": 0.8678527099710384
+    },
+    "onset_offset_sustained": {
+      "precision": 0.5158998646820027,
+      "recall": 0.4940871537340029,
+      "f1": 0.5047579644187008
+    },
+    "onset_velocity": {
+      "precision": 0.9954330175913396,
+      "recall": 0.9533452130244614,
+      "f1": 0.9739346297062473
+    },
+    "onset_dev_median_ms": 1.0416666666515084,
+    "wall_time": 27.83353900909424,
+    "real_time_factor": 0.09461818269072066,
+    "peak_rss_mb": 935.96875,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M",
+    "backend": "transkun",
+    "num_gt_notes": 4282,
+    "num_est_notes": 4161,
+    "onset_only": {
+      "precision": 0.9987983657774573,
+      "recall": 0.9705744978981784,
+      "f1": 0.984484188084804
+    },
+    "onset_offset": {
+      "precision": 0.8300889209324681,
+      "recall": 0.8066324147594582,
+      "f1": 0.8181925855738481
+    },
+    "onset_offset_sustained": {
+      "precision": 0.3530401345830329,
+      "recall": 0.34306398879028493,
+      "f1": 0.3479805756247779
+    },
+    "onset_velocity": {
+      "precision": 0.988704638308099,
+      "recall": 0.9607659971975713,
+      "f1": 0.9745351178491058
+    },
+    "onset_dev_median_ms": -0.2604166666060337,
+    "wall_time": 36.904725074768066,
+    "real_time_factor": 0.09136219545889139,
+    "peak_rss_mb": 949.34375,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  }
+]

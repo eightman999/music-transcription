@@ -19,5 +19,48 @@
  "Schubert__Piano_Sonatas__664-1__BuiJL06M": {
   "fold": 4,
   "source_line": "Schubert_Piano_Sonatas_664-1_BuiJL06M\t4"
+ },
+ "Beethoven__Piano_Sonatas__12-1__Kleisen05M": {
+  "fold": 5,
+  "source_line": "Beethoven_Piano_Sonatas_12-1_Kleisen05M\t5"
+ },
+ "Beethoven__Piano_Sonatas__16-1__BuiJL02M": {
+  "fold": 6,
+  "source_line": "Beethoven_Piano_Sonatas_16-1_BuiJL02M\t6"
+ },
+ "Beethoven__Piano_Sonatas__18-1__LeungR02M": {
+  "fold": 3,
+  "source_line": "Beethoven_Piano_Sonatas_18-1_LeungR02M\t3"
+ },
+ "Beethoven__Piano_Sonatas__5-1__Colafelice02M": {
+  "fold": 6,
+  "source_line": "Beethoven_Piano_Sonatas_5-1_Colafelice02M\t6"
+ },
+ "Chopin__Polonaises__53__Chon08M": {
+  "fold": null,
+  "source_line": null,
+  "note": "stem Chopin_Polonaises_53_Chon08M absent from asap/8-folds.split (main, fetched 2026-11-23; no asap/annotations/beats file with that stem either) -> not in any training set; no fold applies, final0 is used"
+ },
+ "Liszt__Concert_Etude_S145__1__Kleisen06M": {
+  "fold": 4,
+  "source_line": "Liszt_Concert_Etude_S145_1_Kleisen06M\t4"
+ },
+ "Liszt__Transcendental_Etudes__3__Huang14M": {
+  "fold": 7,
+  "source_line": "Liszt_Transcendental_Etudes_3_Huang14M\t7"
+ },
+ "Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M": {
+  "fold": 1,
+  "source_line": "Schubert_Impromptu_op.90_D.899_4_no_repeat_Huang10M\t1"
+ },
+ "Schumann__Toccata__DupreeF13M": {
+  "fold": 5,
+  "source_line": "Schumann_Toccata_no_repeat_DupreeF13M\t5",
+  "note": "stem Schumann_Toccata_DupreeF13M absent from asap/8-folds.split; the split file names this performance Schumann_Toccata_no_repeat_DupreeF13M (ASAP folder naming differs: Toccata/Toccata_repeat vs Toccata_no_repeat/Toccata). Identity verified: asap/annotations/beats/Schumann_Toccata_no_repeat_DupreeF13M.beats equals performance_beats of Schumann__Toccata__DupreeF13M.ann.json (same count and first values); fold taken from that line"
+ },
+ "Schumann__Toccata_repeat__WangY07M": {
+  "fold": 5,
+  "source_line": "Schumann_Toccata_WangY07M\t5",
+  "note": "stem Schumann_Toccata_repeat_WangY07M absent from asap/8-folds.split; the split file names this performance Schumann_Toccata_WangY07M (ASAP folder naming differs: Toccata/Toccata_repeat vs Toccata_no_repeat/Toccata). Identity verified: asap/annotations/beats/Schumann_Toccata_WangY07M.beats equals performance_beats of Schumann__Toccata_repeat__WangY07M.ann.json (same count and first values); fold taken from that line"
  }
 }

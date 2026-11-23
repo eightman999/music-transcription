@@ -180,6 +180,15 @@ PLAN.md 4.5 に基づく採用条件:
   再配置するため、`align_view` が音の対応から秒軸を復元する。
 - 結果: `results/score_asap5_<tier>.{json,md}`、`results/phase1b_summary.md`。評価用データ (音声・MIDI・譜面) は git に入れない。
 
+## 開発セットとテストセット
+
+- `data/asap5` は**テスト用**で、評価の報告のみに使う。拍の後処理・拍子・調などの選択は開発セット `data/asap_dev` で行う。
+- 開発セットの作り方 (asap5 と曲が重ならない。複数の調号を許す。曲フォルダごとに最初の 1 演奏):
+  `fetch_asap_subset.py --out data/asap_dev --exclude-manifest data/asap5/manifest.json --allow-key-changes --one-per-piece --n 20`
+- 評価は `--dataset data/asap_dev` を渡すだけで同じ手順 (`eval_detect.py` / `eval_score.py` / `make_summary_1b.py --dataset asap_dev`)。
+  出力は `results/score_asap_dev_<tier>.*`、`results/detect_asap_dev.*`、`results/phase1b_summary_asap_dev.md`。
+- 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
+
 # 作曲ハーネス (compose/)
 
 採譜の逆向きパイプライン: メモ → スタイル固定 → DSL → **検証器** → 譜面/MIDI/動画/投稿パック。

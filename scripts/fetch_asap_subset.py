@@ -25,7 +25,8 @@ RULE = ("metadata.csv sorted by midi_performance; maestro midi in test split; st
         "time and key signature; MAESTRO duration 90..420 s; composer not yet picked; stop at n")
 
 
-def select_rows(meta, maestro, ann, n=5):
+def select_rows(meta, maestro, ann, n=5, exclude_folders=(), allow_key_changes=False, one_per_piece=False):
+    exclude = set(exclude_folders)
     test = {r["midi_filename"]: r for r in maestro if r["split"] == "test"}
     out, seen = [], set()
     for r in sorted(meta, key=lambda r: r["midi_performance"]):
@@ -33,11 +34,16 @@ def select_rows(meta, maestro, ann, n=5):
         a = ann.get(r["midi_performance"])
         if m is None or r["start"] or r["end"] or a is None or not a["score_and_performance_aligned"]:
             continue
-        if len(a["perf_time_signatures"]) != 1 or len(a["perf_key_signatures"]) != 1:
+        if r["folder"] in exclude:
             continue
-        if not 90 <= float(m["duration"]) <= 420 or r["composer"] in seen:
+        if len(a["perf_time_signatures"]) != 1 or (not allow_key_changes and len(a["perf_key_signatures"]) != 1):
             continue
-        seen.add(r["composer"])
+        if not a["perf_key_signatures"]:
+            continue
+        key = r["folder"] if one_per_piece else r["composer"]
+        if not 90 <= float(m["duration"]) <= 420 or key in seen:
+            continue
+        seen.add(key)
         out.append(r)
         if len(out) >= n:
             break
@@ -68,6 +74,12 @@ def warp_and_match(score_midi, perf_notes, score_beats, perf_beats, tol=0.1):
     return hand, beat
 
 
+def manifest_folders(manifest_path, meta):
+    """Piece folders (metadata `folder` column) covered by the performances of a manifest."""
+    by_slug = {r["midi_performance"][:-4].replace("/", "__"): r["folder"] for r in meta}
+    return {by_slug[p["slug"]] for p in json.load(open(manifest_path))["pieces"]}
+
+
 def sha256(p):
     h = hashlib.sha256()
     with open(p, "rb") as f:
@@ -89,14 +101,24 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--cache", default="data/_downloads/asap")
     ap.add_argument("--n", type=int, default=5)
+    ap.add_argument("--exclude-manifest", action="append", default=[],
+                    help="manifest.json of another set; its piece folders are skipped (repeatable)")
+    ap.add_argument("--allow-key-changes", action="store_true", help="drop the 'exactly one key signature' condition")
+    ap.add_argument("--one-per-piece", action="store_true", help="first qualifying performance per piece folder (not per composer)")
+    ap.add_argument("--list-only", action="store_true", help="print the selection and exit")
     a = ap.parse_args()
     out, cache = Path(a.out), Path(a.cache)
     out.mkdir(parents=True, exist_ok=True)
     meta = list(csv.DictReader(open(cache / "metadata.csv", encoding="utf-8")))
     maestro = list(csv.DictReader(open(cache / "maestro-v3.0.0.csv", encoding="utf-8")))
     ann = json.load(open(cache / "asap_annotations.json"))
-    rows = select_rows(meta, maestro, ann, a.n)
-    if a.n == 5 and [r["midi_performance"] for r in rows] != [
+    excl = set().union(*[manifest_folders(m, meta) for m in a.exclude_manifest]) if a.exclude_manifest else set()
+    rows = select_rows(meta, maestro, ann, a.n, excl, a.allow_key_changes, a.one_per_piece)
+    if a.list_only:
+        for r in rows:
+            print(r["midi_performance"], r["folder"])
+        return
+    if a.n == 5 and not (a.exclude_manifest or a.allow_key_changes or a.one_per_piece) and [r["midi_performance"] for r in rows] != [
             "Beethoven/Piano_Sonatas/10-1/Hou02M.mid", "Chopin/Etudes_op_10/12/Bult-ItoS04M.mid",
             "Liszt/Transcendental_Etudes/10/CaoJ03M.mid", "Rachmaninoff/Preludes_op_23/6/Nikiforov14M.mid",
             "Schubert/Piano_Sonatas/664-1/BuiJL06M.mid"]:
@@ -127,22 +149,26 @@ def main():
             save_json({"backend": "ground_truth", "audio": wav.name, "notes": gt["notes"], "pedal": gt["pedal"]},
                       str(out / f"{slug}.gt.json"))
             (ts,) = an["perf_time_signatures"].values()
-            (ks,) = an["perf_key_signatures"].values()
+            ks = list(an["perf_key_signatures"].values())[0]  # first key signature (dict order = score order)
             num, den = map(int, ts[0].split("/"))
-            json.dump({"beats": an["performance_beats"], "downbeats": an["performance_downbeats"],
-                       "time_signature": [num, den], "beats_per_bar": ts[1], "key_fifths": ks[1]},
-                      open(out / f"{slug}.ann.json", "w"))
+            ann_out = {"beats": an["performance_beats"], "downbeats": an["performance_downbeats"],
+                       "time_signature": [num, den], "beats_per_bar": ts[1], "key_fifths": ks[1]}
+            if len(an["perf_key_signatures"]) > 1:
+                ann_out["key_changes"] = True
+            json.dump(ann_out, open(out / f"{slug}.ann.json", "w"))
             pm = pretty_midi.PrettyMIDI(str(out / f"{slug}.mid"))
             pieces.append({"slug": slug, "composer": r["composer"], "title": r["title"],
                            "maestro_audio": m["audio_filename"], "maestro_midi": m["midi_filename"], "split": m["split"],
                            "duration": float(m["duration"]), "notes": len(gt["notes"]),
                            "matched_notes": sum(h is not None for h in hand),
                            "beats": len(an["performance_beats"]), "downbeats": len(an["performance_downbeats"]),
-                           "time_signature": [num, den], "key_fifths": ks[1], "wav_sha256": sha256(wav),
+                           "time_signature": [num, den], "key_fifths": ks[1], "key_changes": len(an["perf_key_signatures"]) > 1,
+                           "wav_sha256": sha256(wav),
                            "wav_duration": sf.info(str(wav)).duration, "midi_end_time": pm.get_end_time()})
             print(slug, {k: pieces[-1][k] for k in ("notes", "matched_notes", "wav_duration", "midi_end_time")})
     json.dump({"source_urls": [RAW, MAESTRO_ZIP], "licence": "CC BY-NC-SA 4.0 (ASAP), CC BY-NC-SA 4.0 (MAESTRO); evaluation only",
-               "selection_rule": RULE, "pieces": pieces}, open(out / "manifest.json", "w"), indent=2)
+               "selection_rule": RULE + ("; excluded piece folders of " + ", ".join(a.exclude_manifest) if a.exclude_manifest else "")
+               + ("; key changes allowed" if a.allow_key_changes else "") + ("; one per piece folder" if a.one_per_piece else ""), "pieces": pieces}, open(out / "manifest.json", "w"), indent=2)
 
 
 if __name__ == "__main__":
