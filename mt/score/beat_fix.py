@@ -292,6 +292,151 @@ def _anchor_phase(f: np.ndarray, s: int, e: int):
     return nb, r, c >= 0.7 * len(idx)
 
 
+
+# ---- stage 8b: tracker beats inside a gap are waypoints ----
+
+REGRID_WP_TOL = 0.15  # a tracker beat is a waypoint when |d - n tau| <= 0.15 n tau
+REGRID_WP_N = 4  # n in 1..4 for the first candidate after a waypoint
+REGRID_WP_N_MERGED = 8  # n in 1..8 after at least one skipped beat (merged stretch)
+
+
+def _wp_count(d: float, tau: float, n_max: int):
+    """The n in 1..n_max with |d - n tau| <= 0.15 n tau (smaller relative error when two qualify); None if none."""
+    best = None
+    for n in range(1, n_max + 1):
+        err = abs(d - n * tau) / (n * tau)
+        if err <= REGRID_WP_TOL + 1e-12 and (best is None or err < best[0]):
+            best = (err, n)
+    return None if best is None else best[1]
+
+
+def _regrid_dp_n(env: np.ndarray, tau: float, n: int):
+    """The Ellis recursion over exactly `n` steps (each in [0.7 tau, 1.4 tau] frames) from frame 0 to the last frame of
+    `env`. Returns the frames (n + 1 of them) or None when no such path exists."""
+    from mt.score.beats import LAM
+
+    T = len(env)
+    d_lo = max(1, int(math.ceil(REGRID_STEP[0] * tau)))
+    d_hi = int(math.floor(REGRID_STEP[1] * tau))
+    ds = np.arange(d_lo, d_hi + 1)
+    pen = LAM * np.log(ds / tau) ** 2
+    S = np.full((T, n + 1), -np.inf)
+    back = np.full((T, n + 1), -1, dtype=int)
+    S[0, 0] = env[0]
+    for t in range(1, T):
+        p = t - ds
+        ok = p >= 0
+        if not ok.any():
+            continue
+        p, pe = p[ok], pen[ok]
+        cand = S[p][:, :-1] - pe[:, None]  # state j comes from state j - 1
+        j = np.argmax(cand, axis=0)
+        v = cand[j, np.arange(n)]
+        good = np.isfinite(v)
+        S[t, 1:][good] = env[t] + v[good]
+        back[t, 1:][good] = p[j][good]
+    if not np.isfinite(S[T - 1, n]):
+        return None, None
+    out, t, k = [], T - 1, n
+    while t >= 0:
+        out.append(t)
+        t, k = back[t, k], k - 1
+    return out[::-1], float(S[T - 1, n])
+
+
+def _wp_stretch(env, t0: float, t1: float, n: int, tau: float, notes_on):
+    """Interior pulse times of a stretch between two waypoints (times t0 < t1) with exactly `n` steps: the recursion
+    restricted to n steps when the stretch holds onsets (and a path exists), evenly spaced otherwise."""
+    from mt.score.beats import FPS
+
+    if n <= 1:
+        return []
+    even = [t0 + (t1 - t0) * k / n for k in range(1, n)]
+    if not any(t0 + REGRID_EDGE_S < x < t1 - REGRID_EDGE_S for x in notes_on):
+        return even
+    g0, g1 = int(round(t0 * FPS)), int(round(t1 * FPS))
+    path, _ = _regrid_dp_n(env[g0:g1 + 1], tau, n)
+    if path is None:
+        return even
+    return [(g0 + q) / FPS for q in path[1:-1]]
+
+
+def _regrid_waypoints(b, f, i0: int, i1: int, fixed_end: bool, tau: float, env, onsets, nb: int, phase_req):
+    """Stage 8b: walk the tracker beats of a gap with a fixed first beat i0. Returns (points, info) where points =
+    [(time, is_downbeat)] for everything after beat i0 (up to, not including, i1 for a fixed end; including the last
+    waypoint for a free end)."""
+    from mt.score.beats import FPS
+
+    tau_s = tau / FPS
+    last = i0
+    wps = []  # (beat index, n)
+    skipped = 0
+    merged = False
+    for k in range(i0 + 1, i1 + 1):
+        d = float(b[k] - b[last])
+        n = _wp_count(d, tau_s, REGRID_WP_N_MERGED if merged else REGRID_WP_N)
+        if n is None:
+            if k < i1 or not fixed_end:
+                skipped += 1
+            merged = True
+            continue
+        wps.append((k, n))
+        last, merged = k, False
+    reached = bool(wps) and wps[-1][0] == i1 if fixed_end else True
+    points, steps, prev = [], 0, i0
+    for k, n in wps:
+        inner = _wp_stretch(env, float(b[prev]), float(b[k]), n, tau, onsets)
+        points += [(x, False) for x in inner]
+        steps += n
+        if not (fixed_end and k == i1):
+            points.append((float(b[k]), bool(f[k])))
+        prev = k
+    info = {"waypoints": len([1 for k, _ in wps if not (fixed_end and k == i1)]), "fallback": 0, "skipped": skipped,
+            "phase_kept": None, "score": None, "score_best": None}
+    if fixed_end and not reached:  # the final stretch: the stage 8a recursion, free count
+        g0, g1 = int(round(b[prev] * FPS)), int(round(b[i1] * FPS))
+        seg = env[g0:g1 + 1]
+        res = _regrid_dp(seg, tau, nb, True)
+        info["fallback"] = 1
+        if res:
+            req = None if phase_req is None else (phase_req - steps) % nb
+            k_best = max(res, key=lambda q: res[q][0])
+            best, chosen = res[k_best][0], res[k_best]
+            if req is not None:
+                info["phase_kept"] = bool(k_best == req)
+                if req in res and best - res[req][0] <= (1.0 - REGRID_PHASE_KEEP) * abs(best):
+                    chosen, info["phase_kept"] = res[req], True
+            info["score"], info["score_best"] = float(chosen[0]), float(best)
+            pts = [(g0 + q) / FPS for q in chosen[1][1:-1]]
+            points += [(x, False) for x in pts]
+            steps += len(chosen[1]) - 1
+        else:  # no path: keep the tracker's own beats of the stretch
+            points += [(float(b[k]), bool(f[k])) for k in range(prev + 1, i1)]
+            steps += i1 - prev
+    elif fixed_end:
+        info["phase_kept"] = None if phase_req is None else bool(steps % nb == phase_req)
+    if not fixed_end and wps and wps[-1][0] < len(b) - 1:  # free end: the beats after the last waypoint, free recursion
+        g0, g1 = int(round(b[prev] * FPS)), int(round(b[i1] * FPS))
+        res = _regrid_dp(env[g0:g1 + 1], tau, 1, False)
+        info["fallback"] = 1
+        if res:
+            chosen = next(iter(res.values()))
+            points += [(float((g0 + q) / FPS), False) for q in chosen[1][1:]]
+            steps += len(chosen[1]) - 1
+            info["score"] = info["score_best"] = float(chosen[0])
+    elif not fixed_end and not wps:
+        g0, g1 = int(round(b[i0] * FPS)), int(round(b[i1] * FPS))
+        res = _regrid_dp(env[g0:g1 + 1], tau, 1, False)
+        info["fallback"] = 1
+        if res:
+            chosen = next(iter(res.values()))
+            points += [(float((g0 + q) / FPS), False) for q in chosen[1][1:]]
+            steps += len(chosen[1]) - 1
+            info["score"] = info["score_best"] = float(chosen[0])
+    info["n_after"] = int(steps if fixed_end else len(points) - 0)
+    return points, info
+
+
 def regrid(
     beats: Sequence[float], downbeats: Sequence[float], notes
 ) -> Tuple[List[float], List[float], dict]:
@@ -354,6 +499,7 @@ def regrid(
         return (*_out(b, f), info)
 
     env = _regrid_env(notes, float(b[-1]))
+    onsets_all = [x["onset"] for x in notes]
     new_t: List[float] = []
     new_f: List[bool] = []
     cursor = 0  # next input beat to copy
@@ -377,6 +523,18 @@ def regrid(
                     a_off = (left[1] - rl) % nb  # beats since the last downbeat at the left anchor's last beat
                     c_off = (right[0] - rr) % nb  # the same at the right anchor's first beat
                     phase_req = (c_off - a_off) % nb
+        if fixed_start:  # stage 8b: the tracker's own beats inside the gap are waypoints
+            n_before = int(i1 - i0)
+            pts, wi = _regrid_waypoints(b, f, i0, i1, fixed_end, tau, env, onsets_all, nb, phase_req)
+            for x, fl in pts:
+                new_t.append(x)
+                new_f.append(fl)
+            info["gaps"].append({"t0": float(b[i0]), "t1": float(b[i1]), "tau": float(tau) / FPS, "n_before": n_before,
+                                 "n_after": wi["n_after"], "nb": int(nb), "phase_kept": wi["phase_kept"],
+                                 "score": wi["score"], "score_best": wi["score_best"], "waypoints": wi["waypoints"],
+                                 "fallback": wi["fallback"], "skipped": wi["skipped"]})
+            cursor = i1 if fixed_end else n
+            continue
         if fixed_start and fixed_end:
             res = _regrid_dp(seg, tau, nb, True)
             frames_abs = lambda path: [g0 + p for p in path]

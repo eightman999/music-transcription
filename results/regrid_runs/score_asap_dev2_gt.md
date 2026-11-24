@@ -18,16 +18,16 @@ Mean rows are macro means over pieces. 'ours_audio_final0' is trained on the pie
 | Schubert__Moment_Musical_no_1__MunA10M | cmp_s3_60 | 0.738 | 0.342 | 6/8 ✗ | +1 (+1) ✗ | 0.929 (2532, 1.000) | 0.640 | 0.247 (2473) | OK | yes |
 | **mean** | **cmp_s3_60** | 0.643 | 0.500 | 3/10 | 7/10 | 0.886 (30281, 0.995) | 0.563 | 0.334 (29063) | 0 problems / 0 pieces | 10/10 |
 | Bach__Prelude__bwv_874__BianF01M | regrid_s3_60 | 0.996 | 0.671 | 6/8 ✗ | +2 (+0) ✓ | 0.932 (1501, 1.000) | 0.967 | 0.479 (1404) | OK | yes |
-| Beethoven__Piano_Sonatas__27-1__Ko05M | regrid_s3_60 | 0.622 | 0.465 | 3/4 ✓ | +1 (+0) ✓ | 0.846 (2519, 1.000) | 0.654 | 0.525 (2491) | OK | yes |
-| Beethoven__Piano_Sonatas__4-1__Chon03M | regrid_s3_60 | 0.853 | 0.291 | 12/8 ✗ | -3 (+0) ✓ | 0.891 (3894, 1.000) | 0.763 | 0.200 (3871) | OK | yes |
-| Chopin__Ballades__3__Ko11M | regrid_s3_60 | 0.640 | 0.505 | 6/8 ✓ | -4 (+0) ✓ | 0.921 (3961, 0.993) | 0.574 | 0.449 (3893) | OK | yes |
-| Chopin__Barcarolle__LeeSH05M | regrid_s3_60 | 0.541 | 0.251 | 6/8 ✗ | -6 (-12) ✗ | 0.908 (3868, 0.996) | 0.573 | 0.201 (3554) | OK | yes |
-| Chopin__Etudes_op_25__5__Levitsky10M | regrid_s3_60 | 0.381 | 0.321 | 6/8 ✗ | +4 (+3) ✗ | 0.895 (1967, 0.993) | 0.218 | 0.098 (1890) | OK | yes |
-| Chopin__Scherzos__31__HuNY08M | regrid_s3_60 | 0.430 | 0.456 | 2/4 ✗ | -5 (+0) ✓ | 0.879 (5533, 0.989) | 0.392 | 0.187 (5533) | OK | yes |
-| Liszt__Gran_Etudes_de_Paganini__2_La_campanella__BuiJL03M | regrid_s3_60 | 0.348 | 0.342 | 3/4 ✗ | +5 (+0) ✓ | 0.872 (3581, 1.000) | 0.214 | 0.090 (2972) | OK | yes |
-| Rachmaninoff__Preludes_op_23__4__ChenGuang12M | regrid_s3_60 | 0.447 | 0.206 | 6/8 ✗ | +2 (+0) ✓ | 0.787 (990, 0.999) | 0.462 | 0.160 (982) | OK | yes |
-| Schubert__Moment_Musical_no_1__MunA10M | regrid_s3_60 | 0.708 | 0.269 | 6/8 ✗ | +1 (+1) ✗ | 0.929 (2532, 1.000) | 0.623 | 0.222 (2473) | OK | yes |
-| **mean** | **regrid_s3_60** | 0.596 | 0.378 | 2/10 | 7/10 | 0.886 (30346, 0.997) | 0.544 | 0.261 (29063) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__27-1__Ko05M | regrid_s3_60 | 0.663 | 0.463 | 3/4 ✓ | +1 (+0) ✓ | 0.846 (2519, 1.000) | 0.669 | 0.493 (2491) | OK | yes |
+| Beethoven__Piano_Sonatas__4-1__Chon03M | regrid_s3_60 | 0.855 | 0.291 | 12/8 ✗ | -3 (+0) ✓ | 0.891 (3894, 1.000) | 0.764 | 0.201 (3871) | OK | yes |
+| Chopin__Ballades__3__Ko11M | regrid_s3_60 | 0.664 | 0.404 | 6/8 ✓ | -4 (+0) ✓ | 0.921 (3964, 0.994) | 0.582 | 0.364 (3893) | OK | yes |
+| Chopin__Barcarolle__LeeSH05M | regrid_s3_60 | 0.565 | 0.286 | 6/8 ✗ | -6 (-12) ✗ | 0.908 (3868, 0.996) | 0.617 | 0.233 (3554) | OK | yes |
+| Chopin__Etudes_op_25__5__Levitsky10M | regrid_s3_60 | 0.403 | 0.315 | 6/8 ✗ | +4 (+3) ✗ | 0.895 (1967, 0.993) | 0.229 | 0.096 (1890) | OK | yes |
+| Chopin__Scherzos__31__HuNY08M | regrid_s3_60 | 0.448 | 0.478 | 6/8 ✗ | -5 (+0) ✓ | 0.876 (5580, 0.997) | 0.366 | 0.173 (5533) | OK | yes |
+| Liszt__Gran_Etudes_de_Paganini__2_La_campanella__BuiJL03M | regrid_s3_60 | 0.397 | 0.367 | 3/4 ✗ | +5 (+0) ✓ | 0.871 (3582, 1.000) | 0.241 | 0.097 (2972) | OK | yes |
+| Rachmaninoff__Preludes_op_23__4__ChenGuang12M | regrid_s3_60 | 0.469 | 0.205 | 6/8 ✗ | +2 (+0) ✓ | 0.787 (990, 0.999) | 0.473 | 0.163 (982) | OK | yes |
+| Schubert__Moment_Musical_no_1__MunA10M | regrid_s3_60 | 0.717 | 0.289 | 6/8 ✗ | +1 (+1) ✗ | 0.929 (2532, 1.000) | 0.631 | 0.227 (2473) | OK | yes |
+| **mean** | **regrid_s3_60** | 0.618 | 0.377 | 2/10 | 7/10 | 0.886 (30397, 0.998) | 0.554 | 0.253 (29063) | 0 problems / 0 pieces | 10/10 |
 
 ## Key profiles (estimated fifths from this tier's input notes, independent of beats)
 

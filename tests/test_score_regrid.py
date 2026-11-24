@@ -26,7 +26,7 @@ def pulses_two_rates(slow_p=P, n=625):
     return np.asarray(t)
 
 
-A_END, B_END, C_END = 156, 296, 377  # pulse indices: every pulse up to A_END, every 2nd to B_END, every 3rd to C_END, then every pulse
+A_END, B_END, C_END = 156, 296, 379  # pulse indices: every pulse up to A_END, every 2nd to B_END, every 3rd to C_END, then every pulse
 
 
 def scenario(slow_p=P):
@@ -132,3 +132,78 @@ def test_regrid_one_ended_gaps():
     truth_tail = [x for x in t if x >= t[len(t) - n_post] and x <= beats[-1] + 0.03]
     assert match(truth_head[1:], out) and match(truth_tail, out)
     assert np.all(np.diff(out) > 0.2) and np.all(np.diff(out) < 0.45)
+
+
+# ---- stage 8b: the tracker's own beats inside a gap are waypoints ----
+
+def onsets_at(times, seed=0, p_silent=0.0, jitter=0.01):
+    rng = np.random.default_rng(seed)
+    return [{"onset": float(x + rng.uniform(-jitter, jitter)), "offset": float(x + 0.2), "pitch": 60, "velocity": 64}
+            for x in times if rng.random() >= p_silent]
+
+
+def test_waypoints_two_steps_per_tracker_interval_despite_extra_onsets():
+    p = 0.31
+    t = np.arange(400) * p
+    beats = [float(x) for x in t[:41]] + [float(x) for x in t[42:240:2]] + [float(x) for x in t[240:]]
+    notes = onsets_at(t, seed=1, p_silent=0.1)
+    tb = beats[41:41 + 99]  # the two-pulse tracker beats
+    # extra onsets at one third and two thirds of every third tracker interval: three pulses per interval would align with as many onsets
+    for a, b in list(zip(tb, tb[1:]))[::3]:
+        for fr in (1 / 3, 2 / 3):
+            notes.append({"onset": float(a + fr * (b - a)), "offset": float(a + fr * (b - a) + 0.1), "pitch": 62, "velocity": 64})
+    out, _, info = regrid(beats, [], notes)
+    assert len(out) == len(t) and match(t, out) and match(out, t)
+    g = info["gaps"][0]
+    assert g["fallback"] == 0 and g["skipped"] == 0 and g["waypoints"] >= 90 and g["n_after"] == 240 - 40
+    o = np.asarray(out)
+    for a, b in zip(tb, tb[1:]):
+        assert int(((o > a + 1e-9) & (o < b - 1e-9)).sum()) == 1
+
+
+def odd_interval_scenario():
+    """Pulses 0.31 s; tracker on every second pulse, except: a beat at pulse 110, then one 2.5 pulses later (off the grid),
+    then one at pulse 115 (2.5 later again); every second pulse from there."""
+    p = 0.31
+    t = np.arange(400) * p
+    beats = [float(x) for x in t[:41]] + [float(x) for x in t[42:111:2]] + [float(t[110] + 2.5 * p), float(t[115])] \
+        + [float(x) for x in t[117:240:2]] + [float(x) for x in t[240:]]
+    return t, sorted(beats)
+
+
+def test_waypoints_skip_a_two_and_a_half_pulse_interval():
+    t, beats = odd_interval_scenario()
+    out, _, info = regrid(beats, [], onsets_at(t, seed=2, p_silent=0.1))
+    assert len(out) == len(t) and match(t, out) and match(out, t)
+    g = info["gaps"][0]
+    assert g["skipped"] == 1 and g["fallback"] == 0 and g["n_after"] == 239 - 40  # the second anchor starts at pulse 239
+    o = np.asarray(out)
+    inside = lambda a, b: int(((o > a + 1e-9) & (o < b - 1e-9)).sum())
+    assert inside(t[110], t[115]) == 4  # the merged stretch has the truth's five steps
+    assert inside(t[108], t[110]) == 1 and inside(t[115], t[117]) == 1  # the intervals around keep theirs
+    assert np.min(np.abs(o - (t[110] + 2.5 * 0.31))) > 0.05  # the odd beat itself is not a pulse of the grid
+
+
+def test_waypoint_downbeats_survive_skipped_ones_do_not():
+    t, beats = odd_interval_scenario()
+    odd = beats[[i for i, x in enumerate(beats) if abs(x - (t[110] + 2.5 * 0.31)) < 1e-9][0]]
+    wp = float(t[104])
+    anchor = float(t[10])
+    out, downs, info = regrid(beats, [anchor, wp, odd], onsets_at(t, seed=3, p_silent=0.1))
+    assert wp in downs and anchor in downs
+    assert odd not in downs and not any(abs(d - odd) < 0.05 for d in downs)
+    assert set(downs) == {anchor, wp}
+
+
+def test_waypoints_one_missed_beat_inserts_exactly_one_pulse():
+    ibi = 0.31 * (1 + 0.1 * np.sin(np.arange(200) / 12.0))
+    pulses = np.concatenate([[0.0], np.cumsum(ibi)])
+    m = 100
+    beats = [float(x) for k, x in enumerate(pulses) if k != m]
+    out, _, info = regrid(beats, [], onsets_at(pulses, seed=4))
+    assert len(out) == len(pulses)
+    o = np.asarray(out)
+    new = [x for x in out if x not in set(beats)]
+    assert len(new) == 1 and abs(new[0] - pulses[m]) < 0.03
+    assert [x for x in out if x in set(beats)] == beats  # nothing else moved
+    assert len(info["gaps"]) == 1 and info["gaps"][0]["waypoints"] == 0 and info["gaps"][0]["n_after"] == 2
