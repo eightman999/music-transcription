@@ -50,16 +50,23 @@ def select_rows(meta, maestro, ann, n=5, exclude_folders=(), allow_key_changes=F
     return out
 
 
-def warp_and_match(score_midi, perf_notes, score_beats, perf_beats, tol=0.1):
-    """Return (hand, score_beat) lists (None when unmatched) aligned with perf_notes (sorted by onset, pitch)."""
-    assert len(score_beats) == len(perf_beats)
-    pm = score_midi if isinstance(score_midi, pretty_midi.PrettyMIDI) else pretty_midi.PrettyMIDI(score_midi)
+def _score_tracks(pm):
     tracks = [i for i in pm.instruments if i.notes]
     if len(tracks) != 2:
         raise ValueError(f"score MIDI has {len(tracks)} non-empty tracks, expected 2")
     tracks.sort(key=lambda i: -np.mean([n.pitch for n in i.notes]))
+    return tracks
+
+
+def warp_and_match_idx(score_midi, perf_notes, score_beats, perf_beats, tol=0.1):
+    """Like warp_and_match, plus `midi_ref`: per performance note the (hand - 1, index in that track's notes)
+    of the matched score-MIDI note (None when unmatched)."""
+    assert len(score_beats) == len(perf_beats)
+    pm = score_midi if isinstance(score_midi, pretty_midi.PrettyMIDI) else pretty_midi.PrettyMIDI(score_midi)
+    tracks = _score_tracks(pm)
     sb, pb, idx = np.asarray(score_beats), np.asarray(perf_beats), np.arange(len(score_beats))
-    ref = [(n.start, n.end, n.pitch, h) for h, t in enumerate(tracks, 1) for n in t.notes if sb[0] <= n.start <= sb[-1]]
+    ref = [(n.start, n.end, n.pitch, h, k) for h, t in enumerate(tracks, 1) for k, n in enumerate(t.notes)
+           if sb[0] <= n.start <= sb[-1]]
     s = np.array([r[0] for r in ref]); e = np.array([r[1] for r in ref])
     w = np.interp(s, sb, pb)
     we = np.maximum(np.interp(e, sb, pb, right=None), w + 1e-3)
@@ -69,8 +76,24 @@ def warp_and_match(score_midi, perf_notes, score_beats, perf_beats, tol=0.1):
                               onset_tolerance=tol, offset_ratio=None)
     b = np.interp(s, sb, idx)
     hand, beat = [None] * len(perf_notes), [None] * len(perf_notes)
+    midi_ref = [None] * len(perf_notes)
     for ri, ei in matches:
         hand[ei], beat[ei] = ref[ri][3], round(float(b[ri]), 4)
+        midi_ref[ei] = (ref[ri][3] - 1, ref[ri][4])
+    return hand, beat, midi_ref
+
+
+def score_midi_notes(score_midi):
+    """Notes of the score MIDI as (track, index, pitch, quarter) with the track order of warp_and_match
+    (track 0 = higher mean pitch); quarter = tick / resolution."""
+    pm = score_midi if isinstance(score_midi, pretty_midi.PrettyMIDI) else pretty_midi.PrettyMIDI(score_midi)
+    tracks = _score_tracks(pm)
+    return [(h, k, n.pitch, pm.time_to_tick(n.start) / pm.resolution) for h, t in enumerate(tracks) for k, n in enumerate(t.notes)]
+
+
+def warp_and_match(score_midi, perf_notes, score_beats, perf_beats, tol=0.1):
+    """Return (hand, score_beat) lists (None when unmatched) aligned with perf_notes (sorted by onset, pitch)."""
+    hand, beat, _ = warp_and_match_idx(score_midi, perf_notes, score_beats, perf_beats, tol)
     return hand, beat
 
 
