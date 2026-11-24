@@ -242,6 +242,132 @@ Mean rows are macro means over pieces. 'ours_audio_final0' is trained on the pie
 | Schumann__Toccata_repeat__WangY07M | oracle_fixedhands | 1.000 | 1.000 | 2/4 ✓ | +0 (+0) ✓ | 0.817 (7472, 1.000) | 0.987 | 0.987 (7459) | OK | yes |
 | **mean** | **oracle_fixedhands** | 1.000 | 1.000 | 8/10 | 10/10 | 0.829 (37872, 0.997) | 0.938 | 0.938 (36743) | 0 problems / 0 pieces | 10/10 |
 
+## 可読性の変種 (stage 6c)
+
+| Piece | Method | beat F1 | downbeat F1 | time sig | key | hand acc (n, coverage) | sub-beat acc | bar-pos acc (n) | checks | MuseScore loads |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | rd_t0_single_g3 | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3009, 0.999) | 0.859 | 0.295 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_t0_single_g3 | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.905 | 0.900 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_t0_single_g3 | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.884 | 0.865 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_t0_single_g3 | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.371 | 0.198 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | rd_t0_single_g3 | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.837 | 0.799 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | rd_t0_single_g3 | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.481 | 0.214 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | rd_t0_single_g3 | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.353 | 0.218 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_t0_single_g3 | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.546 | 0.379 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | rd_t0_single_g3 | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5614, 0.999) | 0.772 | 0.750 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | rd_t0_single_g3 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.767 | 0.665 (7459) | OK | yes |
+| **mean** | **rd_t0_single_g3** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37722, 0.993) | 0.678 | 0.528 (36743) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | rd_both_single_g3 | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3008, 0.999) | 0.863 | 0.295 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_both_single_g3 | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.907 | 0.902 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_both_single_g3 | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.886 | 0.866 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_both_single_g3 | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.370 | 0.197 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | rd_both_single_g3 | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.838 | 0.800 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | rd_both_single_g3 | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.481 | 0.214 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | rd_both_single_g3 | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.352 | 0.216 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_both_single_g3 | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.546 | 0.379 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | rd_both_single_g3 | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5614, 0.999) | 0.773 | 0.751 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | rd_both_single_g3 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.767 | 0.666 (7459) | OK | yes |
+| **mean** | **rd_both_single_g3** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37721, 0.993) | 0.678 | 0.529 (36743) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | rd_none_single_g3 | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3008, 0.999) | 0.851 | 0.286 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_none_single_g3 | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.909 | 0.905 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_none_single_g3 | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.883 | 0.863 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_none_single_g3 | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.371 | 0.198 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | rd_none_single_g3 | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.842 | 0.804 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | rd_none_single_g3 | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.477 | 0.213 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | rd_none_single_g3 | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.262 | 0.151 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_none_single_g3 | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.534 | 0.366 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | rd_none_single_g3 | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5613, 0.999) | 0.777 | 0.754 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | rd_none_single_g3 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.773 | 0.670 (7459) | OK | yes |
+| **mean** | **rd_none_single_g3** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37720, 0.993) | 0.668 | 0.521 (36743) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | rd_both_single_g6 | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3008, 0.999) | 0.863 | 0.295 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_both_single_g6 | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.907 | 0.902 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_both_single_g6 | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.886 | 0.866 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_both_single_g6 | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.370 | 0.197 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | rd_both_single_g6 | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.838 | 0.800 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | rd_both_single_g6 | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.481 | 0.214 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | rd_both_single_g6 | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.352 | 0.216 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_both_single_g6 | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.546 | 0.379 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | rd_both_single_g6 | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5614, 0.999) | 0.773 | 0.751 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | rd_both_single_g6 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.767 | 0.666 (7459) | OK | yes |
+| **mean** | **rd_both_single_g6** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37721, 0.993) | 0.678 | 0.529 (36743) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | rd_both_single_g12 | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3008, 0.999) | 0.863 | 0.295 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_both_single_g12 | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.907 | 0.902 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_both_single_g12 | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.886 | 0.866 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_both_single_g12 | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.370 | 0.197 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | rd_both_single_g12 | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.838 | 0.800 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | rd_both_single_g12 | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.481 | 0.214 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | rd_both_single_g12 | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.352 | 0.216 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_both_single_g12 | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.546 | 0.379 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | rd_both_single_g12 | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5614, 0.999) | 0.773 | 0.751 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | rd_both_single_g12 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.767 | 0.666 (7459) | OK | yes |
+| **mean** | **rd_both_single_g12** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37721, 0.993) | 0.678 | 0.529 (36743) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | rd_both_sustain3_g3 | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3008, 0.999) | 0.863 | 0.295 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_both_sustain3_g3 | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.907 | 0.902 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_both_sustain3_g3 | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.886 | 0.866 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_both_sustain3_g3 | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.370 | 0.197 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | rd_both_sustain3_g3 | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.838 | 0.800 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | rd_both_sustain3_g3 | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.481 | 0.214 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | rd_both_sustain3_g3 | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.352 | 0.216 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_both_sustain3_g3 | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.546 | 0.379 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | rd_both_sustain3_g3 | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5614, 0.999) | 0.773 | 0.751 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | rd_both_sustain3_g3 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.767 | 0.666 (7459) | OK | yes |
+| **mean** | **rd_both_sustain3_g3** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37721, 0.993) | 0.678 | 0.529 (36743) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | rd_both_sustain3_g6 | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3008, 0.999) | 0.863 | 0.295 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_both_sustain3_g6 | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.907 | 0.902 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_both_sustain3_g6 | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.886 | 0.866 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_both_sustain3_g6 | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.370 | 0.197 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | rd_both_sustain3_g6 | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.838 | 0.800 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | rd_both_sustain3_g6 | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.481 | 0.214 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | rd_both_sustain3_g6 | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.352 | 0.216 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_both_sustain3_g6 | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.546 | 0.379 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | rd_both_sustain3_g6 | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5614, 0.999) | 0.773 | 0.751 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | rd_both_sustain3_g6 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.767 | 0.666 (7459) | OK | yes |
+| **mean** | **rd_both_sustain3_g6** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37721, 0.993) | 0.678 | 0.529 (36743) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | rd_both_sustain3_g12 | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3008, 0.999) | 0.863 | 0.295 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_both_sustain3_g12 | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.907 | 0.902 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_both_sustain3_g12 | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.886 | 0.866 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_both_sustain3_g12 | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.370 | 0.197 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | rd_both_sustain3_g12 | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.838 | 0.800 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | rd_both_sustain3_g12 | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.481 | 0.214 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | rd_both_sustain3_g12 | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.352 | 0.216 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_both_sustain3_g12 | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.546 | 0.379 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | rd_both_sustain3_g12 | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5614, 0.999) | 0.773 | 0.751 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | rd_both_sustain3_g12 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.767 | 0.666 (7459) | OK | yes |
+| **mean** | **rd_both_sustain3_g12** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37721, 0.993) | 0.678 | 0.529 (36743) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | rd_both_sustain6_g3 | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3008, 0.999) | 0.863 | 0.295 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_both_sustain6_g3 | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.907 | 0.902 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_both_sustain6_g3 | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.886 | 0.866 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_both_sustain6_g3 | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.370 | 0.197 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | rd_both_sustain6_g3 | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.838 | 0.800 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | rd_both_sustain6_g3 | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.481 | 0.214 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | rd_both_sustain6_g3 | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.352 | 0.216 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_both_sustain6_g3 | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.546 | 0.379 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | rd_both_sustain6_g3 | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5614, 0.999) | 0.773 | 0.751 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | rd_both_sustain6_g3 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.767 | 0.666 (7459) | OK | yes |
+| **mean** | **rd_both_sustain6_g3** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37721, 0.993) | 0.678 | 0.529 (36743) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | rd_both_sustain6_g6 | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3008, 0.999) | 0.863 | 0.295 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_both_sustain6_g6 | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.907 | 0.902 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_both_sustain6_g6 | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.886 | 0.866 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_both_sustain6_g6 | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.370 | 0.197 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | rd_both_sustain6_g6 | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.838 | 0.800 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | rd_both_sustain6_g6 | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.481 | 0.214 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | rd_both_sustain6_g6 | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.352 | 0.216 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_both_sustain6_g6 | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.546 | 0.379 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | rd_both_sustain6_g6 | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5614, 0.999) | 0.773 | 0.751 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | rd_both_sustain6_g6 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.767 | 0.666 (7459) | OK | yes |
+| **mean** | **rd_both_sustain6_g6** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37721, 0.993) | 0.678 | 0.529 (36743) | 0 problems / 0 pieces | 10/10 |
+| Beethoven__Piano_Sonatas__12-1__Kleisen05M | rd_both_sustain6_g12 | 0.863 | 0.346 | 2/4 ✗ | -4 (+0) ✓ | 0.912 (3008, 0.999) | 0.863 | 0.295 (2990) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_both_sustain6_g12 | 0.943 | 0.944 | 2/4 ✓ | +1 (+0) ✓ | 0.790 (3127, 1.000) | 0.907 | 0.902 (3114) | OK | yes |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_both_sustain6_g12 | 0.906 | 0.898 | 3/4 ✓ | -3 (+0) ✓ | 0.872 (3197, 1.000) | 0.886 | 0.866 (3047) | OK | yes |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_both_sustain6_g12 | 0.463 | 0.488 | 2/4 ✗ | -3 (+0) ✓ | 0.905 (2036, 0.995) | 0.370 | 0.197 (2022) | OK | yes |
+| Chopin__Polonaises__53__Chon08M | rd_both_sustain6_g12 | 0.831 | 0.786 | 3/4 ✓ | -4 (+0) ✓ | 0.885 (5061, 0.974) | 0.838 | 0.800 (4712) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | rd_both_sustain6_g12 | 0.643 | 0.373 | 2/4 ✗ | -5 (+0) ✓ | 0.915 (2779, 0.984) | 0.481 | 0.214 (2286) | OK | yes |
+| Liszt__Transcendental_Etudes__3__Huang14M | rd_both_sustain6_g12 | 0.443 | 0.335 | 2/4 ✗ | -1 (+0) ✓ | 0.882 (1571, 1.000) | 0.352 | 0.216 (1566) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_both_sustain6_g12 | 0.774 | 0.669 | 3/4 ✓ | -4 (+0) ✓ | 0.905 (3867, 0.982) | 0.546 | 0.379 (3938) | OK | yes |
+| Schumann__Toccata__DupreeF13M | rd_both_sustain6_g12 | 0.782 | 0.740 | 2/4 ✓ | +0 (+0) ✓ | 0.895 (5614, 0.999) | 0.773 | 0.751 (5609) | OK | yes |
+| Schumann__Toccata_repeat__WangY07M | rd_both_sustain6_g12 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.892 (7461, 0.999) | 0.767 | 0.666 (7459) | OK | yes |
+| **mean** | **rd_both_sustain6_g12** | 0.742 | 0.627 | 6/10 | 10/10 | 0.885 (37721, 0.993) | 0.678 | 0.529 (36743) | 0 problems / 0 pieces | 10/10 |
+
 ## Key profiles (estimated fifths from this tier's input notes, independent of beats)
 
 | Piece | annotated | krumhansl | temperley | aarden | bellman |

@@ -10,6 +10,7 @@ Cached: beat-tracker runs (out/beats), detector runs (out/detect), MuseScore bas
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -41,6 +42,15 @@ VARIANTS = {
     "hyb_global": ("hybrid", None, "global"),
 }
 ALL_METHODS = ALL_METHODS + list(VARIANTS)
+# stage 6c: readability variants `rd_<triplets>_<voices>_g<max_gap>` (default beat configuration) and `ord_...` (same options,
+# annotated beats as `oracle`). They are not in ALL_METHODS (a run without --methods would be huge); name them explicitly.
+RD_RE = re.compile(r"^(rd|ord)_(t0|both|none)_(single|sustain3|sustain6)_g(\d+)$")
+
+
+def parse_rd(m):
+    """`rd_t0_single_g3` -> ("rd", "t0", "single", 3); None when `m` is not such a name."""
+    x = RD_RE.match(m)
+    return (x.group(1), x.group(2), x.group(3), int(x.group(4))) if x else None
 DEFAULT_BEAT_BACKEND = "hybrid"  # stage 5d: mirrors `--beats beat_this_dbn --downbeats-from beat_this`; backend used by `ours_default` (make_score defaults for beat_fix / meter)
 REF_METHODS = ("ours_audio_final0", "ours_audio_final0_anchored")
 KEY_PROFILES = ["krumhansl", "temperley", "aarden", "bellman"]
@@ -196,6 +206,13 @@ def run_piece(args) -> Dict[str, Any]:
         if m in VARIANTS:
             be, fix, mt_ = VARIANTS[m]
             return make_score(notes, variant_beat_info(dataset, slug, ckpt, be), meter=mt_, key_profile="temperley", beat_fix=fix)
+        rd = parse_rd(m)
+        if rd is not None:
+            kind, trip, vo, gap = rd
+            if kind == "rd":
+                return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), triplets=trip, voices=vo, max_gap=gap)
+            bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
+            return make_score(notes, bi, hands="tracking", meter="anchored", triplets=trip, voices=vo, max_gap=gap)
         if m in ("oracle", "oracle_fixedhands"):
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
             return make_score(notes, bi, hands="fixed" if m == "oracle_fixedhands" else "tracking", meter="anchored")
@@ -366,7 +383,9 @@ def render_md(result: Dict[str, Any]) -> str:
     out.append("Mean rows are macro means over pieces. 'ours_audio_final0' is trained on the pieces that have a fold "
                "(optimistic reference, not for decisions). Time sig / key: method value, ✓ = equals annotation, key as "
                "fifths (difference to annotation).\n")
-    for gname, methods in GROUPS:
+    known = {m for _, g in GROUPS for m in g}
+    groups = GROUPS + [("可読性の変種 (stage 6c)", [m for m in result["methods"] if m not in known])]
+    for gname, methods in groups:
         ms = [m for m in methods if m in result["methods"]]
         if not ms:
             continue
@@ -399,6 +418,20 @@ def render_md(result: Dict[str, Any]) -> str:
     return "".join(out)
 
 
+def merge_results(old: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]:
+    """`new` (this run) on top of `old` (earlier file): methods of `old` that were not re-run are kept as they were.
+    Both must describe the same pieces."""
+    if [p["slug"] for p in old["pieces"]] != [p["slug"] for p in new["pieces"]]:
+        raise ValueError("cannot merge results of different piece lists")
+    methods = [m for m in old["methods"] if m not in new["methods"]] + list(new["methods"])
+    pieces = []
+    for po, pn in zip(old["pieces"], new["pieces"]):
+        p = dict(pn)
+        p["methods"] = {m: (pn["methods"][m] if m in pn["methods"] else po["methods"][m]) for m in methods}
+        pieces.append(p)
+    return {**new, "methods": methods, "pieces": pieces, "means": {m: summarize(pieces, m) for m in methods}}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Evaluate score writing on ASAP")
     ap.add_argument("--dataset", required=True)
@@ -406,9 +439,11 @@ def main(argv=None):
     ap.add_argument("--methods", default=",".join(ALL_METHODS))
     ap.add_argument("--results-dir", default="results")
     ap.add_argument("--workers", type=int, default=5)
+    ap.add_argument("--merge", action="store_true",
+                    help="keep the methods of an existing results file that are not re-run now (their records are not touched)")
     args = ap.parse_args(argv)
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
-    bad = [m for m in methods if m not in ALL_METHODS]
+    bad = [m for m in methods if m not in ALL_METHODS and parse_rd(m) is None]
     if bad:
         ap.error(f"unknown methods {bad}")
     ds = Path(args.dataset).name
@@ -419,12 +454,13 @@ def main(argv=None):
     # beat-tracker runs are cached; run them here (serially) so workers only read
     for s in slugs:
         pre = []
-        if any(m in methods for m in ("ours_audio", "ours_audio_anchored", "ours_default")) or any(
+        rd_kinds = [m for m in methods if (parse_rd(m) or ("",))[0] == "rd"]
+        if any(m in methods for m in ("ours_audio", "ours_audio_anchored", "ours_default")) or rd_kinds or any(
                 VARIANTS[m][0] in ("beat_this", "hybrid") for m in methods if m in VARIANTS):
             pre.append((piece_checkpoint(s), "beat_this"))
         if any(m in methods for m in REF_METHODS):
             pre.append(("final0", "beat_this"))
-        if "ours_default" in methods or any(VARIANTS[m][0] in ("beat_this_dbn", "hybrid") for m in methods if m in VARIANTS):
+        if "ours_default" in methods or rd_kinds or any(VARIANTS[m][0] in ("beat_this_dbn", "hybrid") for m in methods if m in VARIANTS):
             pre.append((piece_checkpoint(s), "beat_this_dbn"))
         for ck, be in pre:
             try:
@@ -443,6 +479,8 @@ def main(argv=None):
     res_dir = ROOT / args.results_dir
     res_dir.mkdir(parents=True, exist_ok=True)
     jp = res_dir / f"score_{ds}_{args.tier}.json"
+    if args.merge and jp.exists():
+        result = merge_results(load_json(jp), result)
     with open(jp, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=1, ensure_ascii=False)
     (res_dir / f"score_{ds}_{args.tier}.md").write_text(render_md(result), encoding="utf-8")

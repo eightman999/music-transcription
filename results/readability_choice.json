@@ -1,0 +1,208 @@
+{
+ "dataset": "asap_dev",
+ "tier": "gt",
+ "step1": {
+  "rows": {
+   "rd_t0_single_g3": {
+    "subbeat_acc": 0.6932310683337576,
+    "errors": 0,
+    "pooled_f1": 0.19885737195549766,
+    "triplet": "t0"
+   },
+   "rd_both_single_g3": {
+    "subbeat_acc": 0.693777943845642,
+    "errors": 0,
+    "pooled_f1": 0.25927861996863566,
+    "triplet": "both"
+   },
+   "rd_none_single_g3": {
+    "subbeat_acc": 0.6936282849135195,
+    "errors": 0,
+    "pooled_f1": 0.0,
+    "triplet": "none"
+   }
+  },
+  "candidates": [
+   "rd_t0_single_g3",
+   "rd_both_single_g3",
+   "rd_none_single_g3"
+  ],
+  "best_f1": 0.25927861996863566,
+  "within_0.01_of_best": [
+   "rd_both_single_g3"
+  ],
+  "winner": "rd_both_single_g3",
+  "replaces": true,
+  "chosen_variant": "rd_both_single_g3",
+  "T": "both"
+ },
+ "step2": {
+  "rows": {
+   "rd_both_single_g3": {
+    "variant": "rd_both_single_g3",
+    "notevalue_acc": 0.5359243420015829,
+    "voice_link_f1": 0.6475417320460375,
+    "ord_notevalue_acc": 0.6735646699384396,
+    "outputs_ok_gt": [
+     10,
+     10
+    ],
+    "outputs_ok_transkun": [
+     10,
+     10
+    ]
+   },
+   "rd_both_single_g6": {
+    "variant": "rd_both_single_g6",
+    "notevalue_acc": 0.5440997396365366,
+    "voice_link_f1": 0.6475417320460375,
+    "ord_notevalue_acc": 0.693447308607014,
+    "outputs_ok_gt": [
+     10,
+     10
+    ],
+    "outputs_ok_transkun": [
+     10,
+     10
+    ]
+   },
+   "rd_both_single_g12": {
+    "variant": "rd_both_single_g12",
+    "notevalue_acc": 0.5516349167987451,
+    "voice_link_f1": 0.6475417320460375,
+    "ord_notevalue_acc": 0.7115461736327355,
+    "outputs_ok_gt": [
+     10,
+     10
+    ],
+    "outputs_ok_transkun": [
+     10,
+     10
+    ]
+   },
+   "rd_both_sustain3_g3": {
+    "variant": "rd_both_sustain3_g3",
+    "notevalue_acc": 0.5254436579890565,
+    "voice_link_f1": 0.6355127793876288,
+    "ord_notevalue_acc": 0.6483161946495736,
+    "outputs_ok_gt": [
+     10,
+     10
+    ],
+    "outputs_ok_transkun": [
+     10,
+     10
+    ]
+   },
+   "rd_both_sustain3_g6": {
+    "variant": "rd_both_sustain3_g6",
+    "notevalue_acc": 0.5344027475824923,
+    "voice_link_f1": 0.6355127793876288,
+    "ord_notevalue_acc": 0.6685952504618087,
+    "outputs_ok_gt": [
+     10,
+     10
+    ],
+    "outputs_ok_transkun": [
+     10,
+     10
+    ]
+   },
+   "rd_both_sustain3_g12": {
+    "variant": "rd_both_sustain3_g12",
+    "notevalue_acc": 0.5398216397567102,
+    "voice_link_f1": 0.6355127793876288,
+    "ord_notevalue_acc": 0.6837104213318058,
+    "outputs_ok_gt": [
+     10,
+     10
+    ],
+    "outputs_ok_transkun": [
+     10,
+     10
+    ]
+   },
+   "rd_both_sustain6_g3": {
+    "variant": "rd_both_sustain6_g3",
+    "notevalue_acc": 0.5329765356600058,
+    "voice_link_f1": 0.6466984733895187,
+    "ord_notevalue_acc": 0.6649620906705712,
+    "outputs_ok_gt": [
+     10,
+     10
+    ],
+    "outputs_ok_transkun": [
+     10,
+     10
+    ]
+   },
+   "rd_both_sustain6_g6": {
+    "variant": "rd_both_sustain6_g6",
+    "notevalue_acc": 0.5410041006803338,
+    "voice_link_f1": 0.6466984733895187,
+    "ord_notevalue_acc": 0.6848202079186441,
+    "outputs_ok_gt": [
+     10,
+     10
+    ],
+    "outputs_ok_transkun": [
+     10,
+     10
+    ]
+   },
+   "rd_both_sustain6_g12": {
+    "variant": "rd_both_sustain6_g12",
+    "notevalue_acc": 0.5473920045899741,
+    "voice_link_f1": 0.6466984733895187,
+    "ord_notevalue_acc": 0.7014951782330257,
+    "outputs_ok_gt": [
+     10,
+     10
+    ],
+    "outputs_ok_transkun": [
+     10,
+     10
+    ]
+   }
+  },
+  "trace": [
+   {
+    "pick": "rd_both_single_g12",
+    "conditions": {
+     "1_acc_gain_gt_0.01": {
+      "value": 0.015710574797162202,
+      "pass": true
+     },
+     "2_voice_link_f1_drop_le_0.01": {
+      "value": 0.0,
+      "pass": true
+     },
+     "3_ord_acc_not_below_twin_of_base": {
+      "value": 0.03798150369429598,
+      "pass": true
+     },
+     "4_all_outputs_checks0_and_musescore_loads": {
+      "value": [
+       10,
+       10,
+       10,
+       10
+      ],
+      "pass": true
+     }
+    },
+    "result": "replaces the default"
+   }
+  ],
+  "chosen_voices": "single",
+  "chosen_gap": 12,
+  "chosen_variant": "rd_both_single_g12"
+ },
+ "chosen": {
+  "triplets": "both",
+  "voices": "single",
+  "max_gap": 12,
+  "variant": "rd_both_single_g12"
+ },
+ "previous_default": "rd_t0_single_g3"
+}

@@ -53,6 +53,29 @@ def f3(x):
     return "-" if x is None else f"{x:.3f}"
 
 
+def summarize_pieces(pieces, methods, ds, tier):
+    scope = [p for p in pieces if p["in_scope"]]
+    summary = {}
+    for m in methods:
+        rs = [p["methods"][m] for p in scope]
+        s = {"n_pieces": len(rs)}
+        s.update({k: mean([r[k] for r in rs]) for k in MEAN_KEYS})
+        s["voice2_share"] = mean([r.get("voice2_share") for r in rs])
+        s.update({k: sum(r[k] for r in rs) for k in POOL_KEYS})
+        p_, r_ = (s["triplet_est_correct"] / s["triplet_est_n"] if s["triplet_est_n"] else None,
+                  s["triplet_ref_found"] / s["triplet_ref_n"] if s["triplet_ref_n"] else None)
+        s["triplet_pooled_precision"], s["triplet_pooled_recall"] = p_, r_
+        s["triplet_pooled_f1"] = 2 * p_ * r_ / (p_ + r_) if p_ and r_ else None
+        x = {k: sum(r["xml"][k] for r in rs) for k in XML_KEYS}
+        s["xml_total"] = x
+        s["xml_per_100_notes"] = {k: 100 * x[k] / x["notes"] if x["notes"] else None for k in XML_KEYS}
+        summary[m] = s
+    ref_x = {k: sum(p["reference_xml"][k] for p in scope) for k in XML_KEYS}
+    summary["reference"] = {"xml_total": ref_x, "xml_per_100_notes": {k: 100 * ref_x[k] / ref_x["notes"] for k in XML_KEYS}}
+    return {"dataset": ds, "tier": tier, "methods": methods, "pieces": pieces, "means": summary,
+            "out_of_scope": [p["slug"] for p in pieces if not p["in_scope"]]}
+
+
 def main(argv=None):
     from mt.score.readability import evaluate_readability, xml_stats
 
@@ -61,6 +84,7 @@ def main(argv=None):
     ap.add_argument("--tier", required=True, choices=["gt", "transkun"])
     ap.add_argument("--methods", nargs="+", required=True)
     ap.add_argument("--results-dir", default="results")
+    ap.add_argument("--merge", action="store_true", help="keep the methods of an existing results file that are not re-run now")
     a = ap.parse_args(argv)
     ds = Path(a.dataset).name
     dpath = ROOT / a.dataset
@@ -82,30 +106,24 @@ def main(argv=None):
             rec["n_labelled_dur"] = sum(1 for l in labels if l["score_dur_q"] is not None)
             for m in a.methods:
                 d = base / m / s
-                r = evaluate_readability(load_json(d / "score.json"), ann, inputs, labels)
+                doc = load_json(d / "score.json")
+                r = evaluate_readability(doc, ann, inputs, labels)
+                r["voice2_share"] = sum(1 for n in doc["notes"] if n.get("voice", 1) == 2) / len(doc["notes"]) if doc["notes"] else None
                 r["xml"] = xml_stats(d / "out.musicxml")
                 rec["methods"][m] = r
         pieces.append(rec)
-    scope = [p for p in pieces if p["in_scope"]]
-    summary = {}
-    for m in a.methods:
-        rs = [p["methods"][m] for p in scope]
-        s = {"n_pieces": len(rs)}
-        s.update({k: mean([r[k] for r in rs]) for k in MEAN_KEYS})
-        s.update({k: sum(r[k] for r in rs) for k in POOL_KEYS})
-        s["triplet_pooled_precision"] = s["triplet_est_correct"] / s["triplet_est_n"] if s["triplet_est_n"] else None
-        s["triplet_pooled_recall"] = s["triplet_ref_found"] / s["triplet_ref_n"] if s["triplet_ref_n"] else None
-        x = {k: sum(r["xml"][k] for r in rs) for k in XML_KEYS}
-        s["xml_total"] = x
-        s["xml_per_100_notes"] = {k: 100 * x[k] / x["notes"] if x["notes"] else None for k in XML_KEYS}
-        summary[m] = s
-    ref_x = {k: sum(p["reference_xml"][k] for p in scope) for k in XML_KEYS}
-    summary["reference"] = {"xml_total": ref_x, "xml_per_100_notes": {k: 100 * ref_x[k] / ref_x["notes"] for k in XML_KEYS}}
-    result = {"dataset": ds, "tier": a.tier, "methods": a.methods, "pieces": pieces, "means": summary,
-              "out_of_scope": [p["slug"] for p in pieces if not p["in_scope"]]}
     res = ROOT / a.results_dir
-    res.mkdir(parents=True, exist_ok=True)
     stem = f"readability_{ds}_{a.tier}"
+    methods = list(a.methods)
+    if a.merge and (res / f"{stem}.json").exists():
+        old = load_json(res / f"{stem}.json")
+        if [p["slug"] for p in old["pieces"]] != [p["slug"] for p in pieces]:
+            sys.exit("cannot merge results of different piece lists")
+        methods = [m for m in old["methods"] if m not in methods] + methods
+        for po, pn in zip(old["pieces"], pieces):
+            pn["methods"] = {m: (pn["methods"][m] if m in pn["methods"] else po["methods"][m]) for m in methods if pn["in_scope"]}
+    result = summarize_pieces(pieces, methods, ds, a.tier)
+    res.mkdir(parents=True, exist_ok=True)
     (res / f"{stem}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
     (res / f"{stem}.md").write_text(render_md(result))
     print(f"wrote {res / stem}.json / .md")

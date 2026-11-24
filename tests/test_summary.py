@@ -131,3 +131,49 @@ class TestDecisionLogic:
         # Should contain the available data
         assert "0.2500" in table or "0.25" in table
         assert "0.9800" in table or "0.98" in table
+
+
+def _rdm(est_c, est_n, ref_f, ref_n, acc=0.5, vl=0.5):
+    p = est_c / est_n if est_n else None
+    r = ref_f / ref_n if ref_n else None
+    return {"triplet_pooled_precision": p, "triplet_pooled_recall": r, "notevalue_acc": acc, "voice_link_f1": vl}
+
+
+def _sc(sub, errors=0):
+    return {"pieces": [{"slug": "p", "ref_time_signature": [4, 4], "methods": {}}], "means": {}}
+
+
+def test_decide_triplets_and_voices():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    import make_summary_1b as ms
+
+    ok = {"check_problems": 0, "musescore_loads": True}
+    mk_score = lambda subs: {"pieces": [{"slug": "p", "ref_time_signature": [4, 4],
+                                         "methods": {m: dict(ok, subbeat_acc=s, barpos_acc=0, downbeat_f1=0, beat_f1=0, ts_exact=True,
+                                                             ts_numerator=True, key_exact=True, key_diff=0, hand_n=0, pos_n=0, offgrid_n=0)
+                                                     for m, s in subs.items()}}]}
+    sc = mk_score({"rd_t0_single_g3": 0.70, "rd_both_single_g3": 0.70, "rd_none_single_g3": 0.60})
+    rd = {"means": {"rd_t0_single_g3": _rdm(30, 100, 30, 100), "rd_both_single_g3": _rdm(30, 60, 30, 100),
+                    "rd_none_single_g3": _rdm(0, 0, 0, 100)}}
+    d = ms.decide_triplets(sc, rd)
+    assert d["T"] == "both" and "rd_none_single_g3" not in d["candidates"]
+    rd["means"]["rd_both_single_g3"] = _rdm(30, 95, 30, 100)  # gain below 0.02: t0 stays
+    assert ms.decide_triplets(sc, rd)["T"] == "t0"
+    sc = mk_score({"rd_t0_single_g3": 0.70, "rd_both_single_g3": 0.60, "rd_none_single_g3": 0.60})  # sub-beat drop disqualifies
+    rd["means"]["rd_both_single_g3"] = _rdm(30, 40, 30, 100)
+    assert ms.decide_triplets(sc, rd)["T"] == "t0"
+
+    names = {(v, g): ms.rd_name("t0", v, g) for v in ms.RD_VOICES for g in ms.RD_GAPS}
+    means = {n: _rdm(0, 0, 0, 0) for n in names.values()}
+    ords = {ms.rd_name("t0", v, g, "ord"): _rdm(0, 0, 0, 0, acc=0.5) for v, g in names}
+    means[names[("sustain3", 6)]].update(notevalue_acc=0.70, voice_link_f1=0.5)  # best, passes
+    means[names[("sustain6", 3)]].update(notevalue_acc=0.69)
+    score = {"pieces": [{"methods": {n: dict(ok) for n in names.values()}}]}
+    r = ms.decide_voices("t0", score, score, {"means": means}, {"means": ords})
+    assert r["chosen_variant"] == names[("sustain3", 6)]
+    ords[ms.rd_name("t0", "sustain3", 6, "ord")]["notevalue_acc"] = 0.4  # condition 3 fails -> next in rank
+    r = ms.decide_voices("t0", score, score, {"means": means}, {"means": ords})
+    assert r["chosen_variant"] == names[("sustain6", 3)] and "fails: 3_" in r["trace"][0]["result"]
+    score["pieces"][0]["methods"][names[("sustain6", 3)]]["musescore_loads"] = False  # condition 4 fails -> keep the default
+    r = ms.decide_voices("t0", score, score, {"means": means}, {"means": ords})
+    assert r["chosen_variant"] == names[("single", 3)]

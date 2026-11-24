@@ -281,6 +281,226 @@ def adoption_section(gt, tk, dataset="asap5"):
     return "\n".join(out)
 
 
+# ---- stage 6c: readability settings (triplet rule, voices, gap) -----------------------------------------------------
+RD_CHOICE_FILE = "readability_choice.json"
+RD_VOICES = ("single", "sustain3", "sustain6")
+RD_GAPS = (3, 6, 12)
+RD_BASE = "rd_t0_single_g3"
+SUB_TOL, F1_MARGIN, F1_TIE = 0.002, 0.02, 0.01
+ACC_MARGIN, VL_TOL, ACC_TIE = 0.01, 0.01, 0.005
+TRIP_PREF = {"both": 0, "t0": 1, "none": 2}
+VOICE_PREF = {"single": 0, "sustain6": 1, "sustain3": 2}
+
+
+def rd_name(t, v, g, kind="rd"):
+    return f"{kind}_{t}_{v}_g{g}"
+
+
+def pooled_f1(rm):
+    """Pooled triplet-beat F1 from the pooled counts; undefined counts as 0."""
+    p, r = rm.get("triplet_pooled_precision"), rm.get("triplet_pooled_recall")
+    return 2 * p * r / (p + r) if p and r else 0.0
+
+
+def outputs_ok(res, m):
+    """(ok, n): outputs of method m over all pieces that were written, passed check_musicxml with 0 problems and load in MuseScore."""
+    recs = [p["methods"][m] for p in res["pieces"]]
+    ok = sum(1 for r in recs if "error" not in r and r.get("check_problems") == 0 and r.get("musescore_loads") is True and not r.get("write_error"))
+    return ok, len(recs)
+
+
+def decide_triplets(score_gt, rd_gt):
+    rows = {}
+    for m in (RD_BASE, rd_name("both", "single", 3), rd_name("none", "single", 3)):
+        sm = variant_mean(score_gt, m, "in")
+        rows[m] = {"subbeat_acc": sm["subbeat_acc"], "errors": sm["errors"], "pooled_f1": pooled_f1(rd_gt["means"][m]),
+                   "triplet": m.split("_")[1]}
+    base = rows[RD_BASE]
+    cand = [m for m, r in rows.items() if r["errors"] == 0 and r["subbeat_acc"] is not None
+            and r["subbeat_acc"] >= base["subbeat_acc"] - SUB_TOL]
+    best = max(rows[m]["pooled_f1"] for m in cand)
+    near = sorted([m for m in cand if rows[m]["pooled_f1"] >= best - F1_TIE], key=lambda m: TRIP_PREF[rows[m]["triplet"]])
+    winner = near[0]
+    replaces = winner != RD_BASE and rows[winner]["pooled_f1"] > base["pooled_f1"] + F1_MARGIN
+    chosen = winner if replaces else RD_BASE
+    return {"rows": rows, "candidates": cand, "best_f1": best, "within_0.01_of_best": near, "winner": winner,
+            "replaces": replaces, "chosen_variant": chosen, "T": rows[chosen]["triplet"]}
+
+
+def decide_voices(T, score_gt, score_tk, rd_gt, ord_rd_gt):
+    """Step 2. Returns the full trace. `ord_rd_gt` = readability results (gt tier) that contain the ord_ twins."""
+    combos = [(v, g) for v in RD_VOICES for g in RD_GAPS]
+    rows = {}
+    for v, g in combos:
+        m = rd_name(T, v, g)
+        rm = rd_gt["means"][m]
+        om = ord_rd_gt["means"][rd_name(T, v, g, "ord")]
+        okg, ng = outputs_ok(score_gt, m)
+        okt, nt = outputs_ok(score_tk, m)
+        rows[(v, g)] = {"variant": m, "notevalue_acc": rm["notevalue_acc"], "voice_link_f1": rm["voice_link_f1"],
+                        "ord_notevalue_acc": om["notevalue_acc"], "outputs_ok_gt": [okg, ng], "outputs_ok_transkun": [okt, nt]}
+    base = rows[("single", 3)]
+    remaining = list(combos)
+    trace, chosen = [], ("single", 3)
+    while remaining:
+        top = max(rows[c]["notevalue_acc"] for c in remaining)
+        near = sorted([c for c in remaining if rows[c]["notevalue_acc"] >= top - ACC_TIE], key=lambda c: (VOICE_PREF[c[0]], c[1]))
+        c = near[0]
+        if c == ("single", 3):
+            trace.append({"pick": rows[c]["variant"], "result": "is the current default: kept"})
+            break
+        r = rows[c]
+        conds = {
+            "1_acc_gain_gt_0.01": (r["notevalue_acc"] - base["notevalue_acc"], r["notevalue_acc"] - base["notevalue_acc"] > ACC_MARGIN),
+            "2_voice_link_f1_drop_le_0.01": (r["voice_link_f1"] - base["voice_link_f1"], r["voice_link_f1"] >= base["voice_link_f1"] - VL_TOL),
+            "3_ord_acc_not_below_twin_of_base": (r["ord_notevalue_acc"] - base["ord_notevalue_acc"], r["ord_notevalue_acc"] >= base["ord_notevalue_acc"]),
+            "4_all_outputs_checks0_and_musescore_loads": (r["outputs_ok_gt"] + r["outputs_ok_transkun"],
+                                                          r["outputs_ok_gt"][0] == r["outputs_ok_gt"][1] and r["outputs_ok_transkun"][0] == r["outputs_ok_transkun"][1]),
+        }
+        passed = all(v[1] for v in conds.values())
+        trace.append({"pick": r["variant"], "conditions": {k: {"value": v[0], "pass": v[1]} for k, v in conds.items()},
+                      "result": "replaces the default" if passed else "fails: " + ", ".join(k for k, v in conds.items() if not v[1])})
+        if passed:
+            chosen = c
+            break
+        remaining.remove(c)
+    return {"rows": {r["variant"]: r for r in rows.values()}, "trace": trace, "chosen_voices": chosen[0], "chosen_gap": chosen[1],
+            "chosen_variant": rd_name(T, chosen[0], chosen[1])}
+
+
+def _short(slug):
+    return f"{slug.split('__')[0]} {slug.split('__')[-2][:12]}"
+
+
+def rd_variant_tables(rd, methods, base, ref_label="reference"):
+    """Markdown: means, pooled counts, xml_stats per 100 notes, per-piece notevalue_acc, improve/worsen against `base`."""
+    out = ["| 変種 | triplet F1 (mean) | triplet 正解/推定 | triplet 発見/参照 | pooled F1 | notevalue_acc | short | long | acc_long | link P | link R | link F1 | voice2 の割合 | 曲数 |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for m in methods:
+        x = rd["means"][m]
+        out.append(f"| {m} | {f3(x['triplet_f1'])} | {x['triplet_est_correct']}/{x['triplet_est_n']} | {x['triplet_ref_found']}/{x['triplet_ref_n']} | "
+                   f"{f3(pooled_f1(x))} | {f3(x['notevalue_acc'])} | {f3(x['notevalue_short'])} | {f3(x['notevalue_long'])} | {f3(x['notevalue_acc_long'])} | "
+                   f"{f3(x['voice_link_p'])} | {f3(x['voice_link_r'])} | {f3(x['voice_link_f1'])} | {f3(x.get('voice2_share'))} | {x['n_pieces']} |")
+    scope = [p for p in rd["pieces"] if p["in_scope"]]
+    out.append(f"\n対 `{base}` で曲ごとに改善 / 悪化 / 同値 (差 1e-9 以内を同値):\n")
+    out.append("| 変種 | notevalue_acc | voice link F1 | triplet F1 (未定義は 0) |\n|---|---|---|---|")
+    def tf(r):
+        return 2 * r["triplet_precision"] * r["triplet_recall"] / (r["triplet_precision"] + r["triplet_recall"]) if r["triplet_precision"] and r["triplet_recall"] else 0.0
+    for m in methods:
+        cells = []
+        for key in ("notevalue_acc", "voice_link_f1", None):
+            a = b = c = 0
+            for p in scope:
+                x, y = p["methods"][m], p["methods"][base]
+                d = (tf(x) - tf(y)) if key is None else (x[key] or 0) - (y[key] or 0)
+                a += d > 1e-9; b += d < -1e-9; c += abs(d) <= 1e-9
+            cells.append(f"{a}/{b}/{c}")
+        out.append(f"| {m} | " + " | ".join(cells) + " |")
+    out.append("\n曲ごとの notevalue_acc (括弧内: 参照ラベルのある音数 n):\n")
+    out.append("| piece | n | " + " | ".join(methods) + " |\n|---|---|" + "---|" * len(methods))
+    for p in scope:
+        out.append(f"| {_short(p['slug'])} | {p['methods'][methods[0]]['dur_n']} | " + " | ".join(f3(p['methods'][m]['notevalue_acc']) for m in methods) + " |")
+    out.append("\nMusicXML 統計 (100 音あたり、範囲内の曲の合算):\n")
+    keys = ["rests", "rests_measure", "tie_starts", "tuplet_starts", "measures", "measures_multi_voice"]
+    out.append("| 出典 | " + " | ".join(keys) + " |\n|---|" + "---|" * len(keys))
+    for m in ["reference"] + list(methods):
+        x = rd["means"][m]["xml_per_100_notes"]
+        out.append(f"| {ref_label if m == 'reference' else m} | " + " | ".join(f"{x[k]:.2f}" for k in keys) + " |")
+    return "\n".join(out) + "\n"
+
+
+def readability_choice_section(rd, d1, d2, rd_gt, rd_tk, ord_rd, score_gt, score_tk, dataset):
+    n_in = len([p for p in rd_gt["pieces"] if p["in_scope"]])
+    out = ["\n## 読みやすさの設定の採否\n",
+           f"開発セット {dataset} の tier gt、分母 4 の範囲内 {n_in} 曲で機械的に選ぶ。曲数が少なく (Schumann Toccata の 2 演奏は同一作品)、"
+           "Toccata_repeat は参照ラベルが音数の約 27 % にしか付かない (繰り返しの展開差)。小さい標本での判定であり、一般化はできない。"
+           "ビートは今の既定構成 (DBN の拍 + plain の小節頭、保留 fold、global meter、tracking、temperley)。\n",
+           "### 段階 1: 三連符の規則\n",
+           f"規則: 候補 = sub-beat acc 平均 (範囲内) が `{RD_BASE}` より 0.002 を超えて低くない変種。候補の中で pooled 三連符 F1 (未定義は 0) が最大のものが勝つ。"
+           "最大から 0.01 以内なら both > t0 > none の順に優先。t0 を置き換えるのは、勝者の pooled F1 が t0 を 0.02 より大きく上回るときだけ。\n",
+           "| 変種 | sub-beat acc (範囲内平均) | pooled 三連符 F1 | 候補 | エラー曲数 |\n|---|---|---|---|---|"]
+    for m, r in d1["rows"].items():
+        out.append(f"| {m} | {f3(r['subbeat_acc'])} | {f3(r['pooled_f1'])} | {'はい' if m in d1['candidates'] else 'いいえ'} | {r['errors']} |")
+    out.append(f"\n最大 pooled F1 {d1['best_f1']:.3f}、0.01 以内: {', '.join(d1['within_0.01_of_best'])} -> 優先順の先頭 {d1['winner']}。"
+               f"`{RD_BASE}` は {d1['rows'][RD_BASE]['pooled_f1']:.3f}、差 {d1['rows'][d1['winner']]['pooled_f1'] - d1['rows'][RD_BASE]['pooled_f1']:+.3f} (閾値 +{F1_MARGIN})。"
+               f" -> **三連符の規則 T = {d1['T']}** ({d1['chosen_variant']})。\n")
+    out.append(rd_variant_tables(rd_gt, list(d1["rows"]), RD_BASE))
+    out.append(f"\n### 段階 2: 声部と隙間 (T = {d1['T']})\n")
+    out.append("規則: 9 変種を notevalue_acc 平均で順位付け (最大から 0.005 以内は single > sustain6 > sustain3、次に小さい gap を優先)。"
+               "首位が現在の既定 (single, 3) でなければ、次の 4 条件を全て満たすときだけ置き換える: "
+               "(1) notevalue_acc が (single, 3) を 0.01 より大きく上回る。(2) voice link F1 が (single, 3) より 0.01 を超えて低くない。"
+               "(3) 正解拍 (`ord_` 双子) の notevalue_acc が (single, 3) の `ord_` 双子を下回らない。"
+               "(4) asap_dev の両 tier の全出力が check 問題 0 かつ MuseScore で読める。満たさなければ次点へ。\n")
+    out.append("| 変種 | notevalue_acc | voice link F1 | ord_ notevalue_acc | 出力 OK gt | 出力 OK transkun |\n|---|---|---|---|---|---|")
+    for m, r in sorted(d2["rows"].items(), key=lambda t: -t[1]["notevalue_acc"]):
+        out.append(f"| {m} | {f3(r['notevalue_acc'])} | {f3(r['voice_link_f1'])} | {f3(r['ord_notevalue_acc'])} | "
+                   f"{r['outputs_ok_gt'][0]}/{r['outputs_ok_gt'][1]} | {r['outputs_ok_transkun'][0]}/{r['outputs_ok_transkun'][1]} |")
+    out.append("\n判定の経過:\n")
+    for t in d2["trace"]:
+        out.append(f"- {t['pick']}: {t['result']}" + (" (" + "; ".join(f"{k} = {v['value']}" + (" OK" if v['pass'] else " NG") for k, v in t.get("conditions", {}).items()) + ")" if t.get("conditions") else ""))
+    out.append(f"\n-> **選択: {d2['chosen_variant']}** (voices = {d2['chosen_voices']}, max_gap = {d2['chosen_gap']}, triplets = {d1['T']})。\n")
+    meths = list(d2["rows"])
+    out.append(rd_variant_tables(rd_gt, meths, rd_name(d1["T"], "single", 3)))
+    out.append("\n#### 正解拍 (`ord_`、読むだけ)\n")
+    out.append(rd_variant_tables(ord_rd, [rd_name(d1["T"], v, g, "ord") for v in RD_VOICES for g in RD_GAPS], rd_name(d1["T"], "single", 3, "ord")))
+    out.append("\n#### tier transkun (参考。選択には使わない)\n")
+    out.append(rd_variant_tables(rd_tk, meths, rd_name(d1["T"], "single", 3)))
+    return "\n".join(out)
+
+
+def rd_test_section(rd_gt, rd_tk, score_gt, score_tk, choice):
+    """asap5: the chosen setting next to the previous default; the other variants labelled as reference."""
+    v = choice["chosen"]["variant"]
+    base = RD_BASE
+    out = ["\n## 読みやすさ: 開発セットで選んだ設定のテスト結果\n",
+           f"選択は開発セット ({choice['dataset']}) で固定済み (`results/{RD_CHOICE_FILE}`): **{v}** (前の既定値 `{base}`)。"
+           "テストセット asap5 の結果は選択に使っていない。5 曲 (小さい標本)。"
+           + ("選択は既定値の維持なので、左右は同一である。" if v == base else "") + "\n"]
+    keys = ["beat_f1", "downbeat_f1", "subbeat_acc", "barpos_acc", "hand_acc"]
+    rk = ["triplet_f1", "notevalue_acc", "notevalue_acc_long", "voice_link_f1"]
+    for tname, sc, rd in (("gt", score_gt, rd_gt), ("transkun", score_tk, rd_tk)):
+        out.append(f"\n### tier {tname}: {v} 対 {base}\n")
+        out.append("| piece | 指標 | " + v + " | " + base + " |\n|---|---|---|---|")
+        for p, rp in zip(sc["pieces"], rd["pieces"]):
+            for k in keys:
+                out.append(f"| {_short(p['slug'])} | {k} | {f3(p['methods'][v].get(k))} | {f3(p['methods'][base].get(k))} |")
+            if rp["in_scope"]:
+                for k in rk:
+                    out.append(f"| {_short(p['slug'])} | {k} | {f3(rp['methods'][v][k])} | {f3(rp['methods'][base][k])} |")
+        for k in keys:
+            out.append(f"| **mean** | {k} | {f3(sc['means'][v].get(k))} | {f3(sc['means'][base].get(k))} |")
+        for k in rk:
+            out.append(f"| **mean** | {k} | {f3(rd['means'][v][k])} | {f3(rd['means'][base][k])} |")
+        x, y = rd["means"][v], rd["means"][base]
+        out.append(f"| **pooled** | triplet 正解/推定, 発見/参照 | {x['triplet_est_correct']}/{x['triplet_est_n']}, {x['triplet_ref_found']}/{x['triplet_ref_n']} | "
+                   f"{y['triplet_est_correct']}/{y['triplet_est_n']}, {y['triplet_ref_found']}/{y['triplet_ref_n']} |")
+    out.append("\n### 他の変種の平均 (参考 (選択には不使用))\n")
+    for tname, sc, rd in (("gt", score_gt, rd_gt), ("transkun", score_tk, rd_tk)):
+        meths = [m for m in rd["methods"] if m.startswith("rd_")]
+        out.append(f"\n#### tier {tname}\n")
+        out.append("| 変種 | beat F1 | downbeat F1 | sub-beat | bar-pos | hand | triplet F1 | pooled F1 | notevalue_acc | acc_long | link F1 | voice2 の割合 |\n|---|---|---|---|---|---|---|---|---|---|---|---|")
+        for m in meths:
+            a, r = sc["means"][m], rd["means"][m]
+            out.append(f"| {m}{' (選択)' if m == v else ''} | " + " | ".join(f3(a.get(k)) for k in keys) + f" | {f3(r['triplet_f1'])} | {f3(pooled_f1(r))} | "
+                       f"{f3(r['notevalue_acc'])} | {f3(r['notevalue_acc_long'])} | {f3(r['voice_link_f1'])} | {f3(r.get('voice2_share'))} |")
+    out.append("\n### MusicXML 統計 (100 音あたり)\n")
+    out.append(rd_variant_tables(rd_gt, [v, base], base).split("MusicXML 統計 (100 音あたり、範囲内の曲の合算):")[1])
+    out.append("\n### 出力の check / MuseScore 読み込み\n")
+    out.append(check_counts_table({"asap5 gt": score_gt, "asap5 transkun": score_tk}))
+    return "\n".join(out)
+
+
+def check_counts_table(named):
+    out = ["| データ・tier | 手法 | 出力数 | check 問題 0 かつ MuseScore で読める |", "|---|---|---|---|"]
+    for name, res in named.items():
+        for m in res["methods"]:
+            if m == "musescore":
+                continue
+            ok, n = outputs_ok(res, m)
+            out.append(f"| {name} | {m} | {n} | {ok} |")
+    return "\n".join(out)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--results-dir", default="results")
@@ -365,6 +585,23 @@ def main(argv=None):
                    "all_pieces_decision": d_all, "chosen": d_in["chosen"]}, open(rd / CHOICE_FILE, "w"), indent=1)
     elif ds == "asap5" and (rd / CHOICE_FILE).exists() and DEFAULT_VARIANT in gt["means"]:
         out.append(test_section(gt, tk, load(rd / CHOICE_FILE)))
+    rdp = lambda t: rd / f"readability_{ds}_{t}.json"
+    if ds != "asap5" and RD_BASE in gt["means"] and rdp("gt").exists() and rdp("transkun").exists():
+        rd_gt, rd_tk = load(rdp("gt")), load(rdp("transkun"))
+        if RD_BASE in rd_gt["methods"] and rd_name("both", "single", 3) in rd_gt["methods"]:
+            d1 = decide_triplets(gt, rd_gt)
+            T = d1["T"]
+            if all(rd_name(T, v, g) in rd_gt["methods"] and rd_name(T, v, g, "ord") in rd_gt["methods"] for v in RD_VOICES for g in RD_GAPS):
+                d2 = decide_voices(T, gt, tk, rd_gt, rd_gt)
+                out.append(readability_choice_section(rd_gt, d1, d2, rd_gt, rd_tk, rd_gt, gt, tk, ds))
+                json.dump({"dataset": ds, "tier": "gt", "step1": d1, "step2": {**d2, "rows": d2["rows"]},
+                           "chosen": {"triplets": T, "voices": d2["chosen_voices"], "max_gap": d2["chosen_gap"], "variant": d2["chosen_variant"]},
+                           "previous_default": RD_BASE}, open(rd / RD_CHOICE_FILE, "w"), indent=1, ensure_ascii=False)
+            else:
+                out.append("\n## 読みやすさの設定の採否\n\n段階 1 のみ実行済み。\n")
+                json.dump({"dataset": ds, "step1": d1}, open(rd / "readability_choice_step1.json", "w"), indent=1, ensure_ascii=False)
+    if ds == "asap5" and (rd / RD_CHOICE_FILE).exists() and RD_BASE in gt["means"]:
+        out.append(rd_test_section(load(rdp("gt")), load(rdp("transkun")), gt, tk, load(rd / RD_CHOICE_FILE)))
     path = rd / ("phase1b_summary.md" if ds == "asap5" else f"phase1b_summary_{ds}.md")
     path.write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"wrote {path}")

@@ -74,3 +74,18 @@ def test_cli_combine_beats_and_defaults():
     d = combine_beats({"beats": [0.0, 0.5, 1.0], "downbeats": [0.0], "name": "dbn"}, {"beats": [9.0], "downbeats": [0.52], "name": "plain"})
     assert d["beats"] == [0.0, 0.5, 1.0] and d["downbeats"] == [0.52] and d["name"] == "dbn+downbeats:plain"
     assert es.DEFAULT_BEAT_BACKEND == "hybrid"
+
+
+def test_readability_variant_names_and_merge():
+    assert es.parse_rd("rd_both_sustain3_g12") == ("rd", "both", "sustain3", 12)
+    assert es.parse_rd("ord_t0_single_g3") == ("ord", "t0", "single", 3)
+    assert es.parse_rd("rd_x_single_g3") is None and es.parse_rd("ours_default") is None
+    mk = lambda v: {"beat_f1": v, "downbeat_f1": v, "hand_acc": None, "hand_coverage": None, "subbeat_acc": v, "barpos_acc": v,
+                    "ts_exact": True, "ts_numerator": True, "key_exact": True, "key_diff": 0, "hand_n": 1, "pos_n": 1,
+                    "offgrid_n": 0, "check_problems": 0, "musescore_loads": True}
+    old = {"methods": ["a", "b"], "pieces": [{"slug": "p", "methods": {"a": mk(0.1), "b": mk(0.2)}}]}
+    new = {"methods": ["b", "c"], "pieces": [{"slug": "p", "methods": {"b": mk(0.9), "c": mk(0.3)}}], "dataset": "d"}
+    r = es.merge_results(old, new)
+    assert r["methods"] == ["a", "b", "c"]
+    assert r["pieces"][0]["methods"]["a"]["beat_f1"] == 0.1 and r["pieces"][0]["methods"]["b"]["beat_f1"] == 0.9
+    assert abs(r["means"]["c"]["beat_f1"] - 0.3) < 1e-9
