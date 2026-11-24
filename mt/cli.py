@@ -18,7 +18,7 @@ from mt.backends import run_backend
 from mt.schema import load_json
 from mt.score.beats import load_beat_json
 from mt.score.fixed import fixed_bpm_score
-from mt.score.pipeline import DEFAULT_MAX_GAP, DEFAULT_TRIPLETS, DEFAULT_VOICES, make_score, method_suffix
+from mt.score.pipeline import DEFAULT_COMPOUND, DEFAULT_COMPOUND_THRESHOLD, DEFAULT_MAX_GAP, DEFAULT_TRIPLETS, DEFAULT_VOICES, _compound_suffix, make_score, method_suffix
 from mt.score.model import save_score
 from mt.score.write import write_midi, write_musicxml
 from mt.score.check import check_musescore_loads, check_musicxml
@@ -64,9 +64,12 @@ def main():
     transcribe_parser.add_argument("--max-gap", type=int, default=DEFAULT_MAX_GAP,
                                    help="Close gaps of up to this many ticks between notes of one voice (default: 12)")
 
-    transcribe_parser.add_argument("--compound", action="store_true",
-                                   help="Compound meter: the beats of --beats midi / backend are dotted quarters; the score is "
-                                        "written in 6/8, 9/8 or 12/8 on an eighth / sixteenth grid (default: off)")
+    transcribe_parser.add_argument("--compound", nargs="?", const="on", default={False: "off", True: "on", "auto": "auto"}[DEFAULT_COMPOUND], choices=["off", "on", "auto"],
+                                   help="Compound meter (6/8, 9/8, 12/8; the beats are dotted quarters): off (default), on, or auto "
+                                        "(compound when the ternary share S3 of the beats reaches --compound-threshold); "
+                                        "a bare --compound means on")
+    transcribe_parser.add_argument("--compound-threshold", type=float, default=DEFAULT_COMPOUND_THRESHOLD,
+                                   help="Threshold of --compound auto on the ternary share S3 (default: %(default)s)")
 
     args = parser.parse_args()
     
@@ -75,6 +78,17 @@ def main():
     else:
         parser.print_help()
         sys.exit(1)
+
+
+def compound_arg(value):
+    """CLI value off / on / auto -> make_score's compound option."""
+    return {"off": False, "on": True, "auto": "auto"}[value]
+
+
+def compound_suffix(compound, threshold, doc):
+    """Method-string suffix of the compound option (same text as make_score writes)."""
+    fired = doc["time_signature"][1] == 8
+    return _compound_suffix(compound, threshold, fired, "compound")
 
 
 def combine_beats(beat_info, downbeat_info):
@@ -109,7 +123,7 @@ def transcribe(args):
     bpm = args.bpm
     output_dir = args.output
     hand_split = args.hand_split
-    if args.compound and args.beats == "fixed":
+    if args.compound != "off" and args.beats == "fixed":
         raise SystemExit("--compound needs --beats midi or a beat backend (the fixed-BPM baseline is always 4/4)")
 
     print(f"Transcribing {input_wav} with backend {backend}...")
@@ -145,11 +159,11 @@ def transcribe(args):
         print(f"Scoring notes with beats={args.beats}, hands={args.hands}...")
         beat_fix = None if args.beat_fix == "none" else args.beat_fix
         doc = make_score(notes, beat_info, hands=args.hands, source=source, meter=args.meter, beat_fix=beat_fix,
-                         triplets=args.triplets, voices=args.voices, max_gap=args.max_gap, compound=args.compound)
+                         triplets=args.triplets, voices=args.voices, max_gap=args.max_gap, compound=compound_arg(args.compound), compound_threshold=args.compound_threshold)
         if beat_info is not None:
             doc["source"]["method"] = (f"beats={args.beats}" + (f"+downbeats:{args.downbeats_from}" if args.downbeats_from else "") + f";hands={args.hands};meter={args.meter}"
                                        + (f";beat_fix={beat_fix}" if beat_fix else "")
-                                       + method_suffix(args.triplets, args.voices, args.max_gap) + (";compound" if args.compound else ""))
+                                       + method_suffix(args.triplets, args.voices, args.max_gap) + compound_suffix(compound_arg(args.compound), args.compound_threshold, doc))
     velocities = {i: n["velocity"] for i, n in enumerate(notes)}
 
     notes_json = os.path.join(output_dir, "notes.json")

@@ -2,10 +2,10 @@
 
 from typing import Any, Dict, List, Optional
 
-from mt.score.beats import cover, midi_beats
+from mt.score.beats import cover, midi_beats, subdivide3
 from mt.score.hands import split_fixed, split_tracking
 from mt.score.key import estimate_key_fifths
-from mt.score.meter import anchor_beats, infer_meter
+from mt.score.meter import anchor_beats, infer_meter, ternary_share
 from mt.score.model import validate_score
 from mt.score.quantize import quantize
 from mt.score.tidy import tidy
@@ -22,6 +22,17 @@ def method_suffix(triplets: str = DEFAULT_TRIPLETS, voices: str = DEFAULT_VOICES
         + (f";max_gap={max_gap}" if max_gap != DEFAULT_MAX_GAP else "")
 
 
+DEFAULT_COMPOUND, DEFAULT_COMPOUND_THRESHOLD = False, 0.6  # stage 7c: unchanged until the choice on the development sets
+
+
+def _compound_suffix(compound, threshold, fired, ternary) -> str:
+    if compound == "auto":
+        return f";compound=auto@{threshold:g}:{'fired' if fired else 'not_fired'}" + (";ternary=subdivide" if fired and ternary == "subdivide" else "")
+    if compound is True:
+        return ";compound" + (";ternary=subdivide" if ternary == "subdivide" else "")
+    return ""
+
+
 def make_score(
     notes: List[Dict[str, Any]],
     beat_info: Optional[Dict[str, Any]] = None,
@@ -33,7 +44,9 @@ def make_score(
     triplets: str = DEFAULT_TRIPLETS,  # stage 6c: "both" chosen on asap_dev; "t0" | "both" | "none"
     voices: str = DEFAULT_VOICES,  # "single" | "sustain3" | "sustain6"
     max_gap: int = DEFAULT_MAX_GAP,  # tidy: close gaps of up to this many ticks (stage 6c: 12)
-    compound: bool = False,  # stage 7b: explicit switch; beats are the dotted-quarter beats, time signature [3 * beats per bar, 8]
+    compound: Any = DEFAULT_COMPOUND,  # stage 7b: False | True | "auto" (stage 7c: compound when ternary_share >= compound_threshold); beats are the dotted-quarter beats, time signature [3 * beats per bar, 8]
+    compound_threshold: float = DEFAULT_COMPOUND_THRESHOLD,  # stage 7c: threshold of `compound="auto"` on the ternary share S3
+    ternary: str = "compound",  # stage 7c reference: "compound" | "subdivide" (what a positive compound decision does)
 ) -> Dict[str, Any]:
     """Build a validated score JSON from note events (onset/offset in seconds).
 
@@ -43,6 +56,10 @@ def make_score(
         raise ValueError(f"unknown hands method {hands!r}")
     if meter not in ("global", "anchored"):
         raise ValueError(f"unknown meter mode {meter!r}")
+    if not (compound is True or compound is False or compound == "auto"):
+        raise ValueError(f"unknown compound mode {compound!r}")
+    if ternary not in ("compound", "subdivide"):
+        raise ValueError(f"unknown ternary mode {ternary!r}")
     if beat_fix not in (None, "dedupe", "unify"):
         raise ValueError(f"unknown beat_fix {beat_fix!r}")
     if triplets not in ("t0", "both", "none"):
@@ -77,20 +94,26 @@ def make_score(
         t_max = max(max(n["onset"], n["offset"]) for n in ordered)
     else:
         t_min = t_max = beats[0]
+    s3 = ternary_share([n["onset"] for n in ordered], beats) if len(beats) >= 2 else 0.0
+    fired = bool(compound is True or (compound == "auto" and s3 >= compound_threshold))
+    subdivided = fired and ternary == "subdivide"
+    if subdivided:
+        beats, downbeats = subdivide3(beats, downbeats)
     if meter == "anchored":
         beats, num, fd = anchor_beats(beats, downbeats)
     else:
         num, fd = infer_meter(beats, downbeats)
     covered, n_pre = cover(beats, t_min, t_max)
     fd = (fd + n_pre) % num
-    qn = quantize(ordered, covered, triplets=triplets, compound=compound)
+    use_compound = fired and not subdivided
+    qn = quantize(ordered, covered, triplets=triplets, compound=use_compound)
     key = estimate_key_fifths(ordered, key_profile)
     staves = split_tracking(ordered) if hands == "tracking" else split_fixed(ordered)
     for q in qn:
         q["staff"] = staves[q["src"]]
     doc = {
-        "source": {"notes": source or "input note list", "method": f"beats={beat_name};hands={hands};meter={meter}" + (f";beat_fix={beat_fix}" if beat_fix else "") + method_suffix(triplets, voices, max_gap) + (";compound" if compound else "")},
-        "time_signature": [3 * num, 8] if compound else [num, 4],
+        "source": {"notes": source or "input note list", "ternary_share": s3, "method": f"beats={beat_name};hands={hands};meter={meter}" + (f";beat_fix={beat_fix}" if beat_fix else "") + method_suffix(triplets, voices, max_gap) + _compound_suffix(compound, compound_threshold, fired, ternary)},
+        "time_signature": [3 * num, 8] if use_compound else [num, 4],
         "key_fifths": key,
         "beats": covered,
         "first_downbeat": fd,

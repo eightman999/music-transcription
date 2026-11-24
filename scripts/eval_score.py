@@ -46,6 +46,23 @@ ALL_METHODS = ALL_METHODS + list(VARIANTS)
 # oracle_compound = annotated beats, compound=True exactly when the reference is 6/8, 9/8 or 12/8;
 # rd_default_compound_on = today's default beats with compound=True for every piece.
 METER_METHODS = ["oracle_compound", "rd_default_compound_on"]
+# stage 7c: `cmp_<off|s3_55|s3_60|s3_65>` = default beats with compound off / "auto" at that threshold (cmp_off is the pre-7c default,
+# whatever the defaults are now); `sub3_s3_<55|60|65>` = the same decision but a positive one subdivides the beat (reference rows)
+CMP_RE = re.compile(r"^(cmp|sub3)_(off|s3_(55|60|65))$")
+
+
+def parse_cmp(m):
+    """`cmp_s3_60` -> ("cmp", 0.6); `cmp_off` -> ("cmp", None); `sub3_s3_55` -> ("sub3", 0.55); None when `m` is not such a name."""
+    x = CMP_RE.match(m)
+    if x is None or (x.group(1) == "sub3" and x.group(2) == "off"):
+        return None
+    return x.group(1), (int(x.group(3)) / 100 if x.group(3) else None)
+
+
+def uses_default_beats(m):
+    return m in ("ours_default", "rd_default_compound_on") or parse_cmp(m) is not None
+
+
 SCOPES = ("x4", "all")  # x4: definitions up to stage 7a (compound references use the old grid); all: stage 7b definitions
 # stage 6c: readability variants `rd_<triplets>_<voices>_g<max_gap>` (default beat configuration) and `ord_...` (same options,
 # annotated beats as `oracle`). They are not in ALL_METHODS (a run without --methods would be huge); name them explicitly.
@@ -222,6 +239,13 @@ def run_piece(args) -> Dict[str, Any]:
                 return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), triplets=trip, voices=vo, max_gap=gap)
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
             return make_score(notes, bi, hands="tracking", meter="anchored", triplets=trip, voices=vo, max_gap=gap)
+        cm = parse_cmp(m)
+        if cm is not None:
+            kind, thr = cm
+            bi = variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND)
+            if thr is None:
+                return make_score(notes, bi, compound=False)
+            return make_score(notes, bi, compound="auto", compound_threshold=thr, ternary="compound" if kind == "cmp" else "subdivide")
         if m == "oracle_compound":
             from mt.score.metrics import is_compound_ts
 
@@ -252,6 +276,8 @@ def run_piece(args) -> Dict[str, Any]:
                 d = out_base / m / slug
                 d.mkdir(parents=True, exist_ok=True)
                 save_score(doc, d / "score.json")
+                rec["ternary_share"] = doc["source"].get("ternary_share")
+                rec["fired"] = "compound=auto" in doc["source"]["method"] and ":fired" in doc["source"]["method"]
                 view = view_from_score(doc)
                 try:
                     write_musicxml(doc, d / "out.musicxml")
@@ -318,7 +344,7 @@ def _mean(xs):
 def summarize(pieces: List[Dict[str, Any]], method: str) -> Dict[str, Any]:
     recs = [p["methods"][method] for p in pieces if method in p["methods"] and "error" not in p["methods"][method]]
     s: Dict[str, Any] = {"n_pieces": len(recs)}
-    for k in ("beat_f1", "downbeat_f1", "hand_acc", "hand_coverage", "subbeat_acc", "barpos_acc"):
+    for k in ("beat_f1", "downbeat_f1", "hand_acc", "hand_coverage", "subbeat_acc", "barpos_acc", "barpos_equiv"):
         s[k] = _mean([r.get(k) for r in recs])
     for k in ("ts_exact", "ts_numerator", "key_exact"):
         s[k] = sum(1 for r in recs if r.get(k))
@@ -521,7 +547,7 @@ def main(argv=None):
                          "the pieces whose reference has denominator 4")
     args = ap.parse_args(argv)
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
-    bad = [m for m in methods if m not in ALL_METHODS and m not in METER_METHODS and parse_rd(m) is None]
+    bad = [m for m in methods if m not in ALL_METHODS and m not in METER_METHODS and parse_rd(m) is None and parse_cmp(m) is None]
     if bad:
         ap.error(f"unknown methods {bad}")
     ds = Path(args.dataset).name
@@ -533,12 +559,12 @@ def main(argv=None):
     for s in slugs:
         pre = []
         rd_kinds = [m for m in methods if (parse_rd(m) or ("",))[0] == "rd"]
-        if any(m in methods for m in ("ours_audio", "ours_audio_anchored", "ours_default", "rd_default_compound_on")) or rd_kinds or any(
+        if any(m in methods for m in ("ours_audio", "ours_audio_anchored", "ours_default", "rd_default_compound_on")) or rd_kinds or any(uses_default_beats(m) for m in methods) or any(
                 VARIANTS[m][0] in ("beat_this", "hybrid") for m in methods if m in VARIANTS):
             pre.append((piece_checkpoint(s), "beat_this"))
         if any(m in methods for m in REF_METHODS):
             pre.append(("final0", "beat_this"))
-        if "ours_default" in methods or "rd_default_compound_on" in methods or rd_kinds or any(VARIANTS[m][0] in ("beat_this_dbn", "hybrid") for m in methods if m in VARIANTS):
+        if "ours_default" in methods or "rd_default_compound_on" in methods or rd_kinds or any(uses_default_beats(m) for m in methods) or any(VARIANTS[m][0] in ("beat_this_dbn", "hybrid") for m in methods if m in VARIANTS):
             pre.append((piece_checkpoint(s), "beat_this_dbn"))
         for ck, be in pre:
             try:

@@ -97,7 +97,8 @@ def test_source_method_recorded():
     notes = render(truth, 0.0)
     beats = [T0 + i * SP for i in range(16 * 4 + 1)]
     doc = make_score(notes, {"beats": beats, "downbeats": beats[::4]}, hands="fixed", source="x")
-    assert doc["source"] == {"notes": "x", "method": "beats=given;hands=fixed;meter=global"}
+    assert doc["source"]["notes"] == "x" and doc["source"]["method"] == "beats=given;hands=fixed;meter=global"
+    assert set(doc["source"]) == {"notes", "method", "ternary_share"}  # stage 7c: S3 is stored in every mode
 
 
 def test_cover_shifts_downbeat():

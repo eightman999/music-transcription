@@ -163,3 +163,15 @@ def midi_beats(notes) -> Dict[str, List[float]]:
         return {"beats": [], "downbeats": []}
     num, k = _pick_downbeats(beat_times, notes)
     return {"beats": [float(x) for x in beat_times], "downbeats": [float(x) for x in beat_times[k::num]]}
+
+
+def subdivide3(beats: Sequence[float], downbeats: Sequence[float]) -> Tuple[List[float], List[float]]:
+    """Stage 7c: insert two equally spaced beats between consecutive beats (the beat is divided in three) and make
+    every original beat a downbeat (the "3/4 tracked in one" reading). The last beat gets no successor, so it is
+    followed by nothing. The input `downbeats` are not used. Returns (beats, downbeats)."""
+    b = [float(x) for x in beats]
+    out: List[float] = []
+    for x, y in zip(b, b[1:]):
+        out += [x, x + (y - x) / 3, x + 2 * (y - x) / 3]
+    out += b[-1:]
+    return out, list(b)

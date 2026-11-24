@@ -10,6 +10,7 @@ inputs = list (index = src) of {"hand": 1|2|None, "score_beat": float|None, "ons
 """
 
 import math
+from fractions import Fraction
 from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
@@ -208,6 +209,72 @@ def _ref_positions(inputs, ref, legacy_grid: bool = False):
     return out
 
 
+def _quarters_per_beat(ts) -> Fraction:
+    """Quarter notes in one beat: 1.5 for a compound x/8, 4 / denominator otherwise (1 for x/4, 1/2 for 3/8)."""
+    return Fraction(3, 2) if is_compound_ts(ts) else Fraction(4, ts[1])
+
+
+EQUIV_SCALES = (Fraction(1), Fraction(1, 2), Fraction(2))
+
+
+def barpos_equiv(view: Dict[str, Any], ref: Dict[str, Any], inputs: Sequence[Dict[str, Any]],
+                 legacy_grid: bool = False) -> Dict[str, Any]:
+    """Relaxed bar position (stage 7c): right up to a factor 2 in note values and up to grouping or splitting whole bars.
+
+    Written position in its bar, in quarters: estimate Pe = ((bi - fd) mod bpb_e) * q_e + tick / 12 * q_e with q_e the
+    quarters per beat of the estimate (1, or 1.5 for a compound meter) and bar length Be = bpb_e * q_e; the reference
+    Pr, Br likewise from the annotation (same notes, same `_ref_positions`, same denominator `pos_n` as `barpos_acc`;
+    dropped notes are wrong). For each scale s in 1/2, 1, 2: Br' = s * Br, Pr' = s * Pr; applicable when Be / Br' or
+    Br' / Be is an integer from 1 to 4; with m = min(Be, Br') a note is right when Pe mod m == Pr' mod m.
+    Result: the best accuracy over the applicable scales and the scale / bar ratio (Be / Br', as a float) that gave it.
+    When no scale applies, or the strict metric is higher (different beat units compared in ticks), the strict
+    `barpos_acc` value is returned, so `barpos_equiv >= barpos_acc` always (scale None in the first case,
+    "strict" in the second)."""
+    vt, rt = view["time_signature"], ref["time_signature"]
+    q_e, q_r = _quarters_per_beat(vt), _quarters_per_beat(rt)
+    bpb_e, bpb_r = ts_beats_per_bar(vt), int(ref.get("beats_per_bar") or ts_beats_per_bar(rt))
+    be, br = bpb_e * q_e, bpb_r * q_r
+    fd = view["first_downbeat"]
+    by_src = {n["src"]: n for n in view["notes"] if n.get("src") is not None}
+    pos = _ref_positions(inputs, ref, legacy_grid)
+    pos = [(s_, rtick, rbar) for s_, rtick, rbar, on in pos if on]
+    n = len(pos)
+    est_p = {}
+    for src, rtick, rbar in pos:
+        m = by_src.get(src)
+        if m is not None:
+            bi, tick = _split_beat(m["onset_beats"])
+            est_p[src] = (((bi - fd) % bpb_e) + Fraction(tick, TICKS)) * q_e
+    best = (-1.0, None, None)
+    strict = 0
+    for src, rtick, rbar in pos:
+        m = by_src.get(src)
+        if m is not None:
+            bi, tick = _split_beat(m["onset_beats"])
+            strict += ((bi - fd) % bpb_e) * TICKS + tick == rbar
+    for s_ in EQUIV_SCALES:
+        brs = s_ * br
+        ratio = be / brs if be >= brs else brs / be
+        if ratio.denominator != 1 or not 1 <= ratio <= 4:
+            continue
+        mod = min(be, brs)
+        ok = 0
+        for src, rtick, rbar in pos:
+            if src in est_p:
+                pr = s_ * Fraction(rbar, TICKS) * q_r
+                ok += (est_p[src] - pr) % mod == 0
+        acc = ok / n if n else None
+        if acc is not None and acc > best[0]:
+            best = (acc, s_, be / brs)
+    strict_acc = strict / n if n else None
+    if n == 0:
+        return {"barpos_equiv": None, "barpos_equiv_scale": None, "barpos_equiv_ratio": None}
+    if best[1] is None or strict_acc > best[0]:
+        return {"barpos_equiv": strict_acc, "barpos_equiv_scale": "strict" if best[1] is not None else None,
+                "barpos_equiv_ratio": None if best[1] is None else float(best[2])}
+    return {"barpos_equiv": best[0], "barpos_equiv_scale": float(best[1]), "barpos_equiv_ratio": float(best[2])}
+
+
 def evaluate_view(view: Dict[str, Any], ref: Dict[str, Any], inputs: Sequence[Dict[str, Any]],
                   scope: str = "all") -> Dict[str, Any]:
     """Score one view against the annotation and the labelled input notes.
@@ -260,4 +327,5 @@ def evaluate_view(view: Dict[str, Any], ref: Dict[str, Any], inputs: Sequence[Di
     res["offgrid_n"] = off
     res["subbeat_acc"] = sub_ok / pos_n if pos_n else None
     res["barpos_acc"] = bar_ok / pos_n if pos_n else None
+    res.update(barpos_equiv(view, ref, inputs, legacy_grid=(scope == "x4")))
     return res

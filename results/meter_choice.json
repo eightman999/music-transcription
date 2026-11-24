@@ -1,0 +1,122 @@
+{
+ "stage": "7c",
+ "development": [
+  "asap_dev",
+  "asap_dev2"
+ ],
+ "tier": "gt",
+ "scope": "all",
+ "n_pieces": 20,
+ "rank_by_mean_barpos_acc": [
+  "cmp_s3_55",
+  "cmp_s3_60",
+  "cmp_s3_65",
+  "cmp_off"
+ ],
+ "mean_barpos_acc": {
+  "cmp_off": 0.4034749611745843,
+  "cmp_s3_55": 0.43302639859227776,
+  "cmp_s3_60": 0.43080567180896684,
+  "cmp_s3_65": 0.4214775785910884
+ },
+ "mean_subbeat_acc": {
+  "cmp_off": 0.5750620216070752,
+  "cmp_s3_55": 0.6265758773137448,
+  "cmp_s3_60": 0.6200987575290879,
+  "cmp_s3_65": 0.6111939142353136
+ },
+ "variants": {
+  "cmp_s3_55": {
+   "mean_barpos_acc": 0.43302639859227776,
+   "mean_subbeat_acc": 0.6265758773137448,
+   "conditions": {
+    "1_barpos_gain_over_0.01": {
+     "value": 0.02955143741769345,
+     "pass": true
+    },
+    "2_subbeat_not_below_off": {
+     "value": 0.051513855706669553,
+     "pass": true
+    },
+    "3_identical_when_not_fired": {
+     "pieces_compared": 9,
+     "different": 0,
+     "pass": true
+    },
+    "4_checks_and_musescore": {
+     "outputs_ok": 40,
+     "outputs": 40,
+     "pass": true
+    }
+   },
+   "passes": true,
+   "fires_on": 11
+  },
+  "cmp_s3_60": {
+   "mean_barpos_acc": 0.43080567180896684,
+   "mean_subbeat_acc": 0.6200987575290879,
+   "conditions": {
+    "1_barpos_gain_over_0.01": {
+     "value": 0.027330710634382527,
+     "pass": true
+    },
+    "2_subbeat_not_below_off": {
+     "value": 0.04503673592201274,
+     "pass": true
+    },
+    "3_identical_when_not_fired": {
+     "pieces_compared": 10,
+     "different": 0,
+     "pass": true
+    },
+    "4_checks_and_musescore": {
+     "outputs_ok": 40,
+     "outputs": 40,
+     "pass": true
+    }
+   },
+   "passes": true,
+   "fires_on": 10
+  },
+  "cmp_s3_65": {
+   "mean_barpos_acc": 0.4214775785910884,
+   "mean_subbeat_acc": 0.6111939142353136,
+   "conditions": {
+    "1_barpos_gain_over_0.01": {
+     "value": 0.018002617416504108,
+     "pass": true
+    },
+    "2_subbeat_not_below_off": {
+     "value": 0.03613189262823835,
+     "pass": true
+    },
+    "3_identical_when_not_fired": {
+     "pieces_compared": 15,
+     "different": 0,
+     "pass": true
+    },
+    "4_checks_and_musescore": {
+     "outputs_ok": 40,
+     "outputs": 40,
+     "pass": true
+    }
+   },
+   "passes": true,
+   "fires_on": 5
+  }
+ },
+ "chosen": "cmp_s3_60",
+ "chosen_compound": "auto",
+ "chosen_threshold": 0.6,
+ "rule": "best cmp_* by mean barpos_acc replaces cmp_off only if: gain > 0.01, subbeat not below, identical output where not fired, 0 problems and MuseScore load on both dev sets and both tiers; among passing variants within 0.005 of the best the higher threshold; none passing -> cmp_off",
+ "sources": [
+  "meter_dev_readability_asap_dev2_gt.json",
+  "meter_dev_readability_asap_dev2_transkun.json",
+  "meter_dev_readability_asap_dev_gt.json",
+  "meter_dev_readability_asap_dev_transkun.json",
+  "meter_dev_score_asap_dev2_gt.json",
+  "meter_dev_score_asap_dev2_transkun.json",
+  "meter_dev_score_asap_dev_gt.json",
+  "meter_dev_score_asap_dev_transkun.json"
+ ]
+}

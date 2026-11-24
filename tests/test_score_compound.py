@@ -500,7 +500,7 @@ def test_cli_rejects_compound_with_the_fixed_baseline(tmp_path):
     from mt import cli
 
     args = argparse.Namespace(input_wav="x.wav", backend="naive", bpm=120.0, output=str(tmp_path), hand_split=60, beats="fixed",
-                              compound=True)
+                              compound="on", compound_threshold=0.6)
     with pytest.raises(SystemExit, match="--compound"):
         cli.transcribe(args)
 
@@ -514,10 +514,13 @@ def test_cli_has_a_compound_flag_defaulting_to_off(monkeypatch):
     monkeypatch.setattr(cli, "transcribe", lambda a: seen.update(compound=a.compound))
     monkeypatch.setattr(sys, "argv", ["mt", "transcribe", "x.wav", "-o", "out"])
     cli.main()
-    assert seen == {"compound": False}
+    assert seen == {"compound": "off"}
     monkeypatch.setattr(sys, "argv", ["mt", "transcribe", "x.wav", "-o", "out", "--beats", "midi", "--compound"])
     cli.main()
-    assert seen == {"compound": True}
+    assert seen == {"compound": "on"}
+    monkeypatch.setattr(sys, "argv", ["mt", "transcribe", "x.wav", "-o", "out", "--compound", "auto"])
+    cli.main()
+    assert seen == {"compound": "auto"}
 
 
 # ---- metrics ----

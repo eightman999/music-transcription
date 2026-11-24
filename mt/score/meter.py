@@ -83,3 +83,23 @@ def anchor_beats(beats: Sequence[float], downbeats: Sequence[float]) -> Tuple[Li
             out.append(t1)
     out.extend(float(x) for x in b[idx[-1] + 1:])
     return out, num, idx[0] % num
+
+
+TERNARY_MIN_ONSETS = 20
+
+
+def ternary_share(onsets: Sequence[float], beats: Sequence[float]) -> float:
+    """Stage 7c statistic S3 of a piece: the distinct onset times (rounded to 1 ms) are placed inside the tracker's
+    beat (`beats.beat_position` on the covered beats) and binned to twelfths of a beat (`round(frac * 12) % 12`);
+    S3 = (n4 + n8) / (n4 + n8 + n3 + n9), the onsets near 1/3 and 2/3 against those near 1/4 and 3/4.
+    0.0 when n4 + n8 + n3 + n9 < 20."""
+    from mt.score.beats import beat_position
+
+    if len(onsets) == 0 or len(beats) < 2:
+        return 0.0
+    t = np.unique(np.round(np.asarray(onsets, dtype=float), 3))
+    pos = beat_position(beats, t)
+    counts = Counter(int(round((float(p) - float(np.floor(p))) * 12)) % 12 for p in pos)
+    ter = counts[4] + counts[8]
+    tot = ter + counts[3] + counts[9]
+    return ter / tot if tot >= TERNARY_MIN_ONSETS else 0.0
