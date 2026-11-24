@@ -270,3 +270,96 @@ def test_musescore_loads_option_combinations(tmp_path, triplets, voices, max_gap
     p = tmp_path / "o.musicxml"
     write_musicxml(doc, p)
     assert check_musicxml(p, doc, musescore=True) == []
+
+
+# ---- stage 8a: the tracked beat is an eighth of a compound meter (pulse_group=3) ----
+
+def six_eight_piece(n_eighths=48, shift=0, pulse=0.3, t0=1.0, with_downbeats=True):
+    """Eighth-level beats of a synthetic 6/8 piece: a chord on every third eighth, a bass note on every sixth.
+    The beat grid starts `shift` eighths before the first chord; tracker downbeats on every chord."""
+    notes, beats = [], [t0 + pulse * (i - shift) for i in range(n_eighths + shift)]
+    for g in range(n_eighths // 3):
+        t = t0 + pulse * 3 * g
+        for p in (60, 64, 67):
+            notes.append({"pitch": p, "onset": t, "offset": t + 0.5, "velocity": 70})
+        if g % 2 == 0:
+            notes.append({"pitch": 40, "onset": t, "offset": t + 1.2, "velocity": 70})
+    downs = [t0 + pulse * 3 * g for g in range(n_eighths // 3)] if with_downbeats else []
+    return notes, {"beats": beats, "downbeats": downs, "name": "synth"}
+
+
+def test_pulse_group_writes_six_eight_from_eighth_beats():
+    import shutil
+
+    from mt.score.check import check_musicxml
+    from mt.score.write import write_musicxml
+
+    for shift in (0, 1, 2):
+        notes, bi = six_eight_piece(shift=shift)
+        doc = make_score(notes, bi, pulse_group=3, hands="fixed")
+        validate_score(doc)
+        assert doc["time_signature"] == [6, 8]
+        assert doc["source"]["method"].endswith(";pulse_group=3x2") and "compound=" not in doc["source"]["method"]
+        assert doc["source"]["pulse_group"]["phase"] == shift % 3
+        assert doc["source"]["pulse_group"]["bar_phase"] == 0 and doc["first_downbeat"] == 0
+        assert len(doc["source"]["pulse_group"]["salience"]) == 3
+        assert doc["notes"][0]["onset_tick"] == 0
+        ticks = sorted({n["onset_tick"] for n in doc["notes"]})
+        assert set(t % 12 for t in ticks) == {0}  # chords sit on the dotted-quarter beats
+        doc2 = make_score(notes, bi, pulse_group=3, hands="fixed")
+        assert doc == doc2
+        import tempfile, os
+
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "x.musicxml")
+            write_musicxml(doc, p)
+            assert check_musicxml(p, doc, musescore=shutil.which("mscore") is not None) == []
+
+
+def test_pulse_group_eighths_fall_on_ticks_0_4_8():
+    notes, bi = six_eight_piece()
+    notes += [{"pitch": 72, "onset": 1.0 + 0.3 * i, "offset": 1.0 + 0.3 * i + 0.2, "velocity": 60} for i in range(1, 24) if i % 3]
+    doc = make_score(notes, bi, pulse_group=3, hands="fixed")
+    assert {n["onset_tick"] % 12 for n in doc["notes"]} == {0, 4, 8}
+
+
+def test_pulse_group_phase_without_downbeats_from_salience():
+    for shift in (0, 1, 2):
+        notes, bi = six_eight_piece(shift=shift, with_downbeats=False)
+        doc = make_score(notes, bi, pulse_group=3, hands="fixed")
+        assert doc["source"]["pulse_group"]["phase"] == shift % 3
+        assert doc["notes"][0]["onset_tick"] == 0 and doc["first_downbeat"] == 0
+
+
+@pytest.mark.parametrize("bar,ts", [(2, [6, 8]), (3, [9, 8]), (4, [12, 8])])
+def test_pulse_group_compound_bar(bar, ts):
+    notes, bi = six_eight_piece()
+    doc = make_score(notes, bi, pulse_group=3, compound_bar=bar, hands="fixed")
+    assert doc["time_signature"] == ts and doc["source"]["method"].endswith(f";pulse_group=3x{bar}")
+    assert 0 <= doc["first_downbeat"] < bar
+
+
+def test_pulse_group_1_leaves_outputs_identical():
+    notes, bi = six_eight_piece()
+    base = make_score(notes, bi, hands="fixed")
+    assert make_score(notes, bi, hands="fixed", pulse_group=1, compound_bar=2) == base
+    assert make_score(notes, bi, hands="fixed", pulse_group=1, compound_bar=4) == base
+    assert "pulse_group" not in base["source"] and "regrid" not in base["source"]
+
+
+def test_pulse_group_rejects_bad_values():
+    notes, bi = six_eight_piece()
+    for kw in ({"pulse_group": 2}, {"compound_bar": 5}, {"pulse_group": 3, "ternary": "subdivide"}, {"beat_fix": "nope"}):
+        with pytest.raises(ValueError):
+            make_score(notes, bi, **kw)
+
+
+def test_make_score_regrid_stores_info():
+    t = [0.32 * i for i in range(300)]
+    notes = [{"pitch": 60 + i % 5, "onset": x, "offset": x + 0.2, "velocity": 64} for i, x in enumerate(t)]
+    doc = make_score(notes, {"beats": t[:100] + t[100:200:2] + t[200:], "downbeats": []}, beat_fix="regrid", hands="fixed")
+    assert doc["source"]["method"].count(";beat_fix=regrid") == 1
+    assert len(doc["source"]["regrid"]["gaps"]) == 1
+    import json
+
+    json.dumps(doc["source"]["regrid"])

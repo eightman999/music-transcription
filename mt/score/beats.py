@@ -175,3 +175,46 @@ def subdivide3(beats: Sequence[float], downbeats: Sequence[float]) -> Tuple[List
         out += [x, x + (y - x) / 3, x + 2 * (y - x) / 3]
     out += b[-1:]
     return out, list(b)
+
+
+def _beat_salience(beat_times: np.ndarray, notes) -> np.ndarray:
+    """Salience of each beat as in `_pick_downbeats`: velocity of the onsets within 50 ms, bass notes (MIDI < 55) twice."""
+    if len(notes) == 0:
+        return np.zeros(len(beat_times))
+    onsets = np.array([n["onset"] for n in notes])
+    vel = np.array([n.get("velocity", 64) for n in notes], dtype=float)
+    weight = vel * np.where(np.array([n["pitch"] for n in notes]) < 55, 2.0, 1.0)
+    return np.array([weight[np.abs(onsets - bt) <= 0.05].sum() for bt in beat_times])
+
+
+def group_pulses(beats: Sequence[float], downbeats: Sequence[float], notes, compound_bar: int = 2):
+    """Stage 8a: the tracked beats are the eighths of a compound meter. Returns (grouped beats, compound_bar, bar phase,
+    info). The grouping phase is the residue (beat index modulo 3) holding the most tracker downbeats (within 70 ms of a
+    beat); with no downbeats or a tie, the residue with the largest summed `_pick_downbeats`-style salience. The grouped
+    beats are `beats[phase::3]`. The bar phase is the residue modulo `compound_bar` of the grouped beats with the largest
+    mean salience (ties: the smallest). info = {"phase", "bar_phase", "salience" (summed per grouping residue),
+    "bar_salience" (mean per bar residue)}."""
+    b = np.asarray(list(beats), dtype=float)
+    if len(b) < 3:
+        raise ValueError("group_pulses needs at least three beats")
+    sal = _beat_salience(b, notes)
+    sums = [float(sal[np.arange(len(b)) % 3 == r].sum()) for r in range(3)]
+    idx = set()
+    for d in downbeats:
+        i = int(np.argmin(np.abs(b - d)))
+        if abs(b[i] - d) <= 0.070:
+            idx.add(i)
+    counts = [sum(1 for i in idx if i % 3 == r) for r in range(3)]
+    top = max(counts)
+    winners = [r for r in range(3) if counts[r] == top]
+    phase = winners[0] if top > 0 and len(winners) == 1 else int(np.argmax(sums))
+    g = b[phase::3]
+    if len(g) < 2:
+        g = np.array([g[0], g[0] + 3.0 * float(np.median(np.diff(b)))])
+    gs = _beat_salience(g, notes)
+    means = [float(gs[np.arange(len(g)) % compound_bar == r].mean()) if (np.arange(len(g)) % compound_bar == r).any() else -np.inf
+             for r in range(compound_bar)]
+    bar_phase = int(np.argmax(means))
+    info = {"phase": int(phase), "bar_phase": bar_phase, "salience": sums,
+            "bar_salience": [m if np.isfinite(m) else None for m in means]}
+    return [float(x) for x in g], compound_bar, bar_phase, info

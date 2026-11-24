@@ -53,9 +53,9 @@ def main():
     transcribe_parser.add_argument("--meter", type=str, default="global", choices=["global", "anchored"],
                                    help="Meter mode for --beats midi / backend: one global numerator/phase, or a grid "
                                         "anchored on the tracker's downbeats (default: global)")
-    transcribe_parser.add_argument("--beat-fix", type=str, default="none", choices=["none", "dedupe", "unify"],
-                                   help="Make the beat backend's output metrically consistent before the meter step "
-                                        "(default: none)")
+    transcribe_parser.add_argument("--beat-fix", type=str, default="none", choices=["none", "dedupe", "unify", "regrid"],
+                                   help="Make the beat backend's output metrically consistent before the meter step; regrid keeps the "
+                                        "tracker's beats at the piece's main level and re-tracks the rest on the note onsets (default: none)")
 
     transcribe_parser.add_argument("--triplets", type=str, default=DEFAULT_TRIPLETS, choices=["t0", "both", "none"],
                                    help="Triplet rule of the quantiser for --beats midi / backend (default: both)")
@@ -70,6 +70,15 @@ def main():
                                         "a bare --compound means on; default: " + {False: "off", True: "on", "auto": "auto"}[DEFAULT_COMPOUND] + " (off for --beats fixed)")
     transcribe_parser.add_argument("--compound-threshold", type=float, default=DEFAULT_COMPOUND_THRESHOLD,
                                    help="Threshold of --compound auto on the ternary share S3 (default: %(default)s)")
+
+    transcribe_parser.add_argument("--pulse-group", type=int, default=1, choices=[1, 3],
+                                   help="3 = the tracked beats are the eighths of a compound meter: group them in threes and write 6/8, 9/8 or 12/8 "
+                                        "(an explicit option, not a default; tried on one recording only; default: 1)")
+    transcribe_parser.add_argument("--compound-bar", type=int, default=2, choices=[2, 3, 4],
+                                   help="With --pulse-group 3: dotted-quarter beats per bar, i.e. 6/8, 9/8 or 12/8 (default: 2)")
+    transcribe_parser.add_argument("--midi-tempo", type=str, default="constant", choices=["constant", "performed"],
+                                   help="MIDI tempo map: one constant tempo, or one tempo event per beat so that the MIDI follows the "
+                                        "performance's timing (default: constant)")
 
     args = parser.parse_args()
     
@@ -125,6 +134,8 @@ def transcribe(args):
     hand_split = args.hand_split
     if args.compound not in (None, "off") and args.beats == "fixed":
         raise SystemExit("--compound needs --beats midi or a beat backend (the fixed-BPM baseline is always 4/4)")
+    if args.pulse_group == 3 and args.beats == "fixed":
+        raise SystemExit("--pulse-group 3 needs --beats midi or a beat backend")
     args.compound = args.compound or ("off" if args.beats == "fixed" else {False: "off", True: "on", "auto": "auto"}[DEFAULT_COMPOUND])
 
     print(f"Transcribing {input_wav} with backend {backend}...")
@@ -160,11 +171,13 @@ def transcribe(args):
         print(f"Scoring notes with beats={args.beats}, hands={args.hands}...")
         beat_fix = None if args.beat_fix == "none" else args.beat_fix
         doc = make_score(notes, beat_info, hands=args.hands, source=source, meter=args.meter, beat_fix=beat_fix,
-                         triplets=args.triplets, voices=args.voices, max_gap=args.max_gap, compound=compound_arg(args.compound), compound_threshold=args.compound_threshold)
+                         triplets=args.triplets, voices=args.voices, max_gap=args.max_gap, compound=compound_arg(args.compound), compound_threshold=args.compound_threshold,
+                         pulse_group=args.pulse_group, compound_bar=args.compound_bar)
         if beat_info is not None:
             doc["source"]["method"] = (f"beats={args.beats}" + (f"+downbeats:{args.downbeats_from}" if args.downbeats_from else "") + f";hands={args.hands};meter={args.meter}"
                                        + (f";beat_fix={beat_fix}" if beat_fix else "")
-                                       + method_suffix(args.triplets, args.voices, args.max_gap) + compound_suffix(compound_arg(args.compound), args.compound_threshold, doc))
+                                       + method_suffix(args.triplets, args.voices, args.max_gap)
+                                       + (f";pulse_group=3x{args.compound_bar}" if args.pulse_group == 3 else compound_suffix(compound_arg(args.compound), args.compound_threshold, doc)))
     velocities = {i: n["velocity"] for i, n in enumerate(notes)}
 
     notes_json = os.path.join(output_dir, "notes.json")
@@ -173,7 +186,7 @@ def transcribe(args):
     xml_path = os.path.join(output_dir, "out.musicxml")
     os.replace(tmp_json, notes_json)
     save_score(doc, score_json)
-    write_midi(doc, midi_path, velocities=velocities)
+    write_midi(doc, midi_path, velocities=velocities, tempo=args.midi_tempo)
     write_musicxml(doc, xml_path)
 
     output_files = {"notes_json": notes_json, "score_json": score_json,

@@ -59,8 +59,18 @@ def parse_cmp(m):
     return x.group(1), (int(x.group(3)) / 100 if x.group(3) else None)
 
 
+# stage 8a: `regrid_s3_<55|60|65>` = `cmp_s3_<..>` plus beat_fix="regrid" (explicit option; a development reference only)
+REGRID_RE = re.compile(r"^regrid_s3_(55|60|65)$")
+
+
+def parse_regrid(m):
+    """`regrid_s3_60` -> 0.6; None when `m` is not such a name."""
+    x = REGRID_RE.match(m)
+    return int(x.group(1)) / 100 if x else None
+
+
 def uses_default_beats(m):
-    return m in ("ours_default", "rd_default_compound_on") or parse_cmp(m) is not None
+    return m in ("ours_default", "rd_default_compound_on") or parse_cmp(m) is not None or parse_regrid(m) is not None
 
 
 SCOPES = ("x4", "all")  # x4: definitions up to stage 7a (compound references use the old grid); all: stage 7b definitions
@@ -140,6 +150,21 @@ def fixed_beats(info: Dict[str, Any], beat_fix, onsets) -> Dict[str, Any]:
     else:
         b, d = unify_level(list(info["beats"]), list(info["downbeats"]), onsets)
     return {"beats": b, "downbeats": d}
+
+
+def regrid_stats(doc, raw, notes) -> Dict[str, Any]:
+    """Stage 8a: how much `regrid` changed the tracker's beats of a piece: the number of gaps and of beats that differ
+    (beats of the deduped tracker output with no regridded beat within 1 ms, plus regridded beats with no input beat)."""
+    import numpy as np
+
+    from mt.score.beat_fix import dedupe, regrid
+
+    gaps = (doc["source"].get("regrid") or {"gaps": []})["gaps"]
+    base = np.asarray(dedupe(list(raw["beats"]), list(raw["downbeats"]))[0])
+    out = np.asarray(regrid(list(raw["beats"]), list(raw["downbeats"]), notes)[0])
+    miss = lambda a, b: int(sum(1 for x in a if np.min(np.abs(b - x)) > 0.001)) if len(b) else len(a)
+    return {"regrid_gaps": len(gaps), "regrid_beats_in": int(len(base)), "regrid_beats_out": int(len(out)),
+            "regrid_beats_changed": miss(base, out) + miss(out, base), "regrid_gap_info": gaps}
 
 
 def musescore_loads(xml: Path) -> Optional[bool]:
@@ -239,6 +264,9 @@ def run_piece(args) -> Dict[str, Any]:
                 return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), triplets=trip, voices=vo, max_gap=gap, compound=False)
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
             return make_score(notes, bi, hands="tracking", meter="anchored", triplets=trip, voices=vo, max_gap=gap, compound=False)
+        rg = parse_regrid(m)
+        if rg is not None:
+            return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), compound="auto", compound_threshold=rg, beat_fix="regrid")
         cm = parse_cmp(m)
         if cm is not None:
             kind, thr = cm
@@ -277,6 +305,8 @@ def run_piece(args) -> Dict[str, Any]:
                 d.mkdir(parents=True, exist_ok=True)
                 save_score(doc, d / "score.json")
                 rec["ternary_share"] = doc["source"].get("ternary_share")
+                if parse_regrid(m) is not None:
+                    rec.update(regrid_stats(doc, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), notes))
                 rec["fired"] = "compound=auto" in doc["source"]["method"] and ":fired" in doc["source"]["method"]
                 view = view_from_score(doc)
                 try:
@@ -547,7 +577,7 @@ def main(argv=None):
                          "the pieces whose reference has denominator 4")
     args = ap.parse_args(argv)
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
-    bad = [m for m in methods if m not in ALL_METHODS and m not in METER_METHODS and parse_rd(m) is None and parse_cmp(m) is None]
+    bad = [m for m in methods if m not in ALL_METHODS and m not in METER_METHODS and parse_rd(m) is None and parse_cmp(m) is None and parse_regrid(m) is None]
     if bad:
         ap.error(f"unknown methods {bad}")
     ds = Path(args.dataset).name

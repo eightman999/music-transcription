@@ -209,3 +209,101 @@ def test_midi_ignores_voices_and_writes_every_note_with_its_own_duration(tmp_pat
     want = sorted((n["pitch"], round(n["onset_tick"] * tick, 3), round((n["onset_tick"] + n["dur_tick"]) * tick, 3))
                   for n in doc["notes"])
     assert got == want
+
+
+# ---- stage 8a: MIDI time signature, tempo in quarters, performed tempo map ----
+
+def _old_write_midi(doc, path, velocities=None):
+    """The writer before stage 8a (constant tempo, no time signature), kept here as the reference."""
+    from mt.score.model import TICKS_PER_BEAT
+    from mt.score.write import _median_interval
+
+    interval = _median_interval(doc)
+    pm = pretty_midi.PrettyMIDI(initial_tempo=60.0 / interval)
+    right, left = pretty_midi.Instrument(program=0, name="Right"), pretty_midi.Instrument(program=0, name="Left")
+    for n in doc["notes"]:
+        vel = 80 if velocities is None or n["src"] not in velocities else max(1, min(127, int(velocities[n["src"]])))
+        (right if n["staff"] == 1 else left).notes.append(pretty_midi.Note(
+            velocity=vel, pitch=n["pitch"], start=n["onset_tick"] * interval / TICKS_PER_BEAT,
+            end=(n["onset_tick"] + n["dur_tick"]) * interval / TICKS_PER_BEAT))
+    pm.instruments += [right, left]
+    pm.write(str(path))
+
+
+def test_midi_simple_meter_note_times_equal_old_writer_and_time_signature_is_new(tmp_path):
+    import mido
+
+    doc = make_doc([(60, 0, 12, 1), (64, 6, 6, 1), (40, 12, 24, 2), (43, 36, 9, 2), (67, 51, 3, 1)], time_signature=(3, 4))
+    doc["beats"] = [0.5 + 0.47 * i + 0.01 * (i % 2) for i in range(8)]
+    new, old = tmp_path / "new.mid", tmp_path / "old.mid"
+    write_midi(doc, new, velocities={0: 100})
+    _old_write_midi(doc, old, velocities={0: 100})
+    a, b = pretty_midi.PrettyMIDI(str(new)), pretty_midi.PrettyMIDI(str(old))
+    for x, y in zip(a.instruments, b.instruments):
+        assert [(n.pitch, n.velocity, n.start, n.end) for n in x.notes] == [(n.pitch, n.velocity, n.start, n.end) for n in y.notes]
+    assert a.get_tempo_changes()[1].tolist() == b.get_tempo_changes()[1].tolist()
+    assert [(t.numerator, t.denominator) for t in a.time_signature_changes] == [(3, 4)]
+    ma, mb = mido.MidiFile(str(new)), mido.MidiFile(str(old))
+    old_ts = [(x.numerator, x.denominator) for x in mb.tracks[0] if x.type == "time_signature"]
+    assert old_ts == [(4, 4)]  # the old writer wrote pretty_midi's default 4/4
+    assert [(x.numerator, x.denominator) for x in ma.tracks[0] if x.type == "time_signature"] == [(3, 4)]
+    strip = lambda m: [[x for x in tr if not (x.is_meta and x.type == "time_signature")] for tr in m.tracks]
+    assert [[str(x) for x in tr] for tr in strip(ma)[1:]] == [[str(x) for x in tr] for tr in strip(mb)[1:]]
+    assert [str(x) for x in strip(ma)[0]] == [str(x) for x in strip(mb)[0]]  # the tempo map is the same as before
+
+
+def test_midi_compound_meter_reads_back_as_six_eight(tmp_path):
+    import mido
+
+    doc = make_doc([(60, 0, 4, 1), (62, 4, 4, 1), (64, 8, 4, 1), (48, 12, 12, 2)], time_signature=(6, 8), n_beats=6)
+    doc["beats"] = [0.9 * i for i in range(6)]  # dotted quarter = 0.9 s -> quarter 0.6 s -> 100 BPM
+    p = tmp_path / "c.mid"
+    write_midi(doc, p)
+    pm = pretty_midi.PrettyMIDI(str(p))
+    assert [(t.numerator, t.denominator) for t in pm.time_signature_changes] == [(6, 8)]
+    assert pm.get_tempo_changes()[1][0] == pytest.approx(100.0, abs=0.01)
+    mid = mido.MidiFile(str(p))
+    first = [n for tr in mid.tracks for n in tr if n.type == "note_on" and n.velocity]
+    eighth_ticks = mid.ticks_per_beat // 2
+    starts = []
+    t = 0
+    for m in mid.tracks[1]:
+        t += m.time
+        if m.type == "note_on" and m.velocity:
+            starts.append(t)
+    assert starts[:3] == [0, eighth_ticks, 2 * eighth_ticks] and first
+    if shutil.which("mscore"):
+        import subprocess
+
+        out = tmp_path / "c.musicxml"
+        subprocess.run(["mscore", "-o", str(out), str(p)], check=True, capture_output=True, timeout=120)
+        xml = out.read_text()
+        assert "<beats>6</beats>" in xml and "<beat-type>8</beat-type>" in xml
+
+
+def test_midi_performed_tempo_follows_the_beats(tmp_path):
+    import numpy as np
+
+    rng = np.random.default_rng(0)
+    ibi = 0.5 * (1 + 0.3 * np.sin(np.arange(40) / 4.0))  # speeds up and slows down
+    beats = [2.0 + float(x) for x in np.concatenate([[0.0], np.cumsum(ibi)])]
+    notes = [(60 + k % 12, 12 * k + off, ln, 1) for k in range(len(beats) - 1) for off, ln in ((0, 6), (6, 6))]
+    doc = make_doc(notes, n_beats=len(beats))
+    doc["beats"] = beats
+    p_const, p_perf = tmp_path / "c.mid", tmp_path / "p.mid"
+    write_midi(doc, p_const)
+    write_midi(doc, p_perf, tempo="performed")
+    const = pretty_midi.PrettyMIDI(str(p_const))
+    perf = pretty_midi.PrettyMIDI(str(p_perf))
+    assert len(perf.get_tempo_changes()[1]) > 30 and len(const.get_tempo_changes()[1]) == 1
+    # note ticks (musical positions) identical
+    ticks = lambda pm: [pm.time_to_tick(n.start) for i in pm.instruments for n in i.notes]
+    assert ticks(const) == ticks(perf)
+    # sounding time of each note-on = time interpolated from the beats
+    b = np.asarray(beats) - beats[0]
+    for n, (pitch, onset_tick, _, _) in zip(perf.instruments[0].notes, sorted(notes, key=lambda t: (t[1], t[0]))):
+        want = np.interp(onset_tick / 12.0, np.arange(len(b)), b)
+        assert n.start == pytest.approx(want, abs=0.005)
+    assert abs(perf.get_end_time() - (beats[-1] - beats[0])) < 0.1
+    with pytest.raises(ValueError):
+        write_midi(doc, tmp_path / "x.mid", tempo="nope")

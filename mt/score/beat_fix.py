@@ -9,6 +9,8 @@ Nothing here is tuned: the thresholds are fixed hypotheses that a later stage me
 Both take and return `(beats, downbeats)` in seconds. Downbeats are matched to beats by nearest time.
 """
 
+import math
+from collections import Counter
 from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -176,3 +178,255 @@ def _snap(ins: List[float], on: np.ndarray, lo: float, hi: float, tol: float) ->
         out.append(y)
         prev = y
     return out
+
+
+# ---- stage 8a: `regrid` (one beat level for the whole piece) ----
+
+REGRID_NORMAL = (0.75, 1.35)  # an IBI / G in this range is "normal"
+REGRID_MIN_ANCHOR = 8  # consecutive normal intervals that make an anchor
+REGRID_STEP = (0.7, 1.4)  # DP steps and the autocorrelation lag search, in units of the period
+REGRID_MIN_TAU_GAP = 4.0  # a gap shorter than this many G has no own period estimate
+REGRID_EDGE_S = 0.08  # onsets this close to a gap's ends (4 sigma of the envelope) do not count as the gap's own
+REGRID_PHASE_KEEP = 0.97  # a phase-keeping path wins when its score is at least this share of the best score
+
+
+def _regrid_env(notes, t_end: float) -> np.ndarray:
+    """The onset envelope of `beats._envelope` (same FPS / smoothing), padded with zeros to cover `t_end`."""
+    from mt.score.beats import FPS, _envelope
+
+    n = int(round(t_end * FPS)) + 2
+    env = _envelope(notes) if len(notes) else np.zeros(1)
+    if len(env) < n:
+        env = np.concatenate([env, np.zeros(n - len(env))])
+    return env
+
+
+def _regrid_tau(seg: np.ndarray, G: float, empty: bool = False) -> float:
+    """Period (frames) of a gap: the lag in [0.7 G, 1.4 G] with the highest autocorrelation of the gap's envelope;
+    G itself when the gap is shorter than 4 G or its envelope is empty (`empty`: no onset inside the gap)."""
+    from mt.score.beats import FPS
+
+    g = G * FPS
+    if len(seg) < REGRID_MIN_TAU_GAP * g or empty or not np.any(seg > 0):
+        return max(1.0, g)
+    lo, hi = int(math.ceil(REGRID_STEP[0] * g)), min(int(math.floor(REGRID_STEP[1] * g)), len(seg) - 1)
+    if hi < lo:
+        return max(1.0, g)
+    lags = np.arange(lo, hi + 1)
+    ac = np.asarray([float(np.dot(seg[:-l], seg[l:])) for l in lags])
+    j = int(np.argmax(ac))
+    tau = float(lags[j])
+    if 0 < j < len(ac) - 1:  # parabolic peak interpolation: the true period is rarely a whole number of frames
+        den = ac[j - 1] - 2 * ac[j] + ac[j + 1]
+        if den < 0:
+            tau += float(np.clip(0.5 * (ac[j - 1] - ac[j + 1]) / den, -0.5, 0.5))
+    return tau
+
+
+def _regrid_dp(env: np.ndarray, tau: float, nb: int, fixed_end: bool):
+    """Ellis recursion (`beats._dp_beats`, same LAM) from frame 0 with steps in [0.7 tau, 1.4 tau]; the state also
+    carries the step count modulo `nb`. Returns {k: (score, frames)} for the end states k of a fixed end (frame
+    len-1), or {None: (score, frames)} for a free end (as `_dp_beats`: best score within the last tau frames).
+    Empty dict when no path exists."""
+    from mt.score.beats import LAM
+
+    n = len(env)
+    d_lo = max(1, int(math.ceil(REGRID_STEP[0] * tau)))
+    d_hi = int(math.floor(REGRID_STEP[1] * tau))
+    ds = np.arange(d_lo, d_hi + 1)
+    pen = LAM * np.log(ds / tau) ** 2
+    S = np.full((n, nb), -np.inf)
+    back = np.full((n, nb), -1, dtype=int)
+    S[0, 0] = env[0]
+    ks_prev = (np.arange(nb) - 1) % nb
+    for t in range(1, n):
+        p = t - ds
+        ok = p >= 0
+        if not ok.any():
+            continue
+        p, pe = p[ok], pen[ok]
+        cand = S[p][:, ks_prev] - pe[:, None]  # (n_steps, nb): state k comes from state k - 1
+        j = np.argmax(cand, axis=0)
+        v = cand[j, np.arange(nb)]
+        good = np.isfinite(v)
+        S[t, good] = env[t] + v[good]
+        back[t, good] = p[j][good]
+
+    def trace(t, k):
+        out = []
+        while t >= 0:
+            out.append(t)
+            t, k = back[t, k], (k - 1) % nb
+            if t < 0:
+                break
+        return out[::-1]
+
+    res = {}
+    if fixed_end:
+        for k in range(nb):
+            if np.isfinite(S[n - 1, k]):
+                res[k] = (float(S[n - 1, k]), trace(n - 1, k))
+    else:
+        start = max(1, n - int(round(tau)))
+        win = S[start:, 0] if nb == 1 else S[start:].max(axis=1)
+        if np.isfinite(win).any():
+            t = start + int(np.argmax(win))
+            k = int(np.argmax(S[t]))
+            res[None] = (float(S[t, k]), trace(t, k))
+    return res
+
+
+def _anchor_phase(f: np.ndarray, s: int, e: int):
+    """(bar length in beats, residue of the downbeats mod it, stable) of the tracker downbeats on beats s..e;
+    (None, None, False) when the anchor has fewer than two downbeats or no distance of 2, 3 or 4."""
+    idx = np.flatnonzero(f[s:e + 1]) + s
+    if len(idx) < 2:
+        return None, None, False
+    diffs = Counter(int(y - x) for x, y in zip(idx, idx[1:]) if y - x in (2, 3, 4))
+    if not diffs:
+        return None, None, False
+    best = max(diffs.values())
+    nb = min(k for k, v in diffs.items() if v == best)
+    res = Counter(int(i) % nb for i in idx)
+    r, c = max(res.items(), key=lambda kv: (kv[1], -kv[0]))
+    return nb, r, c >= 0.7 * len(idx)
+
+
+def regrid(
+    beats: Sequence[float], downbeats: Sequence[float], notes
+) -> Tuple[List[float], List[float], dict]:
+    """Stage 8a. Keep the tracker's beats where it sits at the piece's main level and re-track the rest on the onsets.
+
+    1. `dedupe`; G = median inter-beat interval; an interval is normal when 0.75 <= IBI / G <= 1.35; an *anchor* is a
+       maximal run of at least 8 consecutive normal intervals (its beats stay). No anchor, or anchors covering the
+       whole piece: the deduped input is returned (`info["gaps"] == []`).
+    2. A *gap* is the stretch between two anchors (and the stretch before the first / after the last anchor, which has
+       one fixed end only).
+    3. In a gap the pulses come from an Ellis DP on the onset envelope (`beats._envelope`): period tau = lag in
+       [0.7 G, 1.4 G] of highest autocorrelation inside the gap (G when the gap is shorter than 4 G or silent), steps in
+       [0.7 tau, 1.4 tau], the path starts / ends on the fixed beats. The state carries the step count modulo `nb`
+       (bar length in beats of the neighbouring anchors, when both agree and are 2, 3 or 4, else 1). When both
+       anchors have a stable downbeat phase (>= 70 % on one residue) the path that keeps the phase across the gap is
+       taken if its score is within 3 % of the best score (best - phase <= 0.03 |best|; this also covers
+       non-positive scores), else the best path. Tracker downbeats inside a gap are dropped.
+    4. Returns (beats, downbeats, info). `info` = {"G", "anchors": [[t0, t1, n_beats]], "gaps": [{"t0", "t1", "tau"
+       (seconds), "n_before" (tracker intervals), "n_after" (intervals after regrid), "nb", "phase_kept" (true / false /
+       null when no phase rule applies), "score", "score_best"}]}. A gap in which no path exists is left unchanged
+       (`score` null).
+
+    `notes`: dicts with onset (and optionally velocity)."""
+    from mt.score.beats import FPS
+
+    b, f = _prep(beats, downbeats)
+    b, f = _dedupe(b, f)
+    notes = list(notes)
+    info: dict = {"G": None, "anchors": [], "gaps": []}
+    if len(b) < 3:
+        return (*_out(b, f), info)
+    ibi = np.diff(b)
+    G = float(np.median(ibi))
+    info["G"] = G
+    r = ibi / G
+    normal = (r >= REGRID_NORMAL[0]) & (r <= REGRID_NORMAL[1])
+    anchors: List[Tuple[int, int]] = []  # beat indices (first, last)
+    i = 0
+    while i < len(normal):
+        if normal[i]:
+            j = i
+            while j + 1 < len(normal) and normal[j + 1]:
+                j += 1
+            if j - i + 1 >= REGRID_MIN_ANCHOR:
+                anchors.append((i, j + 1))
+            i = j + 1
+        else:
+            i += 1
+    info["anchors"] = [[float(b[s]), float(b[e]), int(e - s + 1)] for s, e in anchors]
+    n = len(b)
+    # gaps as (first beat index, last beat index, fixed_start, fixed_end, left anchor, right anchor)
+    gaps = []
+    if anchors and anchors[0][0] > 0:
+        gaps.append((0, anchors[0][0], False, True, None, anchors[0]))
+    for (a0, a1), (c0, c1) in zip(anchors, anchors[1:]):
+        gaps.append((a1, c0, True, True, (a0, a1), (c0, c1)))
+    if anchors and anchors[-1][1] < n - 1:
+        gaps.append((anchors[-1][1], n - 1, True, False, anchors[-1], None))
+    if not gaps:
+        return (*_out(b, f), info)
+
+    env = _regrid_env(notes, float(b[-1]))
+    new_t: List[float] = []
+    new_f: List[bool] = []
+    cursor = 0  # next input beat to copy
+    for (i0, i1, fixed_start, fixed_end, left, right) in gaps:
+        for k in range(cursor, i0 + (1 if fixed_start else 0)):
+            new_t.append(float(b[k]))
+            new_f.append(bool(f[k]))
+        g0, g1 = int(round(b[i0] * FPS)), int(round(b[i1] * FPS))
+        seg = env[g0:g1 + 1]
+        onsets_in = [x["onset"] for x in notes if b[i0] + REGRID_EDGE_S < x["onset"] < b[i1] - REGRID_EDGE_S]
+        tau = _regrid_tau(seg, G, empty=not onsets_in)  # onsets within 4 sigma of the ends are the anchors' own
+        # bar length / phase of the neighbouring anchors
+        nb, phase_req, stable = 1, None, False
+        if left is not None and right is not None:
+            nl, rl, sl = _anchor_phase(f, *left)
+            nr, rr, sr = _anchor_phase(f, *right)
+            if nl is not None and nl == nr:
+                nb = nl
+                stable = bool(sl and sr)
+                if stable:
+                    a_off = (left[1] - rl) % nb  # beats since the last downbeat at the left anchor's last beat
+                    c_off = (right[0] - rr) % nb  # the same at the right anchor's first beat
+                    phase_req = (c_off - a_off) % nb
+        if fixed_start and fixed_end:
+            res = _regrid_dp(seg, tau, nb, True)
+            frames_abs = lambda path: [g0 + p for p in path]
+        elif fixed_start:
+            res = _regrid_dp(seg, tau, 1, False)
+            frames_abs = lambda path: [g0 + p for p in path]
+        else:  # free start: run backwards from the fixed end
+            res = _regrid_dp(seg[::-1], tau, 1, False)
+            frames_abs = lambda path: [g1 - p for p in path[::-1]]
+        n_before = int(i1 - i0)
+        gap_info = {"t0": float(b[i0]), "t1": float(b[i1]), "tau": float(tau) / FPS, "n_before": n_before, "n_after": n_before,
+                    "nb": int(nb), "phase_kept": None, "score": None, "score_best": None}
+        chosen = None
+        if res:
+            if fixed_end and fixed_start:
+                k_best = max(res, key=lambda k: res[k][0])
+                best = res[k_best][0]
+                chosen = res[k_best]
+                if phase_req is not None:
+                    gap_info["phase_kept"] = bool(k_best == phase_req)
+                    if phase_req in res and best - res[phase_req][0] <= (1.0 - REGRID_PHASE_KEEP) * abs(best):
+                        chosen = res[phase_req]
+                        gap_info["phase_kept"] = True
+            else:
+                chosen = next(iter(res.values()))
+                best = chosen[0]
+            gap_info["score"], gap_info["score_best"] = float(chosen[0]), float(best)
+        if chosen is None:  # no path: keep the tracker's beats of this gap
+            lo, hi = i0 + (1 if fixed_start else 0), i1 + (0 if fixed_end else 1)
+            for k in range(lo, hi):
+                new_t.append(float(b[k]))
+                new_f.append(bool(f[k]))
+        else:
+            pts = frames_abs(chosen[1])
+            if fixed_start and fixed_end:
+                pts = pts[1:-1]
+            elif fixed_start:
+                pts = pts[1:]
+            else:
+                pts = pts[:-1]
+            for p in pts:
+                new_t.append(p / FPS)
+                new_f.append(False)
+            gap_info["n_after"] = int(len(pts) + (1 if fixed_start and fixed_end else 0))  # intervals, as n_before
+        info["gaps"].append(gap_info)
+        cursor = i1 if fixed_end else n  # the right anchor's first beat is copied by the next gap / the tail
+    for k in range(cursor, n):
+        new_t.append(float(b[k]))
+        new_f.append(bool(f[k]))
+    bt = np.asarray(new_t)
+    if len(bt) > 1 and np.any(np.diff(bt) <= 0):  # cannot happen with frame-snapped steps >= 0.7 tau; stay safe
+        return (*_out(b, f), {**info, "gaps": []})
+    return (*_out(bt, np.asarray(new_f, dtype=bool)), info)

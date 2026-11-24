@@ -2,7 +2,7 @@
 
 from typing import Any, Dict, List, Optional
 
-from mt.score.beats import cover, midi_beats, subdivide3
+from mt.score.beats import cover, group_pulses, midi_beats, subdivide3
 from mt.score.hands import split_fixed, split_tracking
 from mt.score.key import estimate_key_fifths
 from mt.score.meter import anchor_beats, infer_meter, ternary_share
@@ -47,6 +47,8 @@ def make_score(
     compound: Any = DEFAULT_COMPOUND,  # stage 7b: False | True | "auto" (stage 7c: compound when ternary_share >= compound_threshold); beats are the dotted-quarter beats, time signature [3 * beats per bar, 8]
     compound_threshold: float = DEFAULT_COMPOUND_THRESHOLD,  # stage 7c: threshold of `compound="auto"` on the ternary share S3
     ternary: str = "compound",  # stage 7c reference: "compound" | "subdivide" (what a positive compound decision does)
+    pulse_group: int = 1,  # stage 8a: 3 = the tracked beats are the eighths of a compound meter (grouped in threes after beat_fix; compound forced on)
+    compound_bar: int = 2,  # stage 8a: with pulse_group=3, grouped beats per bar (2 | 3 | 4 -> 6/8, 9/8, 12/8)
 ) -> Dict[str, Any]:
     """Build a validated score JSON from note events (onset/offset in seconds).
 
@@ -60,7 +62,13 @@ def make_score(
         raise ValueError(f"unknown compound mode {compound!r}")
     if ternary not in ("compound", "subdivide"):
         raise ValueError(f"unknown ternary mode {ternary!r}")
-    if beat_fix not in (None, "dedupe", "unify"):
+    if pulse_group not in (1, 3):
+        raise ValueError(f"pulse_group must be 1 or 3, got {pulse_group!r}")
+    if compound_bar not in (2, 3, 4):
+        raise ValueError(f"compound_bar must be 2, 3 or 4, got {compound_bar!r}")
+    if pulse_group == 3 and ternary == "subdivide":
+        raise ValueError("pulse_group=3 cannot be combined with ternary='subdivide'")
+    if beat_fix not in (None, "dedupe", "unify", "regrid"):
         raise ValueError(f"unknown beat_fix {beat_fix!r}")
     if triplets not in ("t0", "both", "none"):
         raise ValueError(f"unknown triplets rule {triplets!r}")
@@ -79,11 +87,14 @@ def make_score(
     if len(beats) < 2:  # nothing usable: a 120 BPM grid
         t0 = ordered[0]["onset"] if ordered else 0.0
         beats, downbeats, beat_name = [t0, t0 + 0.5], [], beat_name + "+fallback120"
+    regrid_info = None
     if beat_fix is not None and len(beats) >= 3:
-        from mt.score.beat_fix import dedupe, unify_level
+        from mt.score.beat_fix import dedupe, regrid, unify_level
 
         if beat_fix == "dedupe":
             beats, downbeats = dedupe(beats, downbeats)
+        elif beat_fix == "regrid":
+            beats, downbeats, regrid_info = regrid(beats, downbeats, ordered)
         else:
             beats, downbeats = unify_level(beats, downbeats, [n["onset"] for n in ordered])
         if len(beats) < 2:  # cannot happen for a sane tracker; keep the guard simple
@@ -95,11 +106,14 @@ def make_score(
     else:
         t_min = t_max = beats[0]
     s3 = ternary_share([n["onset"] for n in ordered], beats) if len(beats) >= 2 else 0.0
-    fired = bool(compound is True or (compound == "auto" and s3 >= compound_threshold))
+    fired = bool(compound is True or (compound == "auto" and s3 >= compound_threshold)) or pulse_group == 3
     subdivided = fired and ternary == "subdivide"
     if subdivided:
         beats, downbeats = subdivide3(beats, downbeats)
-    if meter == "anchored":
+    pg_info = None
+    if pulse_group == 3:
+        beats, num, fd, pg_info = group_pulses(beats, downbeats, ordered, compound_bar)
+    elif meter == "anchored":
         beats, num, fd = anchor_beats(beats, downbeats)
     else:
         num, fd = infer_meter(beats, downbeats)
@@ -112,13 +126,17 @@ def make_score(
     for q in qn:
         q["staff"] = staves[q["src"]]
     doc = {
-        "source": {"notes": source or "input note list", "ternary_share": s3, "method": f"beats={beat_name};hands={hands};meter={meter}" + (f";beat_fix={beat_fix}" if beat_fix else "") + method_suffix(triplets, voices, max_gap) + _compound_suffix(compound, compound_threshold, fired, ternary)},
+        "source": {"notes": source or "input note list", "ternary_share": s3, "method": f"beats={beat_name};hands={hands};meter={meter}" + (f";beat_fix={beat_fix}" if beat_fix else "") + method_suffix(triplets, voices, max_gap) + (f";pulse_group=3x{compound_bar}" if pulse_group == 3 else _compound_suffix(compound, compound_threshold, fired, ternary))},
         "time_signature": [3 * num, 8] if use_compound else [num, 4],
         "key_fifths": key,
         "beats": covered,
         "first_downbeat": fd,
         "notes": qn,
     }
+    if regrid_info is not None:
+        doc["source"]["regrid"] = regrid_info
+    if pg_info is not None:
+        doc["source"]["pulse_group"] = pg_info
     if voices != "single":  # the default writes no "voice" key: the doc is exactly the pre-6b one
         doc = assign_voices(doc, voices)
     doc = tidy(doc, max_gap)

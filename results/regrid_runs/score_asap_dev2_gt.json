@@ -1,0 +1,2027 @@
+{
+ "dataset": "asap_dev2",
+ "tier": "gt",
+ "methods": [
+  "cmp_s3_60",
+  "regrid_s3_60"
+ ],
+ "pieces": [
+  {
+   "slug": "Bach__Prelude__bwv_874__BianF01M",
+   "n_input": 1574,
+   "n_labelled": 1501,
+   "label_coverage": 0.9536213468869124,
+   "n_gt": 1574,
+   "audio_checkpoint": "fold5",
+   "methods": {
+    "cmp_s3_60": {
+     "ternary_share": 0.8835274542429284,
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.9955357142857143,
+     "downbeat_f1": 0.6706586826347305,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 1501,
+     "hand_labelled": 1501,
+     "hand_acc": 0.9320453031312458,
+     "hand_coverage": 1.0,
+     "pos_n": 1404,
+     "offgrid_n": 97,
+     "subbeat_acc": 0.9665242165242165,
+     "barpos_acc": 0.4793447293447293,
+     "barpos_equiv": 0.9665242165242165,
+     "barpos_equiv_scale": 1.0,
+     "barpos_equiv_ratio": 0.5,
+     "n_view_notes": 1574,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": 2,
+     "seconds": 2.7
+    },
+    "regrid_s3_60": {
+     "ternary_share": 0.8835274542429284,
+     "regrid_gaps": 0,
+     "regrid_beats_in": 229,
+     "regrid_beats_out": 229,
+     "regrid_beats_changed": 0,
+     "regrid_gap_info": [],
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.9955357142857143,
+     "downbeat_f1": 0.6706586826347305,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 1501,
+     "hand_labelled": 1501,
+     "hand_acc": 0.9320453031312458,
+     "hand_coverage": 1.0,
+     "pos_n": 1404,
+     "offgrid_n": 97,
+     "subbeat_acc": 0.9665242165242165,
+     "barpos_acc": 0.4793447293447293,
+     "barpos_equiv": 0.9665242165242165,
+     "barpos_equiv_scale": 1.0,
+     "barpos_equiv_ratio": 0.5,
+     "n_view_notes": 1574,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": 2,
+     "seconds": 2.1
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": 2,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": 2,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 2,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 2,
+     "exact": true
+    }
+   },
+   "ref_time_signature": [
+    12,
+    8
+   ],
+   "ref_key_fifths": 2
+  },
+  {
+   "slug": "Beethoven__Piano_Sonatas__27-1__Ko05M",
+   "n_input": 2628,
+   "n_labelled": 2519,
+   "label_coverage": 0.958523592085236,
+   "n_gt": 2628,
+   "audio_checkpoint": "fold6",
+   "methods": {
+    "cmp_s3_60": {
+     "ternary_share": 0.4158878504672897,
+     "fired": false,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.7482678983833717,
+     "downbeat_f1": 0.6605080831408776,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "ts_equiv": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 2504,
+     "hand_labelled": 2519,
+     "hand_acc": 0.8458466453674122,
+     "hand_coverage": 0.9940452560539896,
+     "pos_n": 2491,
+     "offgrid_n": 28,
+     "subbeat_acc": 0.6872741870734644,
+     "barpos_acc": 0.5700521878763549,
+     "barpos_equiv": 0.5700521878763549,
+     "barpos_equiv_scale": 1.0,
+     "barpos_equiv_ratio": 1.0,
+     "n_view_notes": 2610,
+     "time_signature": [
+      3,
+      4
+     ],
+     "key_fifths": 1,
+     "seconds": 3.3
+    },
+    "regrid_s3_60": {
+     "ternary_share": 0.5261261261261261,
+     "regrid_gaps": 5,
+     "regrid_beats_in": 569,
+     "regrid_beats_out": 795,
+     "regrid_beats_changed": 758,
+     "regrid_gap_info": [
+      {
+       "t0": 0.28,
+       "t1": 52.64,
+       "tau": 0.44115822173111935,
+       "n_before": 70,
+       "n_after": 118,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 8.831135974383939,
+       "score_best": 8.831135974383939
+      },
+      {
+       "t0": 59.48,
+       "t1": 68.04,
+       "tau": 0.33706456181797756,
+       "n_before": 25,
+       "n_after": 25,
+       "nb": 3,
+       "phase_kept": true,
+       "score": 9.778412299331555,
+       "score_best": 9.778412299331555
+      },
+      {
+       "t0": 111.28,
+       "t1": 120.88,
+       "tau": 0.5134524304606144,
+       "n_before": 28,
+       "n_after": 19,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 4.25404680808392,
+       "score_best": 4.25404680808392
+      },
+      {
+       "t0": 178.58,
+       "t1": 297.52,
+       "tau": 0.352587997639983,
+       "n_before": 152,
+       "n_after": 339,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 23.29003670000116,
+       "score_best": 23.29003670000116
+      },
+      {
+       "t0": 302.08,
+       "t1": 309.06,
+       "tau": 0.6,
+       "n_before": 11,
+       "n_after": 11,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 0.21306011899441155,
+       "score_best": 0.21306011899441155
+      }
+     ],
+     "fired": false,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.6220472440944882,
+     "downbeat_f1": 0.4645669291338582,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "ts_equiv": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 2519,
+     "hand_labelled": 2519,
+     "hand_acc": 0.8455736403334657,
+     "hand_coverage": 1.0,
+     "pos_n": 2491,
+     "offgrid_n": 28,
+     "subbeat_acc": 0.6543556804496187,
+     "barpos_acc": 0.525491770373344,
+     "barpos_equiv": 0.525491770373344,
+     "barpos_equiv_scale": 1.0,
+     "barpos_equiv_ratio": 1.0,
+     "n_view_notes": 2627,
+     "time_signature": [
+      3,
+      4
+     ],
+     "key_fifths": 1,
+     "seconds": 3.7
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": 1,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": 1,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 1,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 1,
+     "exact": true
+    }
+   },
+   "ref_time_signature": [
+    3,
+    4
+   ],
+   "ref_key_fifths": 1
+  },
+  {
+   "slug": "Beethoven__Piano_Sonatas__4-1__Chon03M",
+   "n_input": 4011,
+   "n_labelled": 3895,
+   "label_coverage": 0.9710795312889554,
+   "n_gt": 4011,
+   "audio_checkpoint": "fold1",
+   "methods": {
+    "cmp_s3_60": {
+     "ternary_share": 0.6977290524667189,
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.8609179415855354,
+     "downbeat_f1": 0.7138888888888889,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "ts_equiv": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3894,
+     "hand_labelled": 3895,
+     "hand_acc": 0.8913713405238829,
+     "hand_coverage": 0.9997432605905007,
+     "pos_n": 3871,
+     "offgrid_n": 24,
+     "subbeat_acc": 0.7672436063032808,
+     "barpos_acc": 0.6404029966416946,
+     "barpos_equiv": 0.6404029966416946,
+     "barpos_equiv_scale": 1.0,
+     "barpos_equiv_ratio": 1.0,
+     "n_view_notes": 4010,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": -3,
+     "seconds": 5.0
+    },
+    "regrid_s3_60": {
+     "ternary_share": 0.6996108949416342,
+     "regrid_gaps": 6,
+     "regrid_beats_in": 722,
+     "regrid_beats_out": 735,
+     "regrid_beats_changed": 51,
+     "regrid_gap_info": [
+      {
+       "t0": 70.68,
+       "t1": 71.98,
+       "tau": 0.45999999999997954,
+       "n_before": 2,
+       "n_after": 3,
+       "nb": 1,
+       "phase_kept": null,
+       "score": -0.9617986957744492,
+       "score_best": -0.9617986957744492
+      },
+      {
+       "t0": 93.88,
+       "t1": 95.8,
+       "tau": 0.3954719726290747,
+       "n_before": 3,
+       "n_after": 5,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 0.4312551454070489,
+       "score_best": 0.4312551454070489
+      },
+      {
+       "t0": 256.96,
+       "t1": 259.54,
+       "tau": 0.33,
+       "n_before": 4,
+       "n_after": 8,
+       "nb": 4,
+       "phase_kept": null,
+       "score": 0.017937979544025102,
+       "score_best": 0.017937979544025102
+      },
+      {
+       "t0": 294.74,
+       "t1": 295.4,
+       "tau": 0.45999999999997954,
+       "n_before": 1,
+       "n_after": 2,
+       "nb": 1,
+       "phase_kept": null,
+       "score": -21.76962728191778,
+       "score_best": -21.76962728191778
+      },
+      {
+       "t0": 310.86,
+       "t1": 319.8,
+       "tau": 0.49438258240624644,
+       "n_before": 12,
+       "n_after": 18,
+       "nb": 2,
+       "phase_kept": null,
+       "score": 0.7339123022885303,
+       "score_best": 0.7339123022885303
+      },
+      {
+       "t0": 331.36,
+       "t1": 333.84,
+       "tau": 0.6154510300173897,
+       "n_before": 4,
+       "n_after": 3,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 1.7412806539955468,
+       "score_best": 1.7412806539955468
+      }
+     ],
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.8526170798898072,
+     "downbeat_f1": 0.29097605893186,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3894,
+     "hand_labelled": 3895,
+     "hand_acc": 0.8913713405238829,
+     "hand_coverage": 0.9997432605905007,
+     "pos_n": 3871,
+     "offgrid_n": 24,
+     "subbeat_acc": 0.7631103074141049,
+     "barpos_acc": 0.1999483337638853,
+     "barpos_equiv": 0.38543012141565486,
+     "barpos_equiv_scale": 1.0,
+     "barpos_equiv_ratio": 2.0,
+     "n_view_notes": 4010,
+     "time_signature": [
+      12,
+      8
+     ],
+     "key_fifths": -3,
+     "seconds": 4.1
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": -3,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -3,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -3,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": -3,
+     "exact": true
+    }
+   },
+   "ref_time_signature": [
+    6,
+    8
+   ],
+   "ref_key_fifths": -3
+  },
+  {
+   "slug": "Chopin__Ballades__3__Ko11M",
+   "n_input": 4570,
+   "n_labelled": 3987,
+   "label_coverage": 0.8724288840262582,
+   "n_gt": 4570,
+   "audio_checkpoint": "fold0",
+   "methods": {
+    "cmp_s3_60": {
+     "ternary_share": 0.6014150943396226,
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.6745329400196658,
+     "downbeat_f1": 0.6326129666011788,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "ts_equiv": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3965,
+     "hand_labelled": 3987,
+     "hand_acc": 0.9210592686002522,
+     "hand_coverage": 0.9944820667168297,
+     "pos_n": 3893,
+     "offgrid_n": 94,
+     "subbeat_acc": 0.5895196506550219,
+     "barpos_acc": 0.5250449524788081,
+     "barpos_equiv": 0.5250449524788081,
+     "barpos_equiv_scale": 1.0,
+     "barpos_equiv_ratio": 1.0,
+     "n_view_notes": 4543,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": -4,
+     "seconds": 5.0
+    },
+    "regrid_s3_60": {
+     "ternary_share": 0.6164901664145235,
+     "regrid_gaps": 11,
+     "regrid_beats_in": 539,
+     "regrid_beats_out": 519,
+     "regrid_beats_changed": 186,
+     "regrid_gap_info": [
+      {
+       "t0": 8.3,
+       "t1": 34.12,
+       "tau": 0.9378627721609543,
+       "n_before": 49,
+       "n_after": 27,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 0.5916121247539113,
+       "score_best": 0.5916121247539113
+      },
+      {
+       "t0": 40.68,
+       "t1": 61.52,
+       "tau": 1.0455532373385088,
+       "n_before": 20,
+       "n_after": 20,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 3.132152375728363,
+       "score_best": 3.132152375728363
+      },
+      {
+       "t0": 72.5,
+       "t1": 73.6,
+       "tau": 0.7800000000000296,
+       "n_before": 1,
+       "n_after": 2,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -24.410957812886252,
+       "score_best": -24.410957812886252
+      },
+      {
+       "t0": 129.42,
+       "t1": 130.58,
+       "tau": 0.7800000000000296,
+       "n_before": 1,
+       "n_after": 2,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -17.228025448502237,
+       "score_best": -17.228025448502237
+      },
+      {
+       "t0": 143.0,
+       "t1": 145.24,
+       "tau": 0.7800000000000296,
+       "n_before": 2,
+       "n_after": 3,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -0.3925157498527899,
+       "score_best": -0.3925157498527899
+      },
+      {
+       "t0": 170.66,
+       "t1": 178.22,
+       "tau": 0.5613564112565799,
+       "n_before": 14,
+       "n_after": 13,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -0.4232454377116592,
+       "score_best": -0.4232454377116592
+      },
+      {
+       "t0": 192.84,
+       "t1": 195.02,
+       "tau": 0.7800000000000296,
+       "n_before": 2,
+       "n_after": 3,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -1.105557883648945,
+       "score_best": -1.105557883648945
+      },
+      {
+       "t0": 244.82,
+       "t1": 245.4,
+       "tau": 0.7800000000000296,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -8.365408280398665,
+       "score_best": -8.365408280398665
+      },
+      {
+       "t0": 303.46,
+       "t1": 306.66,
+       "tau": 0.6030391070287243,
+       "n_before": 3,
+       "n_after": 5,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -1.067404105219799,
+       "score_best": -1.067404105219799
+      },
+      {
+       "t0": 328.02,
+       "t1": 328.6,
+       "tau": 0.7800000000000296,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 2,
+       "phase_kept": true,
+       "score": -8.05701021475584,
+       "score_best": -8.05701021475584
+      },
+      {
+       "t0": 404.36,
+       "t1": 418.1,
+       "tau": 0.6751846704359559,
+       "n_before": 22,
+       "n_after": 19,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 2.5516429619194225,
+       "score_best": 2.5516429619194225
+      }
+     ],
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.6399197592778336,
+     "downbeat_f1": 0.5050100200400802,
+     "ts_exact": true,
+     "ts_numerator": true,
+     "ts_equiv": true,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3961,
+     "hand_labelled": 3987,
+     "hand_acc": 0.9209795506185307,
+     "hand_coverage": 0.9934788061198896,
+     "pos_n": 3893,
+     "offgrid_n": 94,
+     "subbeat_acc": 0.5743642435139995,
+     "barpos_acc": 0.44875417415874647,
+     "barpos_equiv": 0.44875417415874647,
+     "barpos_equiv_scale": 1.0,
+     "barpos_equiv_ratio": 1.0,
+     "n_view_notes": 4542,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": -4,
+     "seconds": 4.7
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": -4,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -4,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -4,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": -4,
+     "exact": true
+    }
+   },
+   "ref_time_signature": [
+    6,
+    8
+   ],
+   "ref_key_fifths": -4
+  },
+  {
+   "slug": "Chopin__Barcarolle__LeeSH05M",
+   "n_input": 4700,
+   "n_labelled": 3882,
+   "label_coverage": 0.8259574468085107,
+   "n_gt": 4700,
+   "audio_checkpoint": "fold4",
+   "methods": {
+    "cmp_s3_60": {
+     "ternary_share": 0.6585845347313237,
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.5826923076923076,
+     "downbeat_f1": 0.3176178660049628,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": false,
+     "key_diff": -12,
+     "hand_n": 3868,
+     "hand_labelled": 3882,
+     "hand_acc": 0.9082213029989659,
+     "hand_coverage": 0.996393611540443,
+     "pos_n": 3554,
+     "offgrid_n": 328,
+     "subbeat_acc": 0.6353404614518852,
+     "barpos_acc": 0.265053460889139,
+     "barpos_equiv": 0.5419245920090039,
+     "barpos_equiv_scale": 1.0,
+     "barpos_equiv_ratio": 0.5,
+     "n_view_notes": 4685,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": -6,
+     "seconds": 5.0
+    },
+    "regrid_s3_60": {
+     "ternary_share": 0.6542351453855879,
+     "regrid_gaps": 8,
+     "regrid_beats_in": 581,
+     "regrid_beats_out": 572,
+     "regrid_beats_changed": 141,
+     "regrid_gap_info": [
+      {
+       "t0": 142.94,
+       "t1": 143.62,
+       "tau": 0.9099999999999966,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 2,
+       "phase_kept": true,
+       "score": -8.309182966600419,
+       "score_best": -8.309182966600419
+      },
+      {
+       "t0": 166.52,
+       "t1": 167.2,
+       "tau": 0.9099999999999966,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -8.444308702529375,
+       "score_best": -8.444308702529375
+      },
+      {
+       "t0": 228.5,
+       "t1": 233.6,
+       "tau": 0.9139493549373023,
+       "n_before": 8,
+       "n_after": 6,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -2.6516403354792564,
+       "score_best": -2.6516403354792564
+      },
+      {
+       "t0": 332.86,
+       "t1": 341.26,
+       "tau": 0.8358755698716845,
+       "n_before": 13,
+       "n_after": 10,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 0.4772233773009801,
+       "score_best": 0.4772233773009801
+      },
+      {
+       "t0": 374.18,
+       "t1": 374.84,
+       "tau": 0.9099999999999966,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 1,
+       "phase_kept": null,
+       "score": -10.005816671867132,
+       "score_best": -10.005816671867132
+      },
+      {
+       "t0": 401.96,
+       "t1": 431.38,
+       "tau": 0.6550930702284843,
+       "n_before": 42,
+       "n_after": 45,
+       "nb": 2,
+       "phase_kept": null,
+       "score": 13.546846681882535,
+       "score_best": 13.546846681882535
+      },
+      {
+       "t0": 488.14,
+       "t1": 496.38,
+       "tau": 0.870169660751804,
+       "n_before": 14,
+       "n_after": 9,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -1.9790624103439292,
+       "score_best": -1.9790624103439292
+      },
+      {
+       "t0": 515.92,
+       "t1": 521.38,
+       "tau": 0.9635891642770313,
+       "n_before": 7,
+       "n_after": 5,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 1.006855981520375,
+       "score_best": 1.006855981520375
+      }
+     ],
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.5406976744186046,
+     "downbeat_f1": 0.2506265664160401,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": false,
+     "key_diff": -12,
+     "hand_n": 3868,
+     "hand_labelled": 3882,
+     "hand_acc": 0.9082213029989659,
+     "hand_coverage": 0.996393611540443,
+     "pos_n": 3554,
+     "offgrid_n": 328,
+     "subbeat_acc": 0.5731570061902083,
+     "barpos_acc": 0.20146314012380417,
+     "barpos_equiv": 0.4144625773776027,
+     "barpos_equiv_scale": 1.0,
+     "barpos_equiv_ratio": 0.5,
+     "n_view_notes": 4685,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": -6,
+     "seconds": 4.8
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": -6,
+     "exact": false
+    },
+    "temperley": {
+     "fifths": -6,
+     "exact": false
+    },
+    "aarden": {
+     "fifths": -6,
+     "exact": false
+    },
+    "bellman": {
+     "fifths": -6,
+     "exact": false
+    }
+   },
+   "ref_time_signature": [
+    12,
+    8
+   ],
+   "ref_key_fifths": 6
+  },
+  {
+   "slug": "Chopin__Etudes_op_25__5__Levitsky10M",
+   "n_input": 2169,
+   "n_labelled": 1981,
+   "label_coverage": 0.913324112494237,
+   "n_gt": 2169,
+   "audio_checkpoint": "final0",
+   "methods": {
+    "cmp_s3_60": {
+     "ternary_share": 0.6293888166449935,
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.4787878787878788,
+     "downbeat_f1": 0.38497652582159625,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": false,
+     "key_diff": 3,
+     "hand_n": 1966,
+     "hand_labelled": 1981,
+     "hand_acc": 0.8947100712105799,
+     "hand_coverage": 0.9924280666330136,
+     "pos_n": 1890,
+     "offgrid_n": 91,
+     "subbeat_acc": 0.2804232804232804,
+     "barpos_acc": 0.14867724867724869,
+     "barpos_equiv": 0.3396825396825397,
+     "barpos_equiv_scale": 0.5,
+     "barpos_equiv_ratio": 3.0,
+     "n_view_notes": 2151,
+     "time_signature": [
+      9,
+      8
+     ],
+     "key_fifths": 4,
+     "seconds": 2.4
+    },
+    "regrid_s3_60": {
+     "ternary_share": 0.6140142517814727,
+     "regrid_gaps": 6,
+     "regrid_beats_in": 235,
+     "regrid_beats_out": 233,
+     "regrid_beats_changed": 144,
+     "regrid_gap_info": [
+      {
+       "t0": 0.5,
+       "t1": 7.16,
+       "tau": 0.8232026922425075,
+       "n_before": 12,
+       "n_after": 8,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 1.3961154640369715,
+       "score_best": 1.3961154640369715
+      },
+      {
+       "t0": 44.98,
+       "t1": 69.98,
+       "tau": 0.5984801004618823,
+       "n_before": 49,
+       "n_after": 42,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 3.1166132591244016,
+       "score_best": 3.1166132591244016
+      },
+      {
+       "t0": 98.24,
+       "t1": 99.38,
+       "tau": 0.8199999999999932,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 1,
+       "phase_kept": null,
+       "score": -10.622916407824002,
+       "score_best": -10.622916407824002
+      },
+      {
+       "t0": 116.74,
+       "t1": 128.54,
+       "tau": 0.6963132401699306,
+       "n_before": 11,
+       "n_after": 17,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 0.9183230054731659,
+       "score_best": 0.9183230054731659
+      },
+      {
+       "t0": 135.42,
+       "t1": 136.54,
+       "tau": 0.8199999999999932,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -9.288467708761916,
+       "score_best": -9.288467708761916
+      },
+      {
+       "t0": 179.0,
+       "t1": 184.38,
+       "tau": 0.6730886292699932,
+       "n_before": 5,
+       "n_after": 8,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 0.229096333910682,
+       "score_best": 0.229096333910682
+      }
+     ],
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.3810975609756097,
+     "downbeat_f1": 0.32128514056224894,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": false,
+     "key_diff": 3,
+     "hand_n": 1967,
+     "hand_labelled": 1981,
+     "hand_acc": 0.8947635993899339,
+     "hand_coverage": 0.9929328621908127,
+     "pos_n": 1890,
+     "offgrid_n": 91,
+     "subbeat_acc": 0.21798941798941798,
+     "barpos_acc": 0.09841269841269841,
+     "barpos_equiv": 0.32592592592592595,
+     "barpos_equiv_scale": 0.5,
+     "barpos_equiv_ratio": 2.0,
+     "n_view_notes": 2152,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": 4,
+     "seconds": 2.8
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": 4,
+     "exact": false
+    },
+    "temperley": {
+     "fifths": 4,
+     "exact": false
+    },
+    "aarden": {
+     "fifths": 4,
+     "exact": false
+    },
+    "bellman": {
+     "fifths": 4,
+     "exact": false
+    }
+   },
+   "ref_time_signature": [
+    3,
+    4
+   ],
+   "ref_key_fifths": 1
+  },
+  {
+   "slug": "Chopin__Scherzos__31__HuNY08M",
+   "n_input": 6012,
+   "n_labelled": 5594,
+   "label_coverage": 0.9304723885562209,
+   "n_gt": 6012,
+   "audio_checkpoint": "fold6",
+   "methods": {
+    "cmp_s3_60": {
+     "ternary_share": 0.6309729418537708,
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.446984126984127,
+     "downbeat_f1": 0.5143338954468804,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 5579,
+     "hand_labelled": 5594,
+     "hand_acc": 0.875784190715182,
+     "hand_coverage": 0.9973185555952807,
+     "pos_n": 5533,
+     "offgrid_n": 61,
+     "subbeat_acc": 0.3741189228266763,
+     "barpos_acc": 0.17802277245617207,
+     "barpos_equiv": 0.6752213988794505,
+     "barpos_equiv_scale": 0.5,
+     "barpos_equiv_ratio": 2.0,
+     "n_view_notes": 5993,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": -5,
+     "seconds": 6.9
+    },
+    "regrid_s3_60": {
+     "ternary_share": 0.5993051534452808,
+     "regrid_gaps": 11,
+     "regrid_beats_in": 819,
+     "regrid_beats_out": 854,
+     "regrid_beats_changed": 369,
+     "regrid_gap_info": [
+      {
+       "t0": 61.14,
+       "t1": 63.06,
+       "tau": 0.6799999999999784,
+       "n_before": 2,
+       "n_after": 3,
+       "nb": 2,
+       "phase_kept": false,
+       "score": -0.8862321622582179,
+       "score_best": -0.8862321622582179
+      },
+      {
+       "t0": 168.74,
+       "t1": 204.18,
+       "tau": 0.95,
+       "n_before": 36,
+       "n_after": 37,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 1.008707821774781,
+       "score_best": 1.008707821774781
+      },
+      {
+       "t0": 215.68,
+       "t1": 252.12,
+       "tau": 0.6632427555819352,
+       "n_before": 36,
+       "n_after": 55,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 2.2927774639598324,
+       "score_best": 2.2927774639598324
+      },
+      {
+       "t0": 269.68,
+       "t1": 281.98,
+       "tau": 0.95,
+       "n_before": 12,
+       "n_after": 13,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 0.9351030046808918,
+       "score_best": 0.9351030046808918
+      },
+      {
+       "t0": 291.54,
+       "t1": 305.5,
+       "tau": 0.95,
+       "n_before": 15,
+       "n_after": 15,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 0.048029255251468936,
+       "score_best": 0.048029255251468936
+      },
+      {
+       "t0": 319.88,
+       "t1": 350.74,
+       "tau": 0.632147305231523,
+       "n_before": 33,
+       "n_after": 49,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 2.1083121379055165,
+       "score_best": 2.1083121379055165
+      },
+      {
+       "t0": 403.56,
+       "t1": 404.48,
+       "tau": 0.6799999999999784,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -8.630021246824809,
+       "score_best": -8.630021246824809
+      },
+      {
+       "t0": 421.56,
+       "t1": 424.62,
+       "tau": 0.5338614158060142,
+       "n_before": 3,
+       "n_after": 6,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -0.13920089832313748,
+       "score_best": -0.13920089832313748
+      },
+      {
+       "t0": 520.54,
+       "t1": 522.38,
+       "tau": 0.6799999999999784,
+       "n_before": 2,
+       "n_after": 3,
+       "nb": 2,
+       "phase_kept": false,
+       "score": -3.075616169508156,
+       "score_best": -3.075616169508156
+      },
+      {
+       "t0": 531.56,
+       "t1": 532.48,
+       "tau": 0.6799999999999784,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 2,
+       "phase_kept": true,
+       "score": -8.820996572308264,
+       "score_best": -8.820996572308264
+      },
+      {
+       "t0": 562.12,
+       "t1": 581.24,
+       "tau": 0.5134157537520205,
+       "n_before": 44,
+       "n_after": 37,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 9.036970538659526,
+       "score_best": 9.036970538659526
+      }
+     ],
+     "fired": false,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.42951334379905814,
+     "downbeat_f1": 0.4555278470490441,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 5533,
+     "hand_labelled": 5594,
+     "hand_acc": 0.8794505693114043,
+     "hand_coverage": 0.989095459420808,
+     "pos_n": 5533,
+     "offgrid_n": 61,
+     "subbeat_acc": 0.39165009940357853,
+     "barpos_acc": 0.1865172600759082,
+     "barpos_equiv": 0.1865172600759082,
+     "barpos_equiv_scale": "strict",
+     "barpos_equiv_ratio": 0.3333333333333333,
+     "n_view_notes": 5940,
+     "time_signature": [
+      2,
+      4
+     ],
+     "key_fifths": -5,
+     "seconds": 6.1
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": -5,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -5,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -5,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": -5,
+     "exact": true
+    }
+   },
+   "ref_time_signature": [
+    3,
+    4
+   ],
+   "ref_key_fifths": -5
+  },
+  {
+   "slug": "Liszt__Gran_Etudes_de_Paganini__2_La_campanella__BuiJL03M",
+   "n_input": 4085,
+   "n_labelled": 3582,
+   "label_coverage": 0.8768665850673195,
+   "n_gt": 4085,
+   "audio_checkpoint": "fold2",
+   "methods": {
+    "cmp_s3_60": {
+     "ternary_share": 0.5694822888283378,
+     "fired": false,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.43440860215053767,
+     "downbeat_f1": 0.5378151260504201,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3482,
+     "hand_labelled": 3582,
+     "hand_acc": 0.8736358414704193,
+     "hand_coverage": 0.9720826353992184,
+     "pos_n": 2972,
+     "offgrid_n": 610,
+     "subbeat_acc": 0.21635262449528936,
+     "barpos_acc": 0.11473755047106325,
+     "barpos_equiv": 0.37415881561238223,
+     "barpos_equiv_scale": 2.0,
+     "barpos_equiv_ratio": 0.5,
+     "n_view_notes": 3978,
+     "time_signature": [
+      3,
+      4
+     ],
+     "key_fifths": 5,
+     "seconds": 4.7
+    },
+    "regrid_s3_60": {
+     "ternary_share": 0.5832290362953693,
+     "regrid_gaps": 2,
+     "regrid_beats_in": 654,
+     "regrid_beats_out": 919,
+     "regrid_beats_changed": 603,
+     "regrid_gap_info": [
+      {
+       "t0": 7.46,
+       "t1": 51.8,
+       "tau": 0.3007946640259808,
+       "n_before": 70,
+       "n_after": 148,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 11.091330285453216,
+       "score_best": 11.091330285453216
+      },
+      {
+       "t0": 201.44,
+       "t1": 282.56,
+       "tau": 0.26529650677019495,
+       "n_before": 119,
+       "n_after": 306,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 59.06245299445277,
+       "score_best": 59.06245299445277
+      }
+     ],
+     "fired": false,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.34760705289672544,
+     "downbeat_f1": 0.34234234234234234,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 3581,
+     "hand_labelled": 3582,
+     "hand_acc": 0.8715442613795029,
+     "hand_coverage": 0.9997208263539922,
+     "pos_n": 2972,
+     "offgrid_n": 610,
+     "subbeat_acc": 0.21366083445491252,
+     "barpos_acc": 0.08950201884253028,
+     "barpos_equiv": 0.4158815612382234,
+     "barpos_equiv_scale": 2.0,
+     "barpos_equiv_ratio": 0.5,
+     "n_view_notes": 4084,
+     "time_signature": [
+      3,
+      4
+     ],
+     "key_fifths": 5,
+     "seconds": 4.9
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": -6,
+     "exact": false
+    },
+    "temperley": {
+     "fifths": 5,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 5,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 5,
+     "exact": true
+    }
+   },
+   "ref_time_signature": [
+    6,
+    8
+   ],
+   "ref_key_fifths": 5
+  },
+  {
+   "slug": "Rachmaninoff__Preludes_op_23__4__ChenGuang12M",
+   "n_input": 1355,
+   "n_labelled": 991,
+   "label_coverage": 0.7313653136531365,
+   "n_gt": 1355,
+   "audio_checkpoint": "fold3",
+   "methods": {
+    "cmp_s3_60": {
+     "ternary_share": 0.6050420168067226,
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.4697247706422018,
+     "downbeat_f1": 0.22978723404255316,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 990,
+     "hand_labelled": 991,
+     "hand_acc": 0.7868686868686868,
+     "hand_coverage": 0.9989909182643795,
+     "pos_n": 982,
+     "offgrid_n": 9,
+     "subbeat_acc": 0.47352342158859473,
+     "barpos_acc": 0.17006109979633402,
+     "barpos_equiv": 0.19144602851323828,
+     "barpos_equiv_scale": 0.5,
+     "barpos_equiv_ratio": 2.0,
+     "n_view_notes": 1354,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": 2,
+     "seconds": 2.8
+    },
+    "regrid_s3_60": {
+     "ternary_share": 0.6027027027027027,
+     "regrid_gaps": 3,
+     "regrid_beats_in": 328,
+     "regrid_beats_out": 324,
+     "regrid_beats_changed": 92,
+     "regrid_gap_info": [
+      {
+       "t0": 45.8,
+       "t1": 55.64,
+       "tau": 0.7075042367001403,
+       "n_before": 16,
+       "n_after": 14,
+       "nb": 2,
+       "phase_kept": null,
+       "score": 0.08373072626035137,
+       "score_best": 0.08373072626035137
+      },
+      {
+       "t0": 111.16,
+       "t1": 114.98,
+       "tau": 1.007964075550047,
+       "n_before": 6,
+       "n_after": 4,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -0.7377378512665587,
+       "score_best": -0.7377378512665587
+      },
+      {
+       "t0": 264.5,
+       "t1": 281.96,
+       "tau": 0.61,
+       "n_before": 28,
+       "n_after": 28,
+       "nb": 1,
+       "phase_kept": null,
+       "score": 0.0,
+       "score_best": 0.0
+      }
+     ],
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.4473197781885398,
+     "downbeat_f1": 0.20600858369098712,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": true,
+     "key_diff": 0,
+     "hand_n": 990,
+     "hand_labelled": 991,
+     "hand_acc": 0.7868686868686868,
+     "hand_coverage": 0.9989909182643795,
+     "pos_n": 982,
+     "offgrid_n": 9,
+     "subbeat_acc": 0.4623217922606925,
+     "barpos_acc": 0.159877800407332,
+     "barpos_equiv": 0.19042769857433808,
+     "barpos_equiv_scale": 0.5,
+     "barpos_equiv_ratio": 2.0,
+     "n_view_notes": 1354,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": 2,
+     "seconds": 2.7
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": 2,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": 2,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 2,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 2,
+     "exact": true
+    }
+   },
+   "ref_time_signature": [
+    3,
+    4
+   ],
+   "ref_key_fifths": 2
+  },
+  {
+   "slug": "Schubert__Moment_Musical_no_1__MunA10M",
+   "n_input": 2634,
+   "n_labelled": 2533,
+   "label_coverage": 0.9616552771450265,
+   "n_gt": 2634,
+   "audio_checkpoint": "fold1",
+   "methods": {
+    "cmp_s3_60": {
+     "ternary_share": 0.6195965417867435,
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.738095238095238,
+     "downbeat_f1": 0.3419689119170985,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": false,
+     "key_diff": 1,
+     "hand_n": 2532,
+     "hand_labelled": 2533,
+     "hand_acc": 0.9293048973143759,
+     "hand_coverage": 0.9996052112120016,
+     "pos_n": 2473,
+     "offgrid_n": 60,
+     "subbeat_acc": 0.6401132228063081,
+     "barpos_acc": 0.2466639708855641,
+     "barpos_equiv": 0.2466639708855641,
+     "barpos_equiv_scale": "strict",
+     "barpos_equiv_ratio": 2.0,
+     "n_view_notes": 2633,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": 1,
+     "seconds": 3.8
+    },
+    "regrid_s3_60": {
+     "ternary_share": 0.6121562952243126,
+     "regrid_gaps": 9,
+     "regrid_beats_in": 472,
+     "regrid_beats_out": 486,
+     "regrid_beats_changed": 58,
+     "regrid_gap_info": [
+      {
+       "t0": 24.96,
+       "t1": 26.04,
+       "tau": 0.7400000000000091,
+       "n_before": 2,
+       "n_after": 2,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -19.518153225392552,
+       "score_best": -19.518153225392552
+      },
+      {
+       "t0": 37.06,
+       "t1": 44.02,
+       "tau": 0.538737299069473,
+       "n_before": 7,
+       "n_after": 13,
+       "nb": 2,
+       "phase_kept": null,
+       "score": 0.3708463294987872,
+       "score_best": 0.3708463294987872
+      },
+      {
+       "t0": 92.88,
+       "t1": 95.54,
+       "tau": 0.7400000000000091,
+       "n_before": 5,
+       "n_after": 4,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -4.00790679844264,
+       "score_best": -4.00790679844264
+      },
+      {
+       "t0": 112.76,
+       "t1": 114.42,
+       "tau": 0.7400000000000091,
+       "n_before": 3,
+       "n_after": 2,
+       "nb": 1,
+       "phase_kept": null,
+       "score": -2.4915748706494325,
+       "score_best": -2.4915748706494325
+      },
+      {
+       "t0": 145.36,
+       "t1": 146.4,
+       "tau": 0.7400000000000091,
+       "n_before": 1,
+       "n_after": 2,
+       "nb": 1,
+       "phase_kept": null,
+       "score": -24.476271648846748,
+       "score_best": -24.476271648846748
+      },
+      {
+       "t0": 206.84,
+       "t1": 207.86,
+       "tau": 0.7400000000000091,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 2,
+       "phase_kept": null,
+       "score": -9.940773572815603,
+       "score_best": -9.940773572815603
+      },
+      {
+       "t0": 255.98,
+       "t1": 256.98,
+       "tau": 0.7400000000000091,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 1,
+       "phase_kept": null,
+       "score": -8.796880153544043,
+       "score_best": -8.796880153544043
+      },
+      {
+       "t0": 264.9,
+       "t1": 265.9,
+       "tau": 0.7400000000000091,
+       "n_before": 1,
+       "n_after": 1,
+       "nb": 1,
+       "phase_kept": null,
+       "score": -8.79806745626169,
+       "score_best": -8.79806745626169
+      },
+      {
+       "t0": 303.2,
+       "t1": 314.34,
+       "tau": 0.5592859666585482,
+       "n_before": 11,
+       "n_after": 20,
+       "nb": 2,
+       "phase_kept": null,
+       "score": 0.2695307867503759,
+       "score_best": 0.2695307867503759
+      }
+     ],
+     "fired": true,
+     "check_problems": 0,
+     "check_messages": [],
+     "musescore_loads": true,
+     "beat_f1": 0.7078891257995736,
+     "downbeat_f1": 0.26903553299492383,
+     "ts_exact": false,
+     "ts_numerator": false,
+     "ts_equiv": false,
+     "key_exact": false,
+     "key_diff": 1,
+     "hand_n": 2532,
+     "hand_labelled": 2533,
+     "hand_acc": 0.9293048973143759,
+     "hand_coverage": 0.9996052112120016,
+     "pos_n": 2473,
+     "offgrid_n": 60,
+     "subbeat_acc": 0.6231298018600889,
+     "barpos_acc": 0.22159320663162152,
+     "barpos_equiv": 0.22159320663162152,
+     "barpos_equiv_scale": "strict",
+     "barpos_equiv_ratio": 2.0,
+     "n_view_notes": 2633,
+     "time_signature": [
+      6,
+      8
+     ],
+     "key_fifths": 1,
+     "seconds": 3.6
+    }
+   },
+   "key_profiles": {
+    "krumhansl": {
+     "fifths": 1,
+     "exact": false
+    },
+    "temperley": {
+     "fifths": 1,
+     "exact": false
+    },
+    "aarden": {
+     "fifths": 1,
+     "exact": false
+    },
+    "bellman": {
+     "fifths": 1,
+     "exact": false
+    }
+   },
+   "ref_time_signature": [
+    3,
+    4
+   ],
+   "ref_key_fifths": 0
+  }
+ ],
+ "means": {
+  "cmp_s3_60": {
+   "n_pieces": 10,
+   "beat_f1": 0.6429947418626578,
+   "downbeat_f1": 0.5004168180549188,
+   "hand_acc": 0.8858847548201002,
+   "hand_coverage": 0.9945089582005657,
+   "subbeat_acc": 0.5630433594148017,
+   "barpos_acc": 0.3338060969517108,
+   "barpos_equiv": 0.5071121699103254,
+   "ts_exact": 3,
+   "ts_numerator": 3,
+   "key_exact": 7,
+   "ts_equiv": 3,
+   "key_diff_abs_mean": 1.6,
+   "hand_n": 30281,
+   "pos_n": 29063,
+   "offgrid_n": 1402,
+   "check_problems_total": 0,
+   "check_problem_pieces": 0,
+   "bar_sum_problems_total": 0,
+   "musescore_loads_ok": 10,
+   "musescore_loads_known": 10,
+   "errors": 0
+  },
+  "regrid_s3_60": {
+   "n_pieces": 10,
+   "beat_f1": 0.5964244333625954,
+   "downbeat_f1": 0.37760377037961157,
+   "hand_acc": 0.8860123151869995,
+   "hand_coverage": 0.9969960955692828,
+   "subbeat_acc": 0.5440263400060839,
+   "barpos_acc": 0.26109051321345994,
+   "barpos_equiv": 0.4081008512295581,
+   "ts_exact": 2,
+   "ts_numerator": 2,
+   "key_exact": 7,
+   "ts_equiv": 2,
+   "key_diff_abs_mean": 1.6,
+   "hand_n": 30346,
+   "pos_n": 29063,
+   "offgrid_n": 1402,
+   "check_problems_total": 0,
+   "check_problem_pieces": 0,
+   "bar_sum_problems_total": 0,
+   "musescore_loads_ok": 10,
+   "musescore_loads_known": 10,
+   "errors": 0
+  }
+ },
+ "key_profiles": {
+  "profiles": [
+   "krumhansl",
+   "temperley",
+   "aarden",
+   "bellman"
+  ],
+  "pieces": [
+   {
+    "slug": "Bach__Prelude__bwv_874__BianF01M",
+    "ref_key_fifths": 2,
+    "krumhansl": {
+     "fifths": 2,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": 2,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 2,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 2,
+     "exact": true
+    }
+   },
+   {
+    "slug": "Beethoven__Piano_Sonatas__27-1__Ko05M",
+    "ref_key_fifths": 1,
+    "krumhansl": {
+     "fifths": 1,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": 1,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 1,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 1,
+     "exact": true
+    }
+   },
+   {
+    "slug": "Beethoven__Piano_Sonatas__4-1__Chon03M",
+    "ref_key_fifths": -3,
+    "krumhansl": {
+     "fifths": -3,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -3,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -3,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": -3,
+     "exact": true
+    }
+   },
+   {
+    "slug": "Chopin__Ballades__3__Ko11M",
+    "ref_key_fifths": -4,
+    "krumhansl": {
+     "fifths": -4,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -4,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -4,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": -4,
+     "exact": true
+    }
+   },
+   {
+    "slug": "Chopin__Barcarolle__LeeSH05M",
+    "ref_key_fifths": 6,
+    "krumhansl": {
+     "fifths": -6,
+     "exact": false
+    },
+    "temperley": {
+     "fifths": -6,
+     "exact": false
+    },
+    "aarden": {
+     "fifths": -6,
+     "exact": false
+    },
+    "bellman": {
+     "fifths": -6,
+     "exact": false
+    }
+   },
+   {
+    "slug": "Chopin__Etudes_op_25__5__Levitsky10M",
+    "ref_key_fifths": 1,
+    "krumhansl": {
+     "fifths": 4,
+     "exact": false
+    },
+    "temperley": {
+     "fifths": 4,
+     "exact": false
+    },
+    "aarden": {
+     "fifths": 4,
+     "exact": false
+    },
+    "bellman": {
+     "fifths": 4,
+     "exact": false
+    }
+   },
+   {
+    "slug": "Chopin__Scherzos__31__HuNY08M",
+    "ref_key_fifths": -5,
+    "krumhansl": {
+     "fifths": -5,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": -5,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": -5,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": -5,
+     "exact": true
+    }
+   },
+   {
+    "slug": "Liszt__Gran_Etudes_de_Paganini__2_La_campanella__BuiJL03M",
+    "ref_key_fifths": 5,
+    "krumhansl": {
+     "fifths": -6,
+     "exact": false
+    },
+    "temperley": {
+     "fifths": 5,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 5,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 5,
+     "exact": true
+    }
+   },
+   {
+    "slug": "Rachmaninoff__Preludes_op_23__4__ChenGuang12M",
+    "ref_key_fifths": 2,
+    "krumhansl": {
+     "fifths": 2,
+     "exact": true
+    },
+    "temperley": {
+     "fifths": 2,
+     "exact": true
+    },
+    "aarden": {
+     "fifths": 2,
+     "exact": true
+    },
+    "bellman": {
+     "fifths": 2,
+     "exact": true
+    }
+   },
+   {
+    "slug": "Schubert__Moment_Musical_no_1__MunA10M",
+    "ref_key_fifths": 0,
+    "krumhansl": {
+     "fifths": 1,
+     "exact": false
+    },
+    "temperley": {
+     "fifths": 1,
+     "exact": false
+    },
+    "aarden": {
+     "fifths": 1,
+     "exact": false
+    },
+    "bellman": {
+     "fifths": 1,
+     "exact": false
+    }
+   }
+  ],
+  "exact": {
+   "krumhansl": 6,
+   "temperley": 7,
+   "aarden": 7,
+   "bellman": 7
+  }
+ },
+ "scope": "all",
+ "means_x4": {
+  "cmp_s3_60": {
+   "n_pieces": 5,
+   "beat_f1": 0.5763719825785635,
+   "downbeat_f1": 0.42631493007380117,
+   "hand_acc": 0.8665028982952474,
+   "hand_coverage": 0.996477601551733,
+   "subbeat_acc": 0.4910906069436648,
+   "barpos_acc": 0.26269545593833477,
+   "barpos_equiv": 0.4046132251674295,
+   "ts_exact": 1,
+   "ts_numerator": 1,
+   "key_exact": 3,
+   "ts_equiv": 1,
+   "key_diff_abs_mean": 0.8,
+   "hand_n": 13571,
+   "pos_n": 13369,
+   "offgrid_n": 249,
+   "check_problems_total": 0,
+   "check_problem_pieces": 0,
+   "bar_sum_problems_total": 0,
+   "musescore_loads_ok": 5,
+   "musescore_loads_known": 5,
+   "errors": 0
+  },
+  "regrid_s3_60": {
+   "n_pieces": 5,
+   "beat_f1": 0.517573410571454,
+   "downbeat_f1": 0.3432848066862124,
+   "hand_acc": 0.8671922786435735,
+   "hand_coverage": 0.9961248902176003,
+   "subbeat_acc": 0.4698893583926793,
+   "barpos_acc": 0.23837854718018084,
+   "barpos_equiv": 0.2899911723162275,
+   "ts_exact": 1,
+   "ts_numerator": 1,
+   "key_exact": 3,
+   "ts_equiv": 1,
+   "key_diff_abs_mean": 0.8,
+   "hand_n": 13541,
+   "pos_n": 13369,
+   "offgrid_n": 249,
+   "check_problems_total": 0,
+   "check_problem_pieces": 0,
+   "bar_sum_problems_total": 0,
+   "musescore_loads_ok": 5,
+   "musescore_loads_known": 5,
+   "errors": 0
+  }
+ }
+}

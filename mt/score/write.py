@@ -320,16 +320,24 @@ def write_musicxml(doc: Dict[str, Any], path) -> None:
         defaults.author = old_author
 
 
-def write_midi(doc: Dict[str, Any], path, velocities: Optional[Dict[int, int]] = None) -> None:
-    """Write the quantised score as MIDI at a constant tempo (median beat interval). Every note is
-    written with its own `dur_tick`; voices do not matter here."""
+def write_midi(doc: Dict[str, Any], path, velocities: Optional[Dict[int, int]] = None, tempo: str = "constant") -> None:
+    """Write the quantised score as MIDI. Every note is written with its own `dur_tick`; voices do not matter here.
+
+    The time signature of the score is written, and the tempo is in quarter notes per minute (a beat is 1.5 quarters in
+    a compound meter). `tempo="constant"`: one tempo from the median beat interval. `tempo="performed"`: a tempo event at
+    every beat, so that beat k sounds at `doc["beats"][k] - doc["beats"][0]`; the note ticks (musical positions) are those
+    of the constant file, only the tempo map differs."""
     import pretty_midi
 
+    if tempo not in ("constant", "performed"):
+        raise ValueError(f"unknown midi tempo {tempo!r}")
     validate_score(doc)
     interval = _median_interval(doc)
-    bpm = 60.0 / interval
+    qpb = 1.5 if is_compound(doc) else 1.0  # quarter notes per beat
+    bpm = 60.0 / (interval / qpb)
     tick_sec = interval / TICKS_PER_BEAT
     pm = pretty_midi.PrettyMIDI(initial_tempo=bpm)
+    pm.time_signature_changes.append(pretty_midi.TimeSignature(int(doc["time_signature"][0]), int(doc["time_signature"][1]), 0.0))
     right = pretty_midi.Instrument(program=0, name="Right")
     left = pretty_midi.Instrument(program=0, name="Left")
     for n in doc["notes"]:
@@ -346,4 +354,40 @@ def write_midi(doc: Dict[str, Any], path, velocities: Optional[Dict[int, int]] =
         (right if n["staff"] == 1 else left).notes.append(pn)
     pm.instruments.append(right)
     pm.instruments.append(left)
-    pm.write(str(path))
+    if tempo == "constant":
+        pm.write(str(path))
+        return
+    _write_performed(pm, doc, path, qpb)
+
+
+def _write_performed(pm, doc, path, qpb: float) -> None:
+    """Write `pm` (made for the constant tempo) with a tempo event at every beat: replace the tempo map of the file."""
+    import io
+
+    import mido
+
+    buf = io.BytesIO()
+    pm.write(buf)
+    buf.seek(0)
+    mid = mido.MidiFile(file=buf)
+    tpq = mid.ticks_per_beat
+    beats = doc["beats"]
+    track = mid.tracks[0]
+    absolute, t = [], 0
+    for msg in track:
+        t += msg.time
+        if not (msg.is_meta and msg.type in ("set_tempo", "end_of_track")):
+            absolute.append((t, msg))
+    end = t
+    events = []
+    for k in range(len(beats) - 1):
+        us = int(round((beats[k + 1] - beats[k]) / qpb * 1e6))  # microseconds per quarter note
+        events.append((int(round(k * qpb * tpq)), mido.MetaMessage("set_tempo", tempo=us)))
+    merged = sorted([(t0, 1, m) for t0, m in absolute] + [(t0, 0, m) for t0, m in events], key=lambda x: (x[0], x[1]))
+    out, prev = [], 0
+    for t0, _, m in merged:
+        out.append(m.copy(time=t0 - prev))
+        prev = t0
+    out.append(mido.MetaMessage("end_of_track", time=max(0, end - prev)))
+    mid.tracks[0] = mido.MidiTrack(out)
+    mid.save(str(path))

@@ -205,6 +205,10 @@ PLAN.md 4.5 に基づく採用条件:
   開発 20 曲 (asap_dev + asap_dev2、tier gt) で `cmp_s3_60` を機械的に選択 (`results/meter_choice.json`、`results/meter_summary_dev.md`)。
   前の既定値 (複合拍子なし) は `cmp_off`。テスト結果は `results/meter_summary_test.md`。厳密な bar-pos に加え、2 倍の音価差と小節の束ね・分割を許す
   緩和指標 `barpos_equiv` を出す。
+- stage 8a (明示オプション、既定は変わらない。1 本の録音でしか試していない): `--beat-fix regrid` (拍が主レベルの区間は残し、それ以外を音符の onset で取り直す)、
+  `--pulse-group 3 [--compound-bar 2|3|4]` (追跡した拍を複合拍子の 8 分音符とみなして 3 つずつ束ね 6/8・9/8・12/8 で書く)、
+  `--midi-tempo performed` (MIDI に拍ごとのテンポを書き、演奏の時間に合わせる; 既定は一定テンポ)。MIDI には拍子記号を書き、テンポは四分音符基準
+  (複合拍子では拍 = 付点四分 = 1.5 四分)。開発セットでの参考実行は `results/regrid_dev.md` (選択はしていない)。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)
