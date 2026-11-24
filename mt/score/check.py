@@ -131,6 +131,29 @@ def _check_notation(parts, bar_beats: int, problems: List[str], compound: bool =
                                         f"beat-contained groups")
 
 
+def _check_pedal_marks(path, problems: List[str]) -> None:
+    """Pedal marks of each part must alternate start, stop, start, stop (no nested or unclosed mark)."""
+    import xml.etree.ElementTree as ET
+
+    try:
+        root = ET.parse(str(path)).getroot()
+    except Exception:  # noqa: BLE001  (an unreadable file is reported by the parser check)
+        return
+    for pi, part in enumerate(root.iter("part"), 1):
+        state = "up"
+        for ped in part.iter("pedal"):
+            t = ped.get("type")
+            if t == "start" and state == "up":
+                state = "down"
+            elif t == "stop" and state == "down":
+                state = "up"
+            else:
+                problems.append(f"part {pi}: pedal {t!r} while the pedal is {state} (marks must alternate start / stop)")
+                return
+        if state == "down":
+            problems.append(f"part {pi}: pedal mark started and never stopped")
+
+
 def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[str]:
     """Return a list of problems (empty list = file is consistent with doc).
 
@@ -275,6 +298,7 @@ def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[s
             problems.append(f"staff {si}: key signature {[k.sharps for k in kss]} != {doc['key_fifths']}")
 
     _check_notation(parts, doc["time_signature"][0], problems, compound)
+    _check_pedal_marks(path, problems)
 
     if musescore:
         detail: List[int] = []

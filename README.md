@@ -213,6 +213,9 @@ PLAN.md 4.5 に基づく採用条件:
   (CLI は既定で渡す。`--no-pedal` で外す。MusicXML にペダル記号は書かない)。音符の終わりを「鍵を離した時刻」か「ペダルで鳴っている長さ」にするかは
   `make_score(offsets="key"|"pedal"|"pedal_outer")` / `--offsets` (既定 `key`)。開発 20 曲 (tier gt) で `pd_<offsets>_<voices>` 9 変種を機械的に比較し、
   既存の既定値 `pd_key_single` が残った (`results/pedal_choice.json`、`results/pedal_summary_dev.md`; テスト結果は `results/pedal_summary_test.md`)。
+- stage 9b (`--pedal-marks`、既定 off): ペダル区間を下段譜表のペダル記号として MusicXML に書く (MuseScore は MIDI のコントローラ 64 を読み込み時に捨てるが、
+  MusicXML のペダル記号は再生する)。始点・終点は下段譜表の要素の頭に置くので、記号は tick から最大 1 拍程度ずれ、同じ要素に落ちる区間は 1 つに統合される。
+  聴感での確認は未実施。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)

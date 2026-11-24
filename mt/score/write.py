@@ -230,7 +230,7 @@ def _voice_elements(doc, events, n_measures):
     return elements
 
 
-def _build_part(doc, voices, n_measures, staff, first):
+def _build_part(doc, voices, n_measures, staff, first, pedal_marks=None):
     """One PartStaff with n_measures full measures. `voices` = {voice: events} of this staff.
 
     Voice 1 is written in every measure (rests fill it). Voice 2 is written only in the measures in
@@ -281,11 +281,58 @@ def _build_part(doc, voices, n_measures, staff, first):
             measures[m].insert(0, vs[2])
     for meas in measures:
         part.append(meas)
+    if pedal_marks is not None and staff == 2:
+        _add_pedal_marks(doc, part, elements1, pedal_marks)
     return part
 
 
-def write_musicxml(doc: Dict[str, Any], path) -> None:
-    """Write the score as two-staff piano MusicXML."""
+def anchor_pedal(spans, elements):
+    """Anchor pedal spans (written ticks (on, off)) on `elements` = [(start, end), ...] covering the staff without gaps.
+
+    Start: the element containing `on`; stop: the element containing `off`, or the next one when that is the start element;
+    a span with no such element is dropped. Spans whose anchors overlap or touch are merged. Returns
+    (anchored [(start_index, stop_index, merged_count, first_on, last_off)], dropped_count)."""
+    import bisect
+
+    starts = [e[0] for e in elements]
+    out, dropped = [], 0
+    for on, off in spans:
+        a = max(bisect.bisect_right(starts, on) - 1, 0)
+        b = max(bisect.bisect_right(starts, off) - 1, 0)
+        if b <= a:
+            b = a + 1
+        if b >= len(elements):
+            dropped += 1
+            continue
+        if out and a <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], b)
+            out[-1][2] += 1
+            out[-1][4] = off
+        else:
+            out.append([a, b, 0, on, off])
+    return [tuple(x) for x in out], dropped
+
+
+def _add_pedal_marks(doc, part, elements, report) -> None:
+    """One music21 PedalMark per anchored span on the lower staff (voice 1 elements cover the whole staff).
+    `report` (dict) receives spans / marks / dropped / merged and the written tick of every start and stop."""
+    from music21 import expressions
+
+    shift = written_shift(doc)
+    spans = [(on + shift, off + shift) for on, off in doc.get("pedal", [])]
+    anchored, dropped = anchor_pedal(spans, [(e[0], e[1]) for e in elements])
+    for a, b, _, _, _ in anchored:
+        part.insert(0, expressions.PedalMark(elements[a][2], elements[b][2]))
+    report.update({"spans": len(spans), "marks": len(anchored), "dropped": dropped,
+                   "merged": len(spans) - dropped - len(anchored),
+                   # written start / stop of each mark minus the document's tick (ticks; <= 0 for starts, the stop may be earlier or later)
+                   "start_errors": [elements[a][0] - on for a, _, _, on, _ in anchored],
+                   "stop_errors": [elements[b][0] - off for _, b, _, _, off in anchored]})
+
+
+def write_musicxml(doc: Dict[str, Any], path, pedal_marks: bool = False, pedal_report: Optional[Dict[str, Any]] = None) -> None:
+    """Write the score as two-staff piano MusicXML. With `pedal_marks=True` every span of `doc["pedal"]` becomes a pedal mark
+    in the lower staff (anchored on whole elements; see `anchor_pedal`); `pedal_report` (a dict) is filled with the counts."""
     from music21 import defaults, layout, metadata, stream, tempo
 
     validate_score(doc)
@@ -305,7 +352,8 @@ def write_musicxml(doc: Dict[str, Any], path) -> None:
     mark = tempo.MetronomeMark(number=bpm, referent=1.5 if is_compound(doc) else 1.0)
 
     p1 = _build_part(doc, staff_voices[1], n_measures, 1, mark)
-    p2 = _build_part(doc, staff_voices[2], n_measures, 2, None)
+    p2 = _build_part(doc, staff_voices[2], n_measures, 2, None,
+                     pedal_report if pedal_marks and doc.get("pedal") and pedal_report is not None else ({} if pedal_marks and doc.get("pedal") else None))
     score = stream.Score()
     score.metadata = metadata.Metadata()
     score.metadata.title = str(doc["source"].get("title") or "Transcription")

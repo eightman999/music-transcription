@@ -69,6 +69,9 @@ def main():
                                         "or for the outer lines only (pedal_outer) (default: " + DEFAULT_OFFSETS + ")")
     transcribe_parser.add_argument("--no-pedal", action="store_true",
                                    help="Do not pass the backend's sustain-pedal spans on (no pedal in the score JSON and the MIDI)")
+    transcribe_parser.add_argument("--pedal-marks", action="store_true",
+                                   help="Write the sustain-pedal spans as pedal marks in the lower staff of the MusicXML (MuseScore plays them; "
+                                        "it drops the MIDI controller; default: off)")
     transcribe_parser.add_argument("--compound", nargs="?", const="on", default=None, choices=["off", "on", "auto"],
                                    help="Compound meter (6/8, 9/8, 12/8; the beats are dotted quarters): off (default), on, or auto "
                                         "(compound when the ternary share S3 of the beats reaches --compound-threshold); "
@@ -193,7 +196,11 @@ def transcribe(args):
     os.replace(tmp_json, notes_json)
     save_score(doc, score_json)
     write_midi(doc, midi_path, velocities=velocities, tempo=args.midi_tempo)
-    write_musicxml(doc, xml_path)
+    pedal_report = {}
+    write_musicxml(doc, xml_path, pedal_marks=args.pedal_marks, pedal_report=pedal_report)
+    if args.pedal_marks:
+        print(f"pedal marks: {pedal_report.get('marks', 0)} written from {pedal_report.get('spans', 0)} spans "
+              f"({pedal_report.get('dropped', 0)} dropped, {pedal_report.get('merged', 0)} merged)")
 
     output_files = {"notes_json": notes_json, "score_json": score_json,
                     "midi": midi_path, "musicxml": xml_path}

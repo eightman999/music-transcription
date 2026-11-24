@@ -214,3 +214,104 @@ def test_midi_without_pedal_is_byte_identical_to_the_writer_before_stage_9a(tmp_
         write_midi(doc, a, velocities={0: 100}, tempo=tempo)
         old.write_midi(doc, b, velocities={0: 100}, tempo=tempo)
         assert a.read_bytes() == b.read_bytes()
+
+
+# ---- stage 9b: pedal marks in the MusicXML ----
+
+import re
+import xml.etree.ElementTree as ET
+
+from mt.score.check import check_musicxml
+from mt.score.write import anchor_pedal, write_musicxml
+
+
+def _marks(path):
+    return re.findall(r'<pedal [^>]*type="(start|stop)"', Path(path).read_text())
+
+
+def _doc(spans, ts=(4, 4), notes=None, n_beats=14):
+    notes = notes or [(60, 0, 12, 1), (64, 12, 12, 1), (67, 60, 12, 1), (40, 0, 24, 2), (43, 24, 12, 2), (45, 48, 24, 2)]
+    d = make_doc(notes, time_signature=ts, n_beats=n_beats)
+    d["pedal"] = spans
+    return d
+
+
+def test_anchor_pedal_rules():
+    els = [(0, 12), (12, 24), (24, 36), (36, 48)]
+    assert anchor_pedal([(14, 30)], els) == ([(1, 2, 0, 14, 30)], 0)
+    assert anchor_pedal([(14, 16)], els)[0][0][:2] == (1, 2)          # same element: the stop moves to the next one
+    assert anchor_pedal([(40, 46)], els) == ([], 1)                     # no next element: dropped
+    out, dropped = anchor_pedal([(2, 14), (16, 30)], els)               # both anchor on element 1 / touch: merged
+    assert out == [(0, 2, 1, 2, 30)] and dropped == 0
+    assert anchor_pedal([(2, 14), (26, 40)], els)[0] == [(0, 1, 0, 2, 14), (2, 3, 0, 26, 40)]
+
+
+@pytest.mark.parametrize("ts,spans", [((4, 4), [[6, 30], [40, 70]]), ((6, 8), [[2, 14], [20, 40]]), ((3, 4), [[0, 18]])])
+def test_pedal_marks_simple_and_compound_pass_the_checks(tmp_path, ts, spans):
+    notes = [(60, 0, 12, 1), (64, 12, 12, 1), (40, 0, 24, 2), (43, 24, 12, 2), (45, 36, 24, 2)]
+    d = _doc(spans, ts, notes)
+    p = tmp_path / "p.musicxml"
+    rep = {}
+    write_musicxml(d, p, pedal_marks=True, pedal_report=rep)
+    assert _marks(p) == ["start", "stop"] * rep["marks"] and rep["marks"] >= 1
+    assert check_musicxml(p, d, musescore=True) == []
+    assert check_musicxml(p, d) == []
+
+
+def test_pedal_span_across_a_barline_and_touching_spans(tmp_path):
+    d = _doc([[40, 60]])  # bar 1 ends at tick 48
+    p = tmp_path / "a.musicxml"
+    rep = {}
+    write_musicxml(d, p, pedal_marks=True, pedal_report=rep)
+    assert rep["marks"] == 1 and check_musicxml(p, d) == []
+    d = _doc([[2, 20], [20, 40]])  # touching after tick conversion
+    rep = {}
+    write_musicxml(d, tmp_path / "b.musicxml", pedal_marks=True, pedal_report=rep)
+    assert rep["spans"] == 2 and rep["marks"] == 1 and rep["merged"] == 1
+    assert check_musicxml(tmp_path / "b.musicxml", d) == []
+
+
+def test_pedal_span_in_a_bar_where_the_lower_staff_has_only_a_rest(tmp_path):
+    d = _doc([[52, 70]], notes=[(60, 0, 12, 1), (64, 60, 12, 1), (40, 0, 24, 2), (43, 84, 12, 2)], n_beats=16)
+    p = tmp_path / "r.musicxml"
+    write_musicxml(d, p, pedal_marks=True)
+    assert _marks(p) == ["start", "stop"] and check_musicxml(p, d, musescore=True) == []
+
+
+def test_pedal_without_marks_flag_is_byte_identical(tmp_path):
+    d = _doc([[6, 30]])
+    plain = {k: v for k, v in d.items() if k != "pedal"}
+    a, b, c = tmp_path / "a.musicxml", tmp_path / "b.musicxml", tmp_path / "c.musicxml"
+    write_musicxml(d, a)
+    write_musicxml(plain, b)
+    write_musicxml(d, c, pedal_marks=False)
+    norm = lambda q: re.sub(r'P[0-9a-f]{32}', "Pid", q.read_text())  # music21 writes random part ids on every write
+    assert norm(a) == norm(b) == norm(c)
+    assert _marks(a) == []
+    write_musicxml(plain, tmp_path / "d.musicxml", pedal_marks=True)  # no pedal key: nothing written
+    assert norm(tmp_path / "d.musicxml") == norm(b)
+
+
+def test_checker_flags_unbalanced_pedal_marks(tmp_path):
+    d = _doc([[6, 30]])
+    p = tmp_path / "p.musicxml"
+    write_musicxml(d, p, pedal_marks=True)
+    txt = p.read_text()
+    bad = tmp_path / "bad.musicxml"
+    bad.write_text(txt.replace('type="stop"', 'type="start"', 1))
+    assert any("pedal" in m for m in check_musicxml(bad, d))
+    bad.write_text(txt.replace('<pedal number="1" sign="yes" type="stop" />', "", 1))
+    assert any("pedal" in m for m in check_musicxml(bad, d))
+
+
+@pytest.mark.skipif(shutil.which("mscore") is None, reason="MuseScore not installed")
+def test_pedal_marks_round_trip_through_musescore(tmp_path):
+    d = _doc([[6, 30], [40, 70]])
+    p = tmp_path / "p.musicxml"
+    rep = {}
+    write_musicxml(d, p, pedal_marks=True, pedal_report=rep)
+    out = tmp_path / "p.mid"
+    subprocess.run(["mscore", "-o", str(out), str(p)], check=True, capture_output=True, timeout=180)
+    pm = pretty_midi.PrettyMIDI(str(out))
+    vals = sorted((c.time, c.value) for i in pm.instruments for c in i.control_changes if c.number == 64)
+    assert [v for _, v in vals] == [127, 0] * rep["marks"] and rep["marks"] == 2
