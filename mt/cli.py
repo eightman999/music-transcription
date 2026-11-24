@@ -200,7 +200,7 @@ def transcribe(args):
     write_musicxml(doc, xml_path, pedal_marks=args.pedal_marks, pedal_report=pedal_report)
     if args.pedal_marks:
         print(f"pedal marks: {pedal_report.get('marks', 0)} written from {pedal_report.get('spans', 0)} spans "
-              f"({pedal_report.get('dropped', 0)} dropped, {pedal_report.get('merged', 0)} merged)")
+              f"({pedal_report.get('absorbed', 0)} absorbed, {pedal_report.get('dropped', 0)} dropped, {pedal_report.get('touching', 0)} touching)")
 
     output_files = {"notes_json": notes_json, "score_json": score_json,
                     "midi": midi_path, "musicxml": xml_path}

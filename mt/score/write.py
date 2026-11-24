@@ -289,45 +289,49 @@ def _build_part(doc, voices, n_measures, staff, first, pedal_marks=None):
 def anchor_pedal(spans, elements):
     """Anchor pedal spans (written ticks (on, off)) on `elements` = [(start, end), ...] covering the staff without gaps.
 
-    Start: the element containing `on`; stop: the element containing `off`, or the next one when that is the start element;
-    a span with no such element is dropped. Spans whose anchors overlap or touch are merged. Returns
-    (anchored [(start_index, stop_index, merged_count, first_on, last_off)], dropped_count)."""
-    import bisect
-
+    MuseScore holds the pedal from the start of a mark's first element to the end of its last element, and plays two
+    touching marks as a real change. First element: the one whose start is nearest to `on` (tie: the earlier); last element:
+    the one whose end is nearest to `off` (tie: the later), not before the first. Marks are placed in order: a mark whose
+    first element is not after the previous mark's last element starts on the element following it; when nothing is left
+    (it would start after its own last element) the span is absorbed into the previous mark. Touching marks are not merged.
+    Returns (marks [(first_index, last_index, on, off)], absorbed_count, dropped_count, touching_count)."""
+    if not elements:
+        return [], 0, len(spans), 0
     starts = [e[0] for e in elements]
-    out, dropped = [], 0
+    ends = [e[1] for e in elements]
+    marks, absorbed, touching = [], 0, 0
     for on, off in spans:
-        a = max(bisect.bisect_right(starts, on) - 1, 0)
-        b = max(bisect.bisect_right(starts, off) - 1, 0)
-        if b <= a:
-            b = a + 1
-        if b >= len(elements):
-            dropped += 1
+        a = min(range(len(elements)), key=lambda k: (abs(starts[k] - on), k))
+        b = min(range(len(elements)), key=lambda k: (abs(ends[k] - off), -k))
+        b = max(b, a)
+        if marks and a <= marks[-1][1]:
+            a = marks[-1][1] + 1
+        if a > b:
+            absorbed += 1
             continue
-        if out and a <= out[-1][1]:
-            out[-1][1] = max(out[-1][1], b)
-            out[-1][2] += 1
-            out[-1][4] = off
-        else:
-            out.append([a, b, 0, on, off])
-    return [tuple(x) for x in out], dropped
+        if marks and a == marks[-1][1] + 1:
+            touching += 1
+        marks.append((a, b, on, off))
+    return marks, absorbed, 0, touching
 
 
 def _add_pedal_marks(doc, part, elements, report) -> None:
     """One music21 PedalMark per anchored span on the lower staff (voice 1 elements cover the whole staff).
-    `report` (dict) receives spans / marks / dropped / merged and the written tick of every start and stop."""
+    `report` (dict) receives the totals (spans, marks, absorbed, dropped, touching) and per mark the written start / stop tick
+    (start of the first element, end of the last element) next to the document's ticks."""
     from music21 import expressions
 
     shift = written_shift(doc)
     spans = [(on + shift, off + shift) for on, off in doc.get("pedal", [])]
-    anchored, dropped = anchor_pedal(spans, [(e[0], e[1]) for e in elements])
-    for a, b, _, _, _ in anchored:
+    marks, absorbed, dropped, touching = anchor_pedal(spans, [(e[0], e[1]) for e in elements])
+    for a, b, _, _ in marks:
         part.insert(0, expressions.PedalMark(elements[a][2], elements[b][2]))
-    report.update({"spans": len(spans), "marks": len(anchored), "dropped": dropped,
-                   "merged": len(spans) - dropped - len(anchored),
-                   # written start / stop of each mark minus the document's tick (ticks; <= 0 for starts, the stop may be earlier or later)
-                   "start_errors": [elements[a][0] - on for a, _, _, on, _ in anchored],
-                   "stop_errors": [elements[b][0] - off for _, b, _, _, off in anchored]})
+    report.update({"spans": len(spans), "marks": len(marks), "absorbed": absorbed, "dropped": dropped, "touching": touching,
+                   "written_starts": [elements[a][0] - shift for a, _, _, _ in marks],
+                   "written_stops": [elements[b][1] - shift for _, b, _, _ in marks],
+                   "doc_starts": [on - shift for _, _, on, _ in marks], "doc_stops": [off - shift for _, _, _, off in marks],
+                   "start_errors": [elements[a][0] - on for a, _, on, _ in marks],
+                   "stop_errors": [elements[b][1] - off for _, b, _, off in marks]})
 
 
 def write_musicxml(doc: Dict[str, Any], path, pedal_marks: bool = False, pedal_report: Optional[Dict[str, Any]] = None) -> None:

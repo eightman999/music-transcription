@@ -237,13 +237,27 @@ def _doc(spans, ts=(4, 4), notes=None, n_beats=14):
 
 
 def test_anchor_pedal_rules():
+    # stage 9c: first element = start nearest the pedal-down tick, last element = END nearest the pedal-up tick
     els = [(0, 12), (12, 24), (24, 36), (36, 48)]
-    assert anchor_pedal([(14, 30)], els) == ([(1, 2, 0, 14, 30)], 0)
-    assert anchor_pedal([(14, 16)], els)[0][0][:2] == (1, 2)          # same element: the stop moves to the next one
-    assert anchor_pedal([(40, 46)], els) == ([], 1)                     # no next element: dropped
-    out, dropped = anchor_pedal([(2, 14), (16, 30)], els)               # both anchor on element 1 / touch: merged
-    assert out == [(0, 2, 1, 2, 30)] and dropped == 0
-    assert anchor_pedal([(2, 14), (26, 40)], els)[0] == [(0, 1, 0, 2, 14), (2, 3, 0, 26, 40)]
+    assert anchor_pedal([(14, 30)], els) == ([(1, 2, 14, 30)], 0, 0, 0)       # end tie (24 / 36): the later one
+    assert anchor_pedal([(2, 14), (16, 30)], els)[0] == [(0, 0, 2, 14), (1, 2, 16, 30)]
+    assert anchor_pedal([(0, 12), (12, 24)], els) == ([(0, 0, 0, 12), (1, 1, 12, 24)], 0, 0, 1)  # touching marks stay two
+    assert anchor_pedal([(13, 40)], els)[0][0][:2] == (1, 2)
+    assert anchor_pedal([(5, 6)], els)[0][0][:2] == (0, 0)                      # shorter than the element: that element
+    assert anchor_pedal([(6, 12)], els)[0][0][:2] == (0, 0)                     # start tie (0 / 12): the earlier one
+    assert anchor_pedal([(5, 6)], [])[1:3] == (0, 1)
+
+
+def test_anchor_pedal_second_span_in_the_same_element_moves_on_and_a_third_is_absorbed():
+    els = [(0, 12), (12, 24), (24, 36), (36, 48)]
+    marks, absorbed, dropped, touching = anchor_pedal([(14, 16), (17, 34), (20, 26)], els)
+    assert marks == [(1, 1, 14, 16), (2, 2, 17, 34)] and absorbed == 1 and dropped == 0 and touching == 1
+
+
+def test_anchor_pedal_up_in_the_middle_of_a_long_element_goes_to_the_nearer_end():
+    els = [(0, 12), (12, 60), (60, 72)]
+    assert anchor_pedal([(0, 30)], els)[0][0][:2] == (0, 0)   # 30 is nearer the end 12 than 60
+    assert anchor_pedal([(0, 40)], els)[0][0][:2] == (0, 1)   # 40 is nearer the end 60 than 12
 
 
 @pytest.mark.parametrize("ts,spans", [((4, 4), [[6, 30], [40, 70]]), ((6, 8), [[2, 14], [20, 40]]), ((3, 4), [[0, 18]])])
@@ -264,10 +278,11 @@ def test_pedal_span_across_a_barline_and_touching_spans(tmp_path):
     rep = {}
     write_musicxml(d, p, pedal_marks=True, pedal_report=rep)
     assert rep["marks"] == 1 and check_musicxml(p, d) == []
-    d = _doc([[2, 20], [20, 40]])  # touching after tick conversion
+    d = _doc([[2, 20], [20, 40]])  # touching in the document: two marks (stage 9c)
     rep = {}
     write_musicxml(d, tmp_path / "b.musicxml", pedal_marks=True, pedal_report=rep)
-    assert rep["spans"] == 2 and rep["marks"] == 1 and rep["merged"] == 1
+    assert rep["spans"] == 2 and rep["marks"] == 2 and rep["touching"] == 1 and rep["absorbed"] == 0
+    assert len(rep["written_starts"]) == 2 and len(rep["start_errors"]) == 2
     assert check_musicxml(tmp_path / "b.musicxml", d) == []
 
 
@@ -315,3 +330,22 @@ def test_pedal_marks_round_trip_through_musescore(tmp_path):
     pm = pretty_midi.PrettyMIDI(str(out))
     vals = sorted((c.time, c.value) for i in pm.instruments for c in i.control_changes if c.number == 64)
     assert [v for _, v in vals] == [127, 0] * rep["marks"] and rep["marks"] == 2
+
+
+@pytest.mark.skipif(shutil.which("mscore") is None, reason="MuseScore not installed")
+def test_made_up_six_eight_file_three_marks_come_back_as_three_pedal_changes(tmp_path):
+    # 6/8, eighths of 0.5 s (one beat = three eighths = 1.5 s); marks over notes 0-2, 3-5 and 7-11 (eighth k starts at tick 4k)
+    notes = [(40 + k, 4 * k, 4, 2) for k in range(12)]
+    d = make_doc(notes + [(72, 0, 4, 1)], time_signature=(6, 8), n_beats=8)
+    d["beats"] = [1.5 * i for i in range(8)]
+    d["pedal"] = [[0, 12], [12, 24], [28, 48]]
+    p = tmp_path / "m.musicxml"
+    rep = {}
+    write_musicxml(d, p, pedal_marks=True, pedal_report=rep)
+    assert rep["marks"] == 3 and rep["absorbed"] == 0 and rep["dropped"] == 0 and rep["touching"] == 1
+    out = tmp_path / "m.mid"
+    subprocess.run(["mscore", "-o", str(out), str(p)], check=True, capture_output=True, timeout=180)
+    pm = pretty_midi.PrettyMIDI(str(out))
+    ev = sorted((c.time, c.value) for i in pm.instruments for c in i.control_changes if c.number == 64)
+    assert [v for _, v in ev] == [127, 0, 127, 0, 127, 0]
+    assert 0 <= ev[2][0] - ev[1][0] <= 0.010
