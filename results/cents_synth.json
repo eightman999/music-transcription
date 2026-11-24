@@ -1,0 +1,87 @@
+{
+ "meta": {
+  "seed": 20260101,
+  "events": 269,
+  "tone": "8 harmonics with amplitude 1/h, exponential decay (4 / s; 6.9 / 2 s for the tails), random phases",
+  "snr": "noise power relative to the mean power of the whole mixture",
+  "key_up": "0.45 s after the onset (also for the 2 s tails)",
+  "truth": "uniform in -50..+50 cents per note; quarter-tone class: >= +25 / <= -25 / between (offset 0)"
+ },
+ "conditions": {
+  "clean": {
+   "notes": 269,
+   "measured": 222,
+   "share_measured": 0.8252788104089219,
+   "err_p50": 3.2465035362250205e-05,
+   "err_p90": 0.004534736280605506,
+   "err_max": 12.977266505085446,
+   "share_within_5": 0.9954954954954955,
+   "share_within_5_of_all": 0.8215613382899628,
+   "quarter_notes": 117,
+   "quarter_notes_correct": 117,
+   "quarter_class_correct": 222,
+   "quarter_class_rate": 1.0,
+   "seconds": 0.7
+  },
+  "noise 20 dB": {
+   "notes": 269,
+   "measured": 222,
+   "share_measured": 0.8252788104089219,
+   "err_p50": 0.012553051997444165,
+   "err_p90": 0.055679833280944994,
+   "err_max": 12.981746356465791,
+   "share_within_5": 0.9954954954954955,
+   "share_within_5_of_all": 0.8215613382899628,
+   "quarter_notes": 117,
+   "quarter_notes_correct": 117,
+   "quarter_class_correct": 222,
+   "quarter_class_rate": 1.0,
+   "seconds": 0.6
+  },
+  "noise 10 dB": {
+   "notes": 269,
+   "measured": 222,
+   "share_measured": 0.8252788104089219,
+   "err_p50": 0.037811019128032086,
+   "err_p90": 0.16165493846981144,
+   "err_max": 12.991631733666807,
+   "share_within_5": 0.9954954954954955,
+   "share_within_5_of_all": 0.8215613382899628,
+   "quarter_notes": 117,
+   "quarter_notes_correct": 117,
+   "quarter_class_correct": 221,
+   "quarter_class_rate": 0.9954954954954955,
+   "seconds": 0.6
+  },
+  "stiff strings (B = 0.0005)": {
+   "notes": 269,
+   "measured": 222,
+   "share_measured": 0.8252788104089219,
+   "err_p50": 0.4327616285710061,
+   "err_p90": 3.8864593556862346,
+   "err_max": 13.079550800424641,
+   "share_within_5": 0.9954954954954955,
+   "share_within_5_of_all": 0.8215613382899628,
+   "quarter_notes": 117,
+   "quarter_notes_correct": 112,
+   "quarter_class_correct": 215,
+   "quarter_class_rate": 0.9684684684684685,
+   "seconds": 0.6
+  },
+  "reverberant tails (2 s)": {
+   "notes": 269,
+   "measured": 222,
+   "share_measured": 0.8252788104089219,
+   "err_p50": 0.0008816274351239883,
+   "err_p90": 0.08288005114188977,
+   "err_max": 12.971711336037586,
+   "share_within_5": 0.9954954954954955,
+   "share_within_5_of_all": 0.8215613382899628,
+   "quarter_notes": 117,
+   "quarter_notes_correct": 117,
+   "quarter_class_correct": 222,
+   "quarter_class_rate": 1.0,
+   "seconds": 1.2
+  }
+ }
+}

@@ -54,6 +54,7 @@ def make_score(
     compound_bar: int = 2,  # stage 8a: with pulse_group=3, grouped beats per bar (2 | 3 | 4 -> 6/8, 9/8, 12/8)
     pedal: Any = None,  # stage 9a: sustain-pedal spans in seconds ([{"onset", "offset"}, ...] or (on, off) pairs); stored as ticks in doc["pedal"]
     offsets: str = DEFAULT_OFFSETS,  # stage 9a: "key" (key-up time) | "pedal" (sounding length for every note) | "pedal_outer" (outer lines only); needs `pedal`
+    cents: Optional[List[Optional[float]]] = None,  # stage 10a: measured cents of each input note (aligned with `notes` as given; None = not measured); stored as note["cents"] by `src` and doc["tuning"]
 ) -> Dict[str, Any]:
     """Build a validated score JSON from note events (onset/offset in seconds).
 
@@ -83,7 +84,10 @@ def make_score(
         raise ValueError(f"unknown voices method {voices!r}")
     if not isinstance(max_gap, int) or isinstance(max_gap, bool) or max_gap < 0:
         raise ValueError(f"max_gap must be a non-negative integer, got {max_gap!r}")
-    ordered = sorted(notes, key=lambda n: (n["onset"], n["pitch"]))
+    if cents is not None and len(cents) != len(notes):
+        raise ValueError(f"cents must have one value per note ({len(notes)}), got {len(cents)}")
+    order = sorted(range(len(notes)), key=lambda i: (notes[i]["onset"], notes[i]["pitch"]))
+    ordered = [notes[i] for i in order]
     if beat_info is None:
         beat_info = midi_beats(ordered)
         beat_name = "midi"
@@ -153,5 +157,9 @@ def make_score(
     if voices != "single":  # the default writes no "voice" key: the doc is exactly the pre-6b one
         doc = assign_voices(doc, voices)
     doc = tidy(doc, max_gap)
+    if cents is not None:
+        from mt.score.cents import attach_cents
+
+        attach_cents(doc, ordered, [cents[i] for i in order])
     validate_score(doc)
     return doc

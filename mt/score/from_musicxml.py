@@ -20,6 +20,16 @@ def _parse(path):
     return converter.parse(str(path))
 
 
+def _semitone(pitch) -> int:
+    """MIDI semitone of a written pitch. A quarter-tone alteration (alter +-0.5, `--microtones quarter`, stage 10a) is taken off again:
+    the written pitch minus 0.5 for a positive fractional alter, plus 0.5 for a negative one (the detected pitch of a quarter-sharp C
+    and of a quarter-flat C# is the same sounding pitch; the view reads it as C)."""
+    alter = float(pitch.accidental.alter) if pitch.accidental is not None else 0.0
+    if alter != int(alter):
+        return int(round(float(pitch.ps) - (0.5 if alter > 0 else -0.5)))
+    return int(pitch.midi)
+
+
 def read_musicxml(path, seconds_per_quarter: float = 0.5) -> Dict[str, Any]:
     from music21 import chord, key, meter, note
 
@@ -58,7 +68,7 @@ def read_musicxml(path, seconds_per_quarter: float = 0.5) -> Dict[str, Any]:
                 t = m.tie if m.tie is not None else (el.tie if isinstance(el, note.Note) else None)
                 if t is not None and t.type in ("stop", "continue"):
                     continue  # continuation of a tied note
-                notes.append({"pitch": int(m.pitch.midi), "staff": pi + 1, "onset_beats": off})
+                notes.append({"pitch": _semitone(m.pitch), "staff": pi + 1, "onset_beats": off})
     notes.sort(key=lambda d: (d["onset_beats"], d["pitch"]))
 
     bar_ql = float(ts.barDuration.quarterLength) if ts is not None else 4.0

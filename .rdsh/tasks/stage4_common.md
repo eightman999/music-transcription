@@ -70,3 +70,9 @@ Every method (ours and the baselines) is converted to this representation; the w
 - `pedal` (optional, stage 9a): `[[on_tick, off_tick], ...]`, sustain-pedal spans as integer ticks (`0 <= on < off`), sorted and not
   overlapping, counted from `beats[0]` like the notes (they are not on the note grid). A document without the key has no pedal. The MIDI
   writer turns each span into controller 64 = 127 at `on` and 0 at `off` on both instruments; MusicXML has no pedal marks.
+- `cents` (optional per note, stage 10a): the note's measured pitch in cents relative to A = 440 Hz equal temperament (float, -70..70, raw value; absent = not
+  measured; `mt.score.cents.measure_cents`). `tuning` (optional, top level): `{"offset_cents", "a4_hz", "measured", "notes", "spread_50", "spread_90"}`, the summary of the
+  measured values (offset = their median, 0.0 with fewer than 20 measured; spread = half / 90 % of the measured notes lie within that many cents of the offset). A
+  note's deviation is its `cents` minus `tuning.offset_cents`. The writers use it only on request: `--microtones quarter` writes a note with a deviation of at least 25 cents
+  a quarter tone above / below its detected pitch (alter +-0.5 added to the usual spelling), `--midi-cents bend` plays a note with a deviation of at least 10 cents with a
+  pitch bend equal to it (extra piano channels). Without these options the keys are ignored by every writer.

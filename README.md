@@ -217,6 +217,12 @@ PLAN.md 4.5 に基づく採用条件:
   MusicXML のペダル記号は再生する)。MuseScore は記号を「最初の要素の頭から最後の要素の終わりまで」保持し、接する記号は踏み替えとして再生する。
   記号は下段譜表の要素に合わせる: 最初の要素 = 踏む tick に頭が最も近いもの、最後の要素 = 離す tick に終わりが最も近いもの。前の記号に食い込む場合は次の要素へ
   送り、残らなければ吸収する (統合はしない)。聴感での確認は未実施。
+- stage 10a (cent 単位の音高、すべて明示オプション・既定 off。オプションを外すと既存の出力はバイト一致): `--cents measure` で入力 wav から各検出音の音高を cent で測る
+  (`mt/score/cents.py`: onset の 0.04 s 後から 0.30 s の窓、第 1〜3 部分音のスペクトルピーク、他の発音中の音の部分音 1〜6 と 100 cent 以内で重なる部分音は使わない)。
+  値は譜面 JSON の音ごとの `"cents"` と最上位の `"tuning"` に入り、`tuning.json` / `tuning.md` (オフセット、A4 の周波数、音ごとの表) を書く。
+  `--microtones quarter` はオフセットからの偏差が 25 cent 以上の音を 4 分音上 / 下の臨時記号で MusicXML に書き、`--midi-cents bend` は 10 cent 以上の音を
+  ピッチベンド (±2 半音、追加のピアノチャンネル最大 12) で MIDI に書く。1 音 1 値なのでビブラートやグリッサンドは表せない。測定結果は `results/cents_synth.md`
+  (真値あり) と `results/cents_dev.md` (実録音、真値なし: 再現性であって精度ではない)。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)

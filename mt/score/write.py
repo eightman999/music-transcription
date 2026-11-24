@@ -10,6 +10,7 @@ import statistics
 from fractions import Fraction
 from typing import Any, Dict, List, Optional, Tuple
 
+from mt.score.cents import BEND_GUARD, BEND_POOL
 from mt.score.model import TICKS_PER_BEAT, is_compound, ticks_per_bar, validate_score
 from mt.score.voices import to_events
 
@@ -50,16 +51,18 @@ def _median_interval(doc: Dict[str, Any]) -> float:
     return statistics.median(b - a for a, b in zip(beats, beats[1:]))
 
 
-def _m21_pitch(midi: int, key_fifths: int):
+def _m21_pitch(midi: int, key_fifths: int, quarter: int = 0):
+    """music21 pitch of a MIDI pitch; `quarter` = +1 / -1 writes it a quarter tone above / below (stage 10a: alter +-0.5 added)."""
     from music21 import pitch
 
     step, alter, octave = spell(midi, key_fifths)
     p = pitch.Pitch()
     p.step = step
     p.octave = octave
-    if alter:
-        p.accidental = pitch.Accidental(alter)
-    assert p.midi == midi, (midi, step, alter, octave, p.midi)
+    if alter or quarter:
+        p.accidental = pitch.Accidental(alter + 0.5 * quarter if quarter else alter)
+    if not quarter:
+        assert p.midi == midi, (midi, step, alter, octave, p.midi)
     return p
 
 
@@ -184,7 +187,7 @@ def _pieces(doc, events, n_measures):
     return out
 
 
-def _voice_elements(doc, events, n_measures):
+def _voice_elements(doc, events, n_measures, quarter=None):
     """music21 elements of one voice: a list of [start, end, element, triplet] (written ticks) with
     complete 3:2 brackets, covering every tick of the n_measures measures."""
     from music21 import note, chord, tie
@@ -197,7 +200,7 @@ def _voice_elements(doc, events, n_measures):
         if ev is None:
             el = note.Rest(quarterLength=ql)
         else:
-            pitches = [_m21_pitch(p, kf) for p in ev["pitches"]]
+            pitches = [_m21_pitch(p, kf, quarter.get(sr, 0) if quarter else 0) for p, sr in zip(ev["pitches"], ev["srcs"])]
             el = note.Note(pitches[0], quarterLength=ql) if len(pitches) == 1 \
                 else chord.Chord(pitches, quarterLength=ql)
             if tied_prev and tied_next:
@@ -230,7 +233,7 @@ def _voice_elements(doc, events, n_measures):
     return elements
 
 
-def _build_part(doc, voices, n_measures, staff, first, pedal_marks=None):
+def _build_part(doc, voices, n_measures, staff, first, pedal_marks=None, quarter=None):
     """One PartStaff with n_measures full measures. `voices` = {voice: events} of this staff.
 
     Voice 1 is written in every measure (rests fill it). Voice 2 is written only in the measures in
@@ -254,8 +257,8 @@ def _build_part(doc, voices, n_measures, staff, first, pedal_marks=None):
     if staff == 1 and first is not None:
         m0.insert(0, first)
 
-    elements1 = _voice_elements(doc, voices.get(1, []), n_measures)
-    elements2 = _voice_elements(doc, voices[2], n_measures) if voices.get(2) else []
+    elements1 = _voice_elements(doc, voices.get(1, []), n_measures, quarter)
+    elements2 = _voice_elements(doc, voices[2], n_measures, quarter) if voices.get(2) else []
     from music21 import note
 
     sounding2 = {s // bar for (s, e, el, trip) in elements2 if not isinstance(el, note.Rest)}
@@ -334,12 +337,25 @@ def _add_pedal_marks(doc, part, elements, report) -> None:
                    "stop_errors": [elements[b][1] - off for _, b, _, off in marks]})
 
 
-def write_musicxml(doc: Dict[str, Any], path, pedal_marks: bool = False, pedal_report: Optional[Dict[str, Any]] = None) -> None:
+def write_musicxml(doc: Dict[str, Any], path, pedal_marks: bool = False, pedal_report: Optional[Dict[str, Any]] = None,
+                   microtones: str = "off", microtone_report: Optional[Dict[str, Any]] = None) -> None:
     """Write the score as two-staff piano MusicXML. With `pedal_marks=True` every span of `doc["pedal"]` becomes a pedal mark
-    in the lower staff (anchored on whole elements; see `anchor_pedal`); `pedal_report` (a dict) is filled with the counts."""
+    in the lower staff (anchored on whole elements; see `anchor_pedal`); `pedal_report` (a dict) is filled with the counts.
+    With `microtones="quarter"` a note whose measured pitch (`"cents"` minus `doc["tuning"]["offset_cents"]`) is at least 25 cents
+    away from its key is written a quarter tone above / below its detected pitch (alter +-0.5 added to the usual spelling);
+    `microtone_report` receives the number of such notes."""
     from music21 import defaults, layout, metadata, stream, tempo
 
+    if microtones not in ("off", "quarter"):
+        raise ValueError(f"unknown microtones mode {microtones!r}")
     validate_score(doc)
+    quarter = None
+    if microtones == "quarter":
+        from mt.score.cents import quarter_steps
+
+        quarter = quarter_steps(doc)
+        if microtone_report is not None:
+            microtone_report["quarter"] = len(quarter)
     events = to_events(doc)
     bar = ticks_per_bar(doc)
     shift = written_shift(doc)
@@ -355,9 +371,10 @@ def write_musicxml(doc: Dict[str, Any], path, pedal_marks: bool = False, pedal_r
     # the beat is a dotted quarter in a compound meter
     mark = tempo.MetronomeMark(number=bpm, referent=1.5 if is_compound(doc) else 1.0)
 
-    p1 = _build_part(doc, staff_voices[1], n_measures, 1, mark)
+    p1 = _build_part(doc, staff_voices[1], n_measures, 1, mark, quarter=quarter)
     p2 = _build_part(doc, staff_voices[2], n_measures, 2, None,
-                     pedal_report if pedal_marks and doc.get("pedal") and pedal_report is not None else ({} if pedal_marks and doc.get("pedal") else None))
+                     pedal_report if pedal_marks and doc.get("pedal") and pedal_report is not None else ({} if pedal_marks and doc.get("pedal") else None),
+                     quarter=quarter)
     score = stream.Score()
     score.metadata = metadata.Metadata()
     score.metadata.title = str(doc["source"].get("title") or "Transcription")
@@ -372,17 +389,67 @@ def write_musicxml(doc: Dict[str, Any], path, pedal_marks: bool = False, pedal_r
         defaults.author = old_author
 
 
-def write_midi(doc: Dict[str, Any], path, velocities: Optional[Dict[int, int]] = None, tempo: str = "constant") -> None:
+def _guard_seconds(doc, tick: int, tempo: str, tick_sec: float) -> float:
+    """BEND_GUARD (real seconds) expressed in the seconds of the file's constant-tempo timeline at `tick`."""
+    beats = doc["beats"]
+    if tempo == "constant" or len(beats) < 2:
+        return BEND_GUARD
+    b = min(max(tick // TICKS_PER_BEAT, 0), len(beats) - 2)
+    real_tick = (beats[b + 1] - beats[b]) / TICKS_PER_BEAT
+    return BEND_GUARD * tick_sec / real_tick
+
+
+def _bend_notes(doc, tempo: str, tick_sec: float, bend_pool: int, report: Dict[str, Any]):
+    """Plan the pitch bends of `write_midi(midi_cents="bend")`: returns {note index: (channel slot, bend value, start, end)}.
+
+    Notes whose deviation (cents minus the document's tuning offset) is at least 10 cents in absolute value are candidates, taken in
+    the order of the document. A slot of the pool is busy from the note's start until 0.05 s (real time) after its end; the first free
+    slot is taken, and a candidate for which no slot is free is not bent (counted in `report["overflow"]`)."""
+    from mt.score.cents import BEND_THRESHOLD, bend_value, deviation
+
+    busy = [-1.0] * bend_pool
+    plan = {}
+    cand = overflow = 0
+    for i, n in enumerate(doc["notes"]):
+        dev = deviation(doc, n)
+        if dev is None or abs(dev) < BEND_THRESHOLD:
+            continue
+        cand += 1
+        start = n["onset_tick"] * tick_sec
+        end = (n["onset_tick"] + n["dur_tick"]) * tick_sec
+        slot = next((c for c in range(bend_pool) if busy[c] <= start + 1e-9), None)
+        if slot is None:
+            overflow += 1
+            continue
+        busy[slot] = end + _guard_seconds(doc, n["onset_tick"] + n["dur_tick"], tempo, tick_sec)
+        plan[i] = (slot, bend_value(dev), start, end)
+    report.update({"candidates": cand, "bent": len(plan), "overflow": overflow, "channels": len({v[0] for v in plan.values()})})
+    return plan
+
+
+def write_midi(doc: Dict[str, Any], path, velocities: Optional[Dict[int, int]] = None, tempo: str = "constant",
+               midi_cents: str = "off", midi_report: Optional[Dict[str, Any]] = None, bend_pool: int = BEND_POOL) -> None:
     """Write the quantised score as MIDI. Every note is written with its own `dur_tick`; voices do not matter here.
 
     The time signature of the score is written, and the tempo is in quarter notes per minute (a beat is 1.5 quarters in
     a compound meter). `tempo="constant"`: one tempo from the median beat interval. `tempo="performed"`: a tempo event at
     every beat, so that beat k sounds at `doc["beats"][k] - doc["beats"][0]`; the note ticks (musical positions) are those
-    of the constant file, only the tempo map differs."""
+    of the constant file, only the tempo map differs.
+
+    `midi_cents="bend"` (stage 10a): a note whose deviation (its `"cents"` minus `doc["tuning"]["offset_cents"]`) is at least 10 cents
+    in absolute value is played with a pitch bend of that many cents (range +-2 semitones). Bent notes go to extra piano channels
+    (a pool of `bend_pool` <= 12, never channel 10): a channel is busy from the note's start until 0.05 s after its end, the bend
+    precedes the note-on and is reset to 0 shortly after the note (before the channel is free again); a note for which no channel
+    is free is written without bend on its normal channel. Controller 64 is copied to every channel in use. `midi_report` receives
+    the counts (candidates, bent, overflow, channels)."""
     import pretty_midi
 
     if tempo not in ("constant", "performed"):
         raise ValueError(f"unknown midi tempo {tempo!r}")
+    if midi_cents not in ("off", "bend"):
+        raise ValueError(f"unknown midi cents mode {midi_cents!r}")
+    if not 0 <= bend_pool <= BEND_POOL:
+        raise ValueError(f"bend_pool must be in 0..{BEND_POOL}, got {bend_pool!r}")
     validate_score(doc)
     interval = _median_interval(doc)
     qpb = 1.5 if is_compound(doc) else 1.0  # quarter notes per beat
@@ -392,7 +459,9 @@ def write_midi(doc: Dict[str, Any], path, velocities: Optional[Dict[int, int]] =
     pm.time_signature_changes.append(pretty_midi.TimeSignature(int(doc["time_signature"][0]), int(doc["time_signature"][1]), 0.0))
     right = pretty_midi.Instrument(program=0, name="Right")
     left = pretty_midi.Instrument(program=0, name="Left")
-    for n in doc["notes"]:
+    plan = _bend_notes(doc, tempo, tick_sec, bend_pool, midi_report if midi_report is not None else {}) if midi_cents == "bend" else {}
+    extra = [pretty_midi.Instrument(program=0, name=f"Bend {c + 1}") for c in range(bend_pool)]
+    for i, n in enumerate(doc["notes"]):
         vel = 80
         if velocities is not None and n["src"] in velocities:
             vel = int(velocities[n["src"]])
@@ -403,13 +472,26 @@ def write_midi(doc: Dict[str, Any], path, velocities: Optional[Dict[int, int]] =
             start=n["onset_tick"] * tick_sec,
             end=(n["onset_tick"] + n["dur_tick"]) * tick_sec,
         )
+        if i in plan:
+            slot, value, start, end = plan[i]
+            inst = extra[slot]
+            inst.notes.append(pn)
+            inst.pitch_bends.append(pretty_midi.PitchBend(value, start))
+            reset = end + 0.8 * _guard_seconds(doc, n["onset_tick"] + n["dur_tick"], tempo, tick_sec)
+            inst.pitch_bends.append(pretty_midi.PitchBend(0, reset))
+            continue
         (right if n["staff"] == 1 else left).notes.append(pn)
-    for inst in (right, left):  # sustain pedal (stage 9a): controller 64 on both instruments, same tick-to-time mapping as the notes
+    used = [inst for inst in extra if inst.notes]
+    for inst in used:  # bend range +-2 semitones (RPN 0), then back to "no parameter selected"
+        for number, value in ((101, 0), (100, 0), (6, 2), (38, 0), (101, 127), (100, 127)):
+            inst.control_changes.append(pretty_midi.ControlChange(number=number, value=value, time=0.0))
+    for inst in (right, left, *used):  # sustain pedal (stage 9a): controller 64 on every instrument, same tick-to-time mapping as the notes
         for on, off in doc.get("pedal", []):
             inst.control_changes.append(pretty_midi.ControlChange(number=64, value=127, time=on * tick_sec))
             inst.control_changes.append(pretty_midi.ControlChange(number=64, value=0, time=off * tick_sec))
     pm.instruments.append(right)
     pm.instruments.append(left)
+    pm.instruments.extend(used)
     if tempo == "constant":
         pm.write(str(path))
         return

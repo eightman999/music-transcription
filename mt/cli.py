@@ -5,6 +5,7 @@ Usage:
     uv run python -m mt.cli transcribe <in.wav> --backend naive --bpm 120 -o <outdir>
 """
 
+import json
 import os
 import sys
 import argparse
@@ -87,6 +88,15 @@ def main():
     transcribe_parser.add_argument("--midi-tempo", type=str, default="constant", choices=["constant", "performed"],
                                    help="MIDI tempo map: one constant tempo, or one tempo event per beat so that the MIDI follows the "
                                         "performance's timing (default: constant)")
+    transcribe_parser.add_argument("--cents", type=str, default="off", choices=["off", "measure"],
+                                   help="measure: read the input wav and measure each detected note's pitch in cents (stored in the score JSON, "
+                                        "tuning.json / tuning.md written; default: off)")
+    transcribe_parser.add_argument("--microtones", type=str, default="off", choices=["off", "quarter"],
+                                   help="quarter: a note at least 25 cents from its key (relative to the tuning offset) is written a quarter tone "
+                                        "above / below in the MusicXML; needs --cents measure (default: off)")
+    transcribe_parser.add_argument("--midi-cents", type=str, default="off", choices=["off", "bend"],
+                                   help="bend: a note at least 10 cents from its key (relative to the tuning offset) is played with a pitch bend "
+                                        "(extra piano channels, pool of 12); needs --cents measure (default: off)")
 
     args = parser.parse_args()
     
@@ -144,6 +154,8 @@ def transcribe(args):
         raise SystemExit("--compound needs --beats midi or a beat backend (the fixed-BPM baseline is always 4/4)")
     if args.pulse_group == 3 and args.beats == "fixed":
         raise SystemExit("--pulse-group 3 needs --beats midi or a beat backend")
+    if args.cents == "off" and (args.microtones != "off" or args.midi_cents != "off"):
+        raise SystemExit("--microtones and --midi-cents need --cents measure")
     args.compound = args.compound or ("off" if args.beats == "fixed" else {False: "off", True: "on", "auto": "auto"}[DEFAULT_COMPOUND])
 
     print(f"Transcribing {input_wav} with backend {backend}...")
@@ -162,11 +174,31 @@ def transcribe(args):
     data = load_json(tmp_json)
     notes = sorted(data["notes"], key=lambda n: (n["onset"], n["pitch"]))
     source = f"{backend} backend on {input_wav}"
+    cents = None
+    if args.cents == "measure":
+        from mt.score.cents import load_mono, measure_cents, tuning_markdown, tuning_summary
+
+        print("Measuring cents...")
+        samples, sr = load_mono(input_wav)
+        cents = measure_cents(samples, sr, notes, pedal=data.get("pedal"))
+        summary = tuning_summary(notes, cents)
+        with open(os.path.join(output_dir, "tuning.json"), "w", encoding="utf-8") as f:
+            json.dump(summary, f, indent=1, ensure_ascii=False)
+            f.write("\n")
+        with open(os.path.join(output_dir, "tuning.md"), "w", encoding="utf-8") as f:
+            f.write(tuning_markdown(summary))
+        share = 100.0 * summary["measured"] / summary["notes"] if summary["notes"] else 0.0
+        print(f"tuning: offset {summary['offset_cents']:+.2f} cents, A4 = {summary['a4_hz']:.3f} Hz, "
+              f"measured {summary['measured']} of {summary['notes']} notes ({share:.1f} %)")
     if args.beats == "fixed":
         # Fixed-BPM baseline -> score JSON -> MusicXML / MIDI
         print(f"Scoring notes with BPM {bpm}...")
         doc = fixed_bpm_score(notes, bpm=bpm, hand_split_pitch=hand_split)
         doc["source"]["notes"] = source
+        if cents is not None:
+            from mt.score.cents import attach_cents
+
+            attach_cents(doc, notes, cents)
     else:
         beat_info = None
         if args.beats != "midi":
@@ -181,7 +213,7 @@ def transcribe(args):
         doc = make_score(notes, beat_info, hands=args.hands, source=source, meter=args.meter, beat_fix=beat_fix,
                          triplets=args.triplets, voices=args.voices, max_gap=args.max_gap, compound=compound_arg(args.compound), compound_threshold=args.compound_threshold,
                          pulse_group=args.pulse_group, compound_bar=args.compound_bar,
-                         pedal=None if args.no_pedal else data.get("pedal"), offsets=args.offsets)
+                         pedal=None if args.no_pedal else data.get("pedal"), offsets=args.offsets, cents=cents)
         if beat_info is not None:
             doc["source"]["method"] = (f"beats={args.beats}" + (f"+downbeats:{args.downbeats_from}" if args.downbeats_from else "") + f";hands={args.hands};meter={args.meter}"
                                        + (f";beat_fix={beat_fix}" if beat_fix else "")
@@ -195,9 +227,16 @@ def transcribe(args):
     xml_path = os.path.join(output_dir, "out.musicxml")
     os.replace(tmp_json, notes_json)
     save_score(doc, score_json)
-    write_midi(doc, midi_path, velocities=velocities, tempo=args.midi_tempo)
+    midi_report = {}
+    write_midi(doc, midi_path, velocities=velocities, tempo=args.midi_tempo, midi_cents=args.midi_cents, midi_report=midi_report)
     pedal_report = {}
-    write_musicxml(doc, xml_path, pedal_marks=args.pedal_marks, pedal_report=pedal_report)
+    microtone_report = {}
+    write_musicxml(doc, xml_path, pedal_marks=args.pedal_marks, pedal_report=pedal_report, microtones=args.microtones, microtone_report=microtone_report)
+    if args.microtones == "quarter":
+        print(f"microtones: {microtone_report.get('quarter', 0)} notes written a quarter tone away from their key")
+    if args.midi_cents == "bend":
+        print(f"midi pitch bend: {midi_report.get('bent', 0)} notes bent on {midi_report.get('channels', 0)} extra channels "
+              f"({midi_report.get('overflow', 0)} without bend: no channel free, of {midi_report.get('candidates', 0)} candidates)")
     if args.pedal_marks:
         print(f"pedal marks: {pedal_report.get('marks', 0)} written from {pedal_report.get('spans', 0)} spans "
               f"({pedal_report.get('absorbed', 0)} absorbed, {pedal_report.get('dropped', 0)} dropped, {pedal_report.get('touching', 0)} touching)")
@@ -208,7 +247,7 @@ def transcribe(args):
     for name, path in output_files.items():
         print(f"  {name}: {path}")
 
-    problems = check_musicxml(xml_path, doc)
+    problems = check_musicxml(xml_path, doc, microtones=args.microtones)
     if problems:
         print("check: FAILED")
         for p in problems:

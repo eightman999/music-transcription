@@ -14,6 +14,7 @@ GRID_MODS = frozenset({0, 3, 4, 6, 8, 9})
 COMPOUND_GRID_MODS = frozenset({0, 2, 4, 6, 8, 10})  # compound meters: eighths and sixteenths of a dotted-quarter beat
 SIMPLE_NUMERATORS = (2, 3, 4)
 COMPOUND_NUMERATORS = (6, 9, 12)
+CENTS_RANGE = 70.0  # optional per-note "cents" (stage 10a): -70..70
 _REQUIRED_KEYS = ("source", "time_signature", "key_fifths", "beats", "first_downbeat", "notes")
 _NOTE_KEYS = ("src", "pitch", "onset_tick", "dur_tick", "staff")
 
@@ -117,6 +118,8 @@ def validate_score(doc: Dict[str, Any]) -> None:
             errors.append(f"notes[{i}].staff must be 1 or 2, got {n['staff']}")
         if "voice" in n and (not _is_int(n["voice"]) or n["voice"] not in (1, 2)):
             errors.append(f"notes[{i}].voice must be 1 or 2, got {n['voice']!r}")
+        if "cents" in n and (not _is_num(n["cents"]) or not -CENTS_RANGE <= n["cents"] <= CENTS_RANGE):
+            errors.append(f"notes[{i}].cents must be a finite number in -{CENTS_RANGE:g}..{CENTS_RANGE:g}, got {n['cents']!r}")
         if n["dur_tick"] < 1:
             errors.append(f"notes[{i}].dur_tick must be >= 1, got {n['dur_tick']}")
         if n["onset_tick"] < 0:
@@ -156,6 +159,21 @@ def validate_score(doc: Dict[str, Any]) -> None:
                     errors.append(f"pedal must be sorted and not overlapping: pedal[{i}] starts at {sp[0]} before {prev_off}")
                     break
                 prev_off = sp[1]
+
+    # tuning (optional, stage 10a): the summary of the measured cents
+    if "tuning" in doc:
+        tun = doc["tuning"]
+        if not isinstance(tun, dict):
+            errors.append("tuning must be a dict")
+        else:
+            for k in ("offset_cents", "a4_hz", "spread_50", "spread_90"):
+                if k in tun and not _is_num(tun[k]):
+                    errors.append(f"tuning.{k} must be a finite number, got {tun[k]!r}")
+            for k in ("measured", "notes"):
+                if k in tun and (not _is_int(tun[k]) or tun[k] < 0):
+                    errors.append(f"tuning.{k} must be a non-negative integer, got {tun[k]!r}")
+            if "offset_cents" not in tun:
+                errors.append("tuning must have key 'offset_cents'")
 
     for a, b in zip(well_formed, well_formed[1:]):
         if b == a + 1 and (notes[b]["onset_tick"], notes[b]["pitch"]) < (

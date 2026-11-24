@@ -154,10 +154,18 @@ def _check_pedal_marks(path, problems: List[str]) -> None:
             problems.append(f"part {pi}: pedal mark started and never stopped")
 
 
-def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[str]:
+def _sounding_pitch(pitch):
+    """Pitch of a music21 pitch as written: the MIDI number (int), or MIDI number + 0.5 for a quarter-tone alteration."""
+    ps = float(pitch.ps)
+    return int(ps) if ps == int(ps) else ps
+
+
+def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False, microtones: str = "off") -> List[str]:
     """Return a list of problems (empty list = file is consistent with doc).
 
-    With musescore=True the file must also load in MuseScore (skipped if `mscore` is not installed)."""
+    With musescore=True the file must also load in MuseScore (skipped if `mscore` is not installed).
+    With microtones="quarter" (stage 10a) a note whose deviation is at least 25 cents is expected a quarter tone above / below its
+    detected pitch (`mt.score.cents.quarter_steps`), every other note at its detected pitch; with "off" every note at its pitch."""
     from music21 import converter, chord, note, stream, meter, key
 
     problems: List[str] = []
@@ -210,9 +218,16 @@ def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[s
     expected_on = Counter()
     expected_full = Counter()
     expected_voice2 = {}  # (staff, written measure index) of every voice-2 event piece
+    if microtones == "quarter":
+        from mt.score.cents import quarter_steps
+
+        steps = quarter_steps(doc)
+    else:
+        steps = {}
     for (staff, voice), evs in to_events(doc).items():
         for ev in evs:
-            for p in ev["pitches"]:
+            for p0, sr in zip(ev["pitches"], ev["srcs"]):
+                p = p0 + 0.5 * steps[sr] if sr in steps else p0
                 expected_on[(staff, voice, p, ev["onset_tick"] + shift)] += 1
                 expected_full[(staff, voice, p, ev["onset_tick"] + shift, ev["dur_tick"])] += 1
             if voice == 2:
@@ -257,7 +272,7 @@ def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[s
                 continue
             members = list(el.notes) if isinstance(el, chord.Chord) else [el]
             for n_ in members:
-                pm = n_.pitch.midi
+                pm = _sounding_pitch(n_.pitch)
                 key_ = (vi, pm)
                 tp = n_.tie.type if n_.tie is not None else None
                 if tp in ("continue", "stop") and key_ in open_chain and open_chain[key_][0] + open_chain[key_][1] == on:
@@ -318,8 +333,9 @@ def main(argv=None) -> int:
     ap.add_argument("musicxml")
     ap.add_argument("score_json")
     ap.add_argument("--musescore", action="store_true", help="also require that MuseScore (mscore) loads the file")
+    ap.add_argument("--microtones", choices=["off", "quarter"], default="off", help="expect quarter-tone accidentals (write --microtones quarter)")
     args = ap.parse_args(argv)
-    problems = check_musicxml(args.musicxml, load_score(args.score_json), musescore=args.musescore)
+    problems = check_musicxml(args.musicxml, load_score(args.score_json), musescore=args.musescore, microtones=args.microtones)
     if problems:
         for p in problems:
             print(p)
