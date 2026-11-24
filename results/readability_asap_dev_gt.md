@@ -6,8 +6,6 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 
 | Piece | Method | triplet_precision | triplet_recall | triplet_f1 | notevalue_acc | notevalue_short | notevalue_long | notevalue_acc_long | voice_link_p | voice_link_r | voice_link_f1 | triplet est (ok/n) | triplet ref (found/n) | dur n (excl, dropped) | voice links est/ref/ok |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Beethoven__Piano_Sonatas__16-1__BuiJL02M | oracle | 0.000 | - | - | 0.656 | 0.314 | 0.030 | 0.077 | 0.658 | 0.697 | 0.677 | 0/11 | 0/0 | 3183 (0, 0) | 4964/4690/3268 |
-| Beethoven__Piano_Sonatas__16-1__BuiJL02M | ours_default | 0.000 | - | - | 0.647 | 0.314 | 0.039 | 0.050 | 0.654 | 0.711 | 0.681 | 0/11 | 0/0 | 3183 (0, 0) | 5102/4690/3336 |
 | Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_t0_single_g3 | 0.000 | - | - | 0.647 | 0.314 | 0.039 | 0.050 | 0.654 | 0.711 | 0.681 | 0/11 | 0/0 | 3183 (0, 0) | 5102/4690/3336 |
 | Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_none_single_g3 | - | - | - | 0.656 | 0.309 | 0.035 | 0.054 | 0.655 | 0.711 | 0.682 | 0/0 | 0/0 | 3183 (0, 0) | 5093/4690/3335 |
 | Beethoven__Piano_Sonatas__16-1__BuiJL02M | rd_both_single_g3 | 0.000 | - | - | 0.653 | 0.310 | 0.037 | 0.054 | 0.654 | 0.711 | 0.681 | 0/2 | 0/0 | 3183 (0, 0) | 5095/4690/3334 |
@@ -28,8 +26,8 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 | Beethoven__Piano_Sonatas__16-1__BuiJL02M | ord_both_sustain6_g3 | 0.000 | - | - | 0.663 | 0.300 | 0.038 | 0.150 | 0.674 | 0.701 | 0.687 | 0/1 | 0/0 | 3183 (0, 0) | 4879/4690/3289 |
 | Beethoven__Piano_Sonatas__16-1__BuiJL02M | ord_both_sustain6_g6 | 0.000 | - | - | 0.670 | 0.271 | 0.058 | 0.202 | 0.674 | 0.701 | 0.687 | 0/1 | 0/0 | 3183 (0, 0) | 4879/4690/3289 |
 | Beethoven__Piano_Sonatas__16-1__BuiJL02M | ord_both_sustain6_g12 | 0.000 | - | - | 0.704 | 0.169 | 0.126 | 0.426 | 0.674 | 0.701 | 0.687 | 0/1 | 0/0 | 3183 (0, 0) | 4879/4690/3289 |
-| Beethoven__Piano_Sonatas__18-1__LeungR02M | oracle | 0.615 | 0.667 | 0.640 | 0.714 | 0.253 | 0.032 | 0.319 | 0.719 | 0.809 | 0.762 | 8/13 | 8/12 | 2932 (15, 1) | 4665/4146/3355 |
-| Beethoven__Piano_Sonatas__18-1__LeungR02M | ours_default | 0.316 | 0.500 | 0.387 | 0.686 | 0.268 | 0.046 | 0.288 | 0.715 | 0.781 | 0.746 | 6/19 | 6/12 | 2932 (15, 0) | 4532/4146/3239 |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | oracle | 0.000 | - | - | 0.700 | 0.182 | 0.118 | 0.347 | 0.659 | 0.696 | 0.677 | 0/1 | 0/0 | 3183 (0, 0) | 4958/4690/3265 |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | ours_default | 0.000 | - | - | 0.690 | 0.184 | 0.126 | 0.326 | 0.654 | 0.711 | 0.681 | 0/2 | 0/0 | 3183 (0, 0) | 5095/4690/3334 |
 | Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_t0_single_g3 | 0.316 | 0.500 | 0.387 | 0.686 | 0.268 | 0.046 | 0.288 | 0.715 | 0.781 | 0.746 | 6/19 | 6/12 | 2932 (15, 0) | 4532/4146/3239 |
 | Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_none_single_g3 | - | 0.000 | - | 0.683 | 0.270 | 0.046 | 0.288 | 0.714 | 0.780 | 0.745 | 0/0 | 0/12 | 2932 (15, 0) | 4533/4146/3235 |
 | Beethoven__Piano_Sonatas__18-1__LeungR02M | rd_both_single_g3 | 0.667 | 0.500 | 0.571 | 0.689 | 0.266 | 0.045 | 0.288 | 0.714 | 0.781 | 0.746 | 6/9 | 6/12 | 2932 (15, 0) | 4531/4146/3236 |
@@ -50,8 +48,8 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 | Beethoven__Piano_Sonatas__18-1__LeungR02M | ord_both_sustain6_g3 | 0.889 | 0.667 | 0.762 | 0.704 | 0.250 | 0.045 | 0.337 | 0.725 | 0.796 | 0.758 | 8/9 | 8/12 | 2932 (15, 1) | 4553/4146/3299 |
 | Beethoven__Piano_Sonatas__18-1__LeungR02M | ord_both_sustain6_g6 | 0.889 | 0.667 | 0.762 | 0.759 | 0.179 | 0.061 | 0.555 | 0.725 | 0.796 | 0.758 | 8/9 | 8/12 | 2932 (15, 1) | 4553/4146/3299 |
 | Beethoven__Piano_Sonatas__18-1__LeungR02M | ord_both_sustain6_g12 | 0.889 | 0.667 | 0.762 | 0.760 | 0.126 | 0.114 | 0.597 | 0.725 | 0.796 | 0.758 | 8/9 | 8/12 | 2932 (15, 1) | 4553/4146/3299 |
-| Beethoven__Piano_Sonatas__5-1__Colafelice02M | oracle | 0.170 | 0.471 | 0.250 | 0.608 | 0.351 | 0.042 | 0.422 | 0.797 | 0.864 | 0.829 | 8/47 | 8/17 | 2000 (0, 0) | 2794/2578/2228 |
-| Beethoven__Piano_Sonatas__5-1__Colafelice02M | ours_default | 0.000 | 0.000 | 0.000 | 0.034 | 0.953 | 0.011 | 0.001 | 0.606 | 0.773 | 0.679 | 0/99 | 0/17 | 2000 (0, 5) | 3288/2578/1992 |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | oracle | 0.889 | 0.667 | 0.762 | 0.773 | 0.134 | 0.092 | 0.574 | 0.719 | 0.809 | 0.762 | 8/9 | 8/12 | 2932 (15, 1) | 4665/4146/3355 |
+| Beethoven__Piano_Sonatas__18-1__LeungR02M | ours_default | 0.667 | 0.500 | 0.571 | 0.716 | 0.158 | 0.126 | 0.441 | 0.714 | 0.781 | 0.746 | 6/9 | 6/12 | 2932 (15, 0) | 4531/4146/3236 |
 | Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_t0_single_g3 | 0.000 | 0.000 | 0.000 | 0.034 | 0.953 | 0.011 | 0.001 | 0.606 | 0.773 | 0.679 | 0/99 | 0/17 | 2000 (0, 5) | 3288/2578/1992 |
 | Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_none_single_g3 | - | 0.000 | - | 0.042 | 0.949 | 0.006 | 0.001 | 0.602 | 0.743 | 0.665 | 0/0 | 0/17 | 2000 (0, 6) | 3183/2578/1916 |
 | Beethoven__Piano_Sonatas__5-1__Colafelice02M | rd_both_single_g3 | 0.000 | 0.000 | 0.000 | 0.035 | 0.952 | 0.010 | 0.001 | 0.607 | 0.767 | 0.678 | 0/75 | 0/17 | 2000 (0, 6) | 3260/2578/1978 |
@@ -72,8 +70,8 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 | Beethoven__Piano_Sonatas__5-1__Colafelice02M | ord_both_sustain6_g3 | 1.000 | 0.471 | 0.640 | 0.606 | 0.311 | 0.083 | 0.392 | 0.829 | 0.819 | 0.824 | 8/8 | 8/17 | 2000 (0, 0) | 2545/2578/2111 |
 | Beethoven__Piano_Sonatas__5-1__Colafelice02M | ord_both_sustain6_g6 | 1.000 | 0.471 | 0.640 | 0.661 | 0.246 | 0.092 | 0.501 | 0.829 | 0.819 | 0.824 | 8/8 | 8/17 | 2000 (0, 0) | 2545/2578/2111 |
 | Beethoven__Piano_Sonatas__5-1__Colafelice02M | ord_both_sustain6_g12 | 1.000 | 0.471 | 0.640 | 0.715 | 0.168 | 0.117 | 0.599 | 0.829 | 0.819 | 0.824 | 8/8 | 8/17 | 2000 (0, 0) | 2545/2578/2111 |
-| Chopin__Polonaises__53__Chon08M | oracle | 0.000 | - | - | 0.767 | 0.172 | 0.043 | 0.170 | 0.697 | 0.696 | 0.696 | 0/2 | 0/0 | 4666 (297, 86) | 9756/9765/6796 |
-| Chopin__Polonaises__53__Chon08M | ours_default | 0.000 | - | - | 0.707 | 0.188 | 0.082 | 0.109 | 0.684 | 0.675 | 0.680 | 0/16 | 0/0 | 4666 (297, 107) | 9642/9765/6596 |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | oracle | 1.000 | 0.471 | 0.640 | 0.748 | 0.199 | 0.053 | 0.633 | 0.797 | 0.864 | 0.829 | 8/8 | 8/17 | 2000 (0, 0) | 2793/2578/2227 |
+| Beethoven__Piano_Sonatas__5-1__Colafelice02M | ours_default | 0.000 | 0.000 | 0.000 | 0.054 | 0.921 | 0.022 | 0.034 | 0.607 | 0.767 | 0.678 | 0/75 | 0/17 | 2000 (0, 6) | 3260/2578/1978 |
 | Chopin__Polonaises__53__Chon08M | rd_t0_single_g3 | 0.000 | - | - | 0.707 | 0.188 | 0.082 | 0.109 | 0.684 | 0.675 | 0.680 | 0/16 | 0/0 | 4666 (297, 107) | 9642/9765/6596 |
 | Chopin__Polonaises__53__Chon08M | rd_none_single_g3 | - | - | - | 0.722 | 0.183 | 0.072 | 0.109 | 0.684 | 0.673 | 0.678 | 0/0 | 0/0 | 4666 (297, 107) | 9616/9765/6573 |
 | Chopin__Polonaises__53__Chon08M | rd_both_single_g3 | 0.000 | - | - | 0.712 | 0.186 | 0.079 | 0.109 | 0.684 | 0.675 | 0.679 | 0/10 | 0/0 | 4666 (297, 107) | 9635/9765/6589 |
@@ -94,8 +92,8 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 | Chopin__Polonaises__53__Chon08M | ord_both_sustain6_g3 | 0.000 | - | - | 0.769 | 0.160 | 0.052 | 0.273 | 0.703 | 0.692 | 0.697 | 0/1 | 0/0 | 4666 (297, 86) | 9620/9765/6760 |
 | Chopin__Polonaises__53__Chon08M | ord_both_sustain6_g6 | 0.000 | - | - | 0.770 | 0.143 | 0.068 | 0.375 | 0.703 | 0.692 | 0.697 | 0/1 | 0/0 | 4666 (297, 86) | 9620/9765/6760 |
 | Chopin__Polonaises__53__Chon08M | ord_both_sustain6_g12 | 0.000 | - | - | 0.774 | 0.120 | 0.087 | 0.422 | 0.703 | 0.692 | 0.697 | 0/1 | 0/0 | 4666 (297, 86) | 9620/9765/6760 |
-| Liszt__Concert_Etude_S145__1__Kleisen06M | oracle | 1.000 | 0.364 | 0.533 | 0.283 | 0.127 | 0.587 | 0.218 | 0.533 | 0.602 | 0.565 | 10/10 | 4/11 | 2832 (19, 9) | 4202/3721/2239 |
-| Liszt__Concert_Etude_S145__1__Kleisen06M | ours_default | 0.167 | 0.000 | 0.000 | 0.215 | 0.198 | 0.568 | 0.227 | 0.473 | 0.591 | 0.525 | 1/6 | 0/11 | 2832 (19, 52) | 4650/3721/2199 |
+| Chopin__Polonaises__53__Chon08M | oracle | 0.000 | - | - | 0.774 | 0.131 | 0.077 | 0.326 | 0.697 | 0.696 | 0.696 | 0/1 | 0/0 | 4666 (297, 86) | 9756/9765/6796 |
+| Chopin__Polonaises__53__Chon08M | ours_default | 0.000 | - | - | 0.716 | 0.155 | 0.106 | 0.249 | 0.684 | 0.675 | 0.679 | 0/10 | 0/0 | 4666 (297, 107) | 9635/9765/6589 |
 | Liszt__Concert_Etude_S145__1__Kleisen06M | rd_t0_single_g3 | 0.167 | 0.000 | 0.000 | 0.215 | 0.198 | 0.568 | 0.227 | 0.473 | 0.591 | 0.525 | 1/6 | 0/11 | 2832 (19, 52) | 4650/3721/2199 |
 | Liszt__Concert_Etude_S145__1__Kleisen06M | rd_none_single_g3 | - | 0.000 | - | 0.216 | 0.198 | 0.567 | 0.227 | 0.473 | 0.590 | 0.525 | 0/0 | 0/11 | 2832 (19, 52) | 4645/3721/2197 |
 | Liszt__Concert_Etude_S145__1__Kleisen06M | rd_both_single_g3 | 0.250 | 0.000 | 0.000 | 0.216 | 0.198 | 0.567 | 0.227 | 0.473 | 0.591 | 0.525 | 1/4 | 0/11 | 2832 (19, 52) | 4650/3721/2199 |
@@ -116,8 +114,8 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 | Liszt__Concert_Etude_S145__1__Kleisen06M | ord_both_sustain6_g3 | 1.000 | 0.364 | 0.533 | 0.269 | 0.122 | 0.605 | 0.210 | 0.520 | 0.576 | 0.547 | 10/10 | 4/11 | 2832 (19, 9) | 4127/3721/2145 |
 | Liszt__Concert_Etude_S145__1__Kleisen06M | ord_both_sustain6_g6 | 1.000 | 0.364 | 0.533 | 0.269 | 0.117 | 0.610 | 0.303 | 0.520 | 0.576 | 0.547 | 10/10 | 4/11 | 2832 (19, 9) | 4127/3721/2145 |
 | Liszt__Concert_Etude_S145__1__Kleisen06M | ord_both_sustain6_g12 | 1.000 | 0.364 | 0.533 | 0.276 | 0.100 | 0.621 | 0.529 | 0.520 | 0.576 | 0.547 | 10/10 | 4/11 | 2832 (19, 9) | 4127/3721/2145 |
-| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | oracle | 0.568 | 0.438 | 0.494 | 0.702 | 0.277 | 0.020 | 0.209 | 0.789 | 0.753 | 0.771 | 21/37 | 21/48 | 4039 (0, 4) | 6122/6413/4832 |
-| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | ours_default | 0.676 | 0.521 | 0.588 | 0.416 | 0.543 | 0.022 | 0.142 | 0.702 | 0.722 | 0.712 | 25/37 | 25/48 | 4039 (0, 79) | 6594/6413/4629 |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | oracle | 1.000 | 0.364 | 0.533 | 0.294 | 0.105 | 0.597 | 0.546 | 0.533 | 0.602 | 0.565 | 10/10 | 4/11 | 2832 (19, 9) | 4202/3721/2239 |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | ours_default | 0.250 | 0.000 | 0.000 | 0.216 | 0.191 | 0.575 | 0.269 | 0.473 | 0.591 | 0.525 | 1/4 | 0/11 | 2832 (19, 52) | 4650/3721/2199 |
 | Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_t0_single_g3 | 0.676 | 0.521 | 0.588 | 0.416 | 0.543 | 0.022 | 0.142 | 0.702 | 0.722 | 0.712 | 25/37 | 25/48 | 4039 (0, 79) | 6594/6413/4629 |
 | Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_none_single_g3 | - | 0.000 | - | 0.406 | 0.551 | 0.024 | 0.143 | 0.702 | 0.722 | 0.712 | 0/0 | 0/48 | 4039 (0, 79) | 6595/6413/4628 |
 | Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | rd_both_single_g3 | 0.926 | 0.521 | 0.667 | 0.417 | 0.542 | 0.021 | 0.143 | 0.702 | 0.722 | 0.712 | 25/27 | 25/48 | 4039 (0, 79) | 6594/6413/4629 |
@@ -138,8 +136,8 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 | Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | ord_both_sustain6_g3 | 1.000 | 0.438 | 0.609 | 0.692 | 0.268 | 0.039 | 0.203 | 0.789 | 0.751 | 0.770 | 21/21 | 21/48 | 4039 (0, 4) | 6108/6413/4818 |
 | Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | ord_both_sustain6_g6 | 1.000 | 0.438 | 0.609 | 0.742 | 0.197 | 0.060 | 0.460 | 0.789 | 0.751 | 0.770 | 21/21 | 21/48 | 4039 (0, 4) | 6108/6413/4818 |
 | Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | ord_both_sustain6_g12 | 1.000 | 0.438 | 0.609 | 0.775 | 0.112 | 0.112 | 0.631 | 0.789 | 0.751 | 0.770 | 21/21 | 21/48 | 4039 (0, 4) | 6108/6413/4818 |
-| Schumann__Toccata__DupreeF13M | oracle | 0.000 | - | - | 0.801 | 0.170 | 0.029 | 0.037 | 0.553 | 0.717 | 0.624 | 0/3 | 0/0 | 5778 (6, 0) | 9827/7572/5432 |
-| Schumann__Toccata__DupreeF13M | ours_default | 0.000 | - | - | 0.777 | 0.173 | 0.049 | 0.069 | 0.536 | 0.694 | 0.605 | 0/20 | 0/0 | 5778 (6, 6) | 9806/7572/5255 |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | oracle | 1.000 | 0.438 | 0.609 | 0.792 | 0.129 | 0.078 | 0.586 | 0.789 | 0.752 | 0.770 | 21/21 | 21/48 | 4039 (0, 4) | 6115/6413/4823 |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | ours_default | 0.926 | 0.521 | 0.667 | 0.449 | 0.470 | 0.061 | 0.301 | 0.702 | 0.722 | 0.712 | 25/27 | 25/48 | 4039 (0, 79) | 6594/6413/4629 |
 | Schumann__Toccata__DupreeF13M | rd_t0_single_g3 | 0.000 | - | - | 0.777 | 0.173 | 0.049 | 0.069 | 0.536 | 0.694 | 0.605 | 0/20 | 0/0 | 5778 (6, 6) | 9806/7572/5255 |
 | Schumann__Toccata__DupreeF13M | rd_none_single_g3 | - | - | - | 0.786 | 0.171 | 0.042 | 0.078 | 0.535 | 0.691 | 0.603 | 0/0 | 0/0 | 5778 (6, 7) | 9766/7572/5229 |
 | Schumann__Toccata__DupreeF13M | rd_both_single_g3 | 0.000 | - | - | 0.779 | 0.172 | 0.048 | 0.078 | 0.535 | 0.691 | 0.603 | 0/11 | 0/0 | 5778 (6, 6) | 9777/7572/5231 |
@@ -160,8 +158,8 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 | Schumann__Toccata__DupreeF13M | ord_both_sustain6_g3 | - | - | - | 0.800 | 0.161 | 0.039 | 0.080 | 0.557 | 0.714 | 0.626 | 0/0 | 0/0 | 5778 (6, 0) | 9714/7572/5409 |
 | Schumann__Toccata__DupreeF13M | ord_both_sustain6_g6 | - | - | - | 0.799 | 0.151 | 0.050 | 0.178 | 0.557 | 0.714 | 0.626 | 0/0 | 0/0 | 5778 (6, 0) | 9714/7572/5409 |
 | Schumann__Toccata__DupreeF13M | ord_both_sustain6_g12 | - | - | - | 0.801 | 0.147 | 0.052 | 0.213 | 0.557 | 0.714 | 0.626 | 0/0 | 0/0 | 5778 (6, 0) | 9714/7572/5409 |
-| Schumann__Toccata_repeat__WangY07M | oracle | 0.000 | - | - | 0.814 | 0.151 | 0.035 | 0.056 | 0.517 | 0.698 | 0.594 | 0/7 | 0/0 | 2260 (0, 1) | 3351/2480/1731 |
-| Schumann__Toccata_repeat__WangY07M | ours_default | 0.000 | - | - | 0.780 | 0.152 | 0.065 | 0.048 | 0.474 | 0.673 | 0.556 | 0/23 | 0/0 | 2260 (0, 6) | 3521/2480/1668 |
+| Schumann__Toccata__DupreeF13M | oracle | - | - | - | 0.805 | 0.154 | 0.041 | 0.184 | 0.553 | 0.717 | 0.624 | 0/0 | 0/0 | 5778 (6, 0) | 9827/7572/5432 |
+| Schumann__Toccata__DupreeF13M | ours_default | 0.000 | - | - | 0.778 | 0.157 | 0.063 | 0.144 | 0.535 | 0.691 | 0.603 | 0/11 | 0/0 | 5778 (6, 6) | 9777/7572/5231 |
 | Schumann__Toccata_repeat__WangY07M | rd_t0_single_g3 | 0.000 | - | - | 0.780 | 0.152 | 0.065 | 0.048 | 0.474 | 0.673 | 0.556 | 0/23 | 0/0 | 2260 (0, 6) | 3521/2480/1668 |
 | Schumann__Toccata_repeat__WangY07M | rd_none_single_g3 | - | - | - | 0.799 | 0.148 | 0.051 | 0.048 | 0.475 | 0.672 | 0.557 | 0/0 | 0/0 | 2260 (0, 6) | 3511/2480/1667 |
 | Schumann__Toccata_repeat__WangY07M | rd_both_single_g3 | 0.000 | - | - | 0.786 | 0.147 | 0.064 | 0.048 | 0.474 | 0.673 | 0.556 | 0/18 | 0/0 | 2260 (0, 6) | 3521/2480/1668 |
@@ -182,13 +180,13 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 | Schumann__Toccata_repeat__WangY07M | ord_both_sustain6_g3 | 0.000 | - | - | 0.817 | 0.134 | 0.049 | 0.103 | 0.526 | 0.696 | 0.599 | 0/1 | 0/0 | 2260 (0, 1) | 3284/2480/1726 |
 | Schumann__Toccata_repeat__WangY07M | ord_both_sustain6_g6 | 0.000 | - | - | 0.806 | 0.124 | 0.069 | 0.143 | 0.526 | 0.696 | 0.599 | 0/1 | 0/0 | 2260 (0, 1) | 3284/2480/1726 |
 | Schumann__Toccata_repeat__WangY07M | ord_both_sustain6_g12 | 0.000 | - | - | 0.807 | 0.118 | 0.075 | 0.159 | 0.526 | 0.696 | 0.599 | 0/1 | 0/0 | 2260 (0, 1) | 3284/2480/1726 |
+| Schumann__Toccata_repeat__WangY07M | oracle | 0.000 | - | - | 0.808 | 0.136 | 0.055 | 0.127 | 0.516 | 0.697 | 0.593 | 0/1 | 0/0 | 2260 (0, 1) | 3350/2480/1729 |
+| Schumann__Toccata_repeat__WangY07M | ours_default | 0.000 | - | - | 0.792 | 0.129 | 0.076 | 0.222 | 0.474 | 0.673 | 0.556 | 0/18 | 0/0 | 2260 (0, 6) | 3521/2480/1668 |
 
 ## Mean over pieces
 
 | Method | pieces | triplet_precision | triplet_recall | triplet_f1 | notevalue_acc | notevalue_short | notevalue_long | notevalue_acc_long | voice_link_p | voice_link_r | voice_link_f1 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| oracle | 8 | 0.294 | 0.485 | 0.479 | 0.668 | 0.227 | 0.102 | 0.188 | 0.658 | 0.730 | 0.690 |
-| ours_default | 8 | 0.145 | 0.255 | 0.244 | 0.533 | 0.348 | 0.110 | 0.117 | 0.605 | 0.703 | 0.648 |
 | rd_t0_single_g3 | 8 | 0.145 | 0.255 | 0.244 | 0.533 | 0.348 | 0.110 | 0.117 | 0.605 | 0.703 | 0.648 |
 | rd_none_single_g3 | 8 | - | 0.000 | - | 0.539 | 0.347 | 0.106 | 0.118 | 0.605 | 0.698 | 0.646 |
 | rd_both_single_g3 | 8 | 0.230 | 0.255 | 0.310 | 0.536 | 0.347 | 0.109 | 0.118 | 0.605 | 0.701 | 0.648 |
@@ -209,13 +207,13 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 | ord_both_sustain6_g3 | 8 | 0.556 | 0.485 | 0.636 | 0.665 | 0.213 | 0.119 | 0.219 | 0.665 | 0.718 | 0.689 |
 | ord_both_sustain6_g6 | 8 | 0.556 | 0.485 | 0.636 | 0.685 | 0.179 | 0.134 | 0.340 | 0.665 | 0.718 | 0.689 |
 | ord_both_sustain6_g12 | 8 | 0.556 | 0.485 | 0.636 | 0.701 | 0.132 | 0.163 | 0.447 | 0.665 | 0.718 | 0.689 |
+| oracle | 8 | 0.556 | 0.485 | 0.636 | 0.712 | 0.147 | 0.139 | 0.415 | 0.658 | 0.729 | 0.690 |
+| ours_default | 8 | 0.230 | 0.255 | 0.310 | 0.552 | 0.296 | 0.144 | 0.248 | 0.605 | 0.701 | 0.648 |
 
 ## Pooled counts
 
 | Method | triplet est ok/n | pooled P | triplet ref found/n | pooled R | dur n (excluded, dropped) | acc_long n | link est/ref/ok |
 |---|---|---|---|---|---|---|---|
-| oracle | 47/130 | 0.362 | 41/88 | 0.466 | 27690 (337, 101) | 4490 | 45681/41365/29881 |
-| ours_default | 32/231 | 0.139 | 31/88 | 0.352 | 27690 (337, 255) | 4490 | 47135/41365/28914 |
 | rd_t0_single_g3 | 32/231 | 0.139 | 31/88 | 0.352 | 27690 (337, 255) | 4490 | 47135/41365/28914 |
 | rd_none_single_g3 | 0/0 | - | 0/88 | 0.000 | 27690 (337, 257) | 4490 | 46942/41365/28780 |
 | rd_both_single_g3 | 32/156 | 0.205 | 31/88 | 0.352 | 27690 (337, 256) | 4490 | 47063/41365/28864 |
@@ -236,14 +234,14 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 | ord_both_sustain6_g3 | 47/51 | 0.922 | 41/88 | 0.466 | 27690 (337, 101) | 4490 | 44830/41365/29557 |
 | ord_both_sustain6_g6 | 47/51 | 0.922 | 41/88 | 0.466 | 27690 (337, 101) | 4490 | 44830/41365/29557 |
 | ord_both_sustain6_g12 | 47/51 | 0.922 | 41/88 | 0.466 | 27690 (337, 101) | 4490 | 44830/41365/29557 |
+| oracle | 47/51 | 0.922 | 41/88 | 0.466 | 27690 (337, 101) | 4490 | 45666/41365/29866 |
+| ours_default | 32/156 | 0.205 | 31/88 | 0.352 | 27690 (337, 256) | 4490 | 47063/41365/28864 |
 
 ## MusicXML statistics per 100 notes (pooled over in-scope pieces)
 
 | Source | notes (total) | rests | rests_measure | tie_starts | tuplet_starts | measures | measures_multi_voice |
 |---|---|---|---|---|---|---|---|
 | reference | 35046 | 7.84 | 0.00 | 3.38 | 1.54 | 5.67 | 3.08 |
-| oracle | 36744 | 8.46 | 0.39 | 2.96 | 0.51 | 5.67 | 0.00 |
-| ours_default | 36550 | 7.16 | 0.44 | 3.06 | 0.92 | 5.47 | 0.00 |
 | rd_t0_single_g3 | 36550 | 7.16 | 0.44 | 3.06 | 0.92 | 5.47 | 0.00 |
 | rd_none_single_g3 | 36549 | 7.03 | 0.44 | 3.12 | 0.00 | 5.47 | 0.00 |
 | rd_both_single_g3 | 36550 | 7.10 | 0.44 | 3.06 | 0.65 | 5.47 | 0.00 |
@@ -264,3 +262,5 @@ Pieces with time-signature denominator 4 only; means are macro means over those 
 | ord_both_sustain6_g3 | 36744 | 12.72 | 0.39 | 5.69 | 0.19 | 5.67 | 2.09 |
 | ord_both_sustain6_g6 | 36744 | 10.21 | 0.39 | 6.52 | 0.19 | 5.67 | 2.09 |
 | ord_both_sustain6_g12 | 36744 | 7.23 | 0.39 | 7.86 | 0.19 | 5.67 | 2.09 |
+| oracle | 36744 | 3.73 | 0.39 | 4.77 | 0.21 | 5.67 | 0.00 |
+| ours_default | 36550 | 2.98 | 0.44 | 5.14 | 0.70 | 5.47 | 0.00 |

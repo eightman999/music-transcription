@@ -195,6 +195,11 @@ PLAN.md 4.5 に基づく採用条件:
   文書化したコマンドは
   `.venv/bin/python -m mt.cli transcribe in.wav --backend transkun --beats beat_this_dbn --downbeats-from beat_this -o out/`
   (`--beat-checkpoint <fold名>` で保留 fold を指定。`ours_default` は同じ構成を評価する)。
+- stage 6c (読みやすさ): 三連符の規則 (`--triplets t0|both|none`)、1 譜表の声部 (`--voices single|sustain3|sustain6`)、隙間埋め (`--max-gap N`) を
+  `rd_<triplets>_<voices>_g<gap>` 変種 (正解拍版は `ord_...`) として開発セットの範囲内 8 曲で機械的に選んだ (指標は `mt/score/readability.py`、
+  参照ラベルは `scripts/add_score_labels.py` が `data/<set>/<slug>.labels.json` に書く)。選択は `triplets=both, voices=single, max_gap=12`
+  (`make_score` / CLI の既定値、`results/readability_choice.json`)。前の既定値は `rd_t0_single_g3`。asap5 は選択後に一度だけ評価。
+  `eval_score.py` / `eval_readability.py` の `--merge` は既存の結果ファイルの他の手法を残す。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)

@@ -175,15 +175,26 @@ def test_beat_fix_rejects_unknown_value():
 import itertools
 
 
-def test_defaults_do_not_change_the_document():
+def test_defaults_are_the_stage_6c_choice():
     truth = true_piece()
     notes = render(truth, 0.012)
     beats = [T0 - SP + i * SP for i in range(16 * 4 + 2)]
     info = {"beats": beats, "downbeats": beats[1::4], "name": "true"}
     a = make_score(notes, info)
-    b = make_score(notes, info, triplets="t0", voices="single", max_gap=3)
-    assert a == b
+    assert a == make_score(notes, info, triplets="both", voices="single", max_gap=12)
     assert a["source"]["method"] == "beats=true;hands=tracking;meter=global"
+    # the stage 5 default is spelled out
+    b = make_score(notes, info, triplets="t0", voices="single", max_gap=3)
+    assert b["source"]["method"] == "beats=true;hands=tracking;meter=global;triplets=t0;max_gap=3"
+
+
+def test_stage5_defaults_do_not_change_the_document():
+    truth = true_piece()
+    notes = render(truth, 0.012)
+    beats = [T0 - SP + i * SP for i in range(16 * 4 + 2)]
+    info = {"beats": beats, "downbeats": beats[1::4], "name": "true"}
+    a = make_score(notes, info, triplets="t0", max_gap=3)
+    assert a["source"]["method"] == "beats=true;hands=tracking;meter=global;triplets=t0;max_gap=3"
     assert all("voice" not in n for n in a["notes"])
 
 
@@ -193,8 +204,9 @@ def test_method_suffixes():
     beats = [T0 + i * SP for i in range(16 * 4 + 1)]
     info = {"beats": beats, "downbeats": beats[::4]}
     doc = make_score(notes, info, triplets="both", voices="sustain3", max_gap=6)
-    assert doc["source"]["method"] == "beats=given;hands=tracking;meter=global;triplets=both;voices=sustain3;max_gap=6"
-    assert make_score(notes, info, max_gap=12)["source"]["method"].endswith(";max_gap=12")
+    assert doc["source"]["method"] == "beats=given;hands=tracking;meter=global;voices=sustain3;max_gap=6"
+    assert make_score(notes, info, max_gap=3)["source"]["method"].endswith(";max_gap=3")
+    assert make_score(notes, info, triplets="none")["source"]["method"].endswith(";triplets=none")
 
 
 @pytest.mark.parametrize("kw", [{"triplets": "x"}, {"voices": "sustain9"}, {"max_gap": -1}])

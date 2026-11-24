@@ -18,7 +18,7 @@ from mt.backends import run_backend
 from mt.schema import load_json
 from mt.score.beats import load_beat_json
 from mt.score.fixed import fixed_bpm_score
-from mt.score.pipeline import make_score, method_suffix
+from mt.score.pipeline import DEFAULT_MAX_GAP, DEFAULT_TRIPLETS, DEFAULT_VOICES, make_score, method_suffix
 from mt.score.model import save_score
 from mt.score.write import write_midi, write_musicxml
 from mt.score.check import check_musescore_loads, check_musicxml
@@ -57,12 +57,12 @@ def main():
                                    help="Make the beat backend's output metrically consistent before the meter step "
                                         "(default: none)")
 
-    transcribe_parser.add_argument("--triplets", type=str, default="t0", choices=["t0", "both", "none"],
-                                   help="Triplet rule of the quantiser for --beats midi / backend (default: t0)")
-    transcribe_parser.add_argument("--voices", type=str, default="single", choices=["single", "sustain3", "sustain6"],
+    transcribe_parser.add_argument("--triplets", type=str, default=DEFAULT_TRIPLETS, choices=["t0", "both", "none"],
+                                   help="Triplet rule of the quantiser for --beats midi / backend (default: both)")
+    transcribe_parser.add_argument("--voices", type=str, default=DEFAULT_VOICES, choices=["single", "sustain3", "sustain6"],
                                    help="Voice assignment inside each staff (default: single)")
-    transcribe_parser.add_argument("--max-gap", type=int, default=3,
-                                   help="Close gaps of up to this many ticks between notes of one voice (default: 3)")
+    transcribe_parser.add_argument("--max-gap", type=int, default=DEFAULT_MAX_GAP,
+                                   help="Close gaps of up to this many ticks between notes of one voice (default: 12)")
 
     args = parser.parse_args()
     

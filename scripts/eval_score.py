@@ -44,6 +44,7 @@ VARIANTS = {
 ALL_METHODS = ALL_METHODS + list(VARIANTS)
 # stage 6c: readability variants `rd_<triplets>_<voices>_g<max_gap>` (default beat configuration) and `ord_...` (same options,
 # annotated beats as `oracle`). They are not in ALL_METHODS (a run without --methods would be huge); name them explicitly.
+LEGACY_READABILITY = {"triplets": "t0", "voices": "single", "max_gap": 3}  # make_score options of stage 5
 RD_RE = re.compile(r"^(rd|ord)_(t0|both|none)_(single|sustain3|sustain6)_g(\d+)$")
 
 
@@ -189,23 +190,25 @@ def run_piece(args) -> Dict[str, Any]:
     def build(m):
         if m == "fixed":
             return fixed_bpm_score(notes, 120)
+        # stage 6c: the older variants keep the stage 5 readability options (they are fixed comparison points);
+        # only `ours_default` and the annotated-beat `oracle*` follow the make_score defaults
         # variants are named explicitly so that the tables keep comparing fixed variants whatever the defaults are
-        fixed_v = {"meter": "global", "key_profile": "krumhansl"}
+        fixed_v = {"meter": "global", "key_profile": "krumhansl", **LEGACY_READABILITY}
         if m == "ours_midi":
             return make_score(notes, **fixed_v)
         if m == "ours_audio":
             return make_score(notes, beat_info(dataset, slug, ckpt), **fixed_v)
         if m == "ours_audio_anchored":
-            return make_score(notes, beat_info(dataset, slug, ckpt), meter="anchored", key_profile="krumhansl")
+            return make_score(notes, beat_info(dataset, slug, ckpt), meter="anchored", key_profile="krumhansl", **LEGACY_READABILITY)
         if m == "ours_audio_final0":
             return make_score(notes, beat_info(dataset, slug, "final0"), **fixed_v)
         if m == "ours_audio_final0_anchored":
-            return make_score(notes, beat_info(dataset, slug, "final0"), meter="anchored", key_profile="krumhansl")
+            return make_score(notes, beat_info(dataset, slug, "final0"), meter="anchored", key_profile="krumhansl", **LEGACY_READABILITY)
         if m == "ours_default":  # make_score defaults + held-out audio beats
             return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND))
         if m in VARIANTS:
             be, fix, mt_ = VARIANTS[m]
-            return make_score(notes, variant_beat_info(dataset, slug, ckpt, be), meter=mt_, key_profile="temperley", beat_fix=fix)
+            return make_score(notes, variant_beat_info(dataset, slug, ckpt, be), meter=mt_, key_profile="temperley", beat_fix=fix, **LEGACY_READABILITY)
         rd = parse_rd(m)
         if rd is not None:
             kind, trip, vo, gap = rd

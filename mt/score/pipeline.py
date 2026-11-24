@@ -12,10 +12,14 @@ from mt.score.tidy import tidy
 from mt.score.voices import VOICE_METHODS, assign_voices
 
 
-def method_suffix(triplets: str = "t0", voices: str = "single", max_gap: int = 3) -> str:
+# stage 6c: chosen on asap_dev (results/readability_choice.json); the stage 5 default was ("t0", "single", 3)
+DEFAULT_TRIPLETS, DEFAULT_VOICES, DEFAULT_MAX_GAP = "both", "single", 12
+
+
+def method_suffix(triplets: str = DEFAULT_TRIPLETS, voices: str = DEFAULT_VOICES, max_gap: int = DEFAULT_MAX_GAP) -> str:
     """Text appended to doc["source"]["method"] for each non-default stage 6b option."""
-    return (f";triplets={triplets}" if triplets != "t0" else "") + (f";voices={voices}" if voices != "single" else "") \
-        + (f";max_gap={max_gap}" if max_gap != 3 else "")
+    return (f";triplets={triplets}" if triplets != DEFAULT_TRIPLETS else "") + (f";voices={voices}" if voices != DEFAULT_VOICES else "") \
+        + (f";max_gap={max_gap}" if max_gap != DEFAULT_MAX_GAP else "")
 
 
 def make_score(
@@ -26,9 +30,9 @@ def make_score(
     meter: str = "global",  # stage 5d: chosen on asap_dev with the hybrid beat source (DBN beats + plain downbeats); stage 4g had anchored for plain beats
     key_profile: str = "temperley",  # adopted on asap5 gt (stage 4g; 5 pieces, no separate validation set)
     beat_fix: Optional[str] = None,  # None | "dedupe" | "unify" (stage 5b candidates; default unchanged)
-    triplets: str = "t0",  # stage 6b candidates (defaults unchanged): "t0" | "both" | "none"
-    voices: str = "single",  # "single" | "sustain3" | "sustain6"
-    max_gap: int = 3,  # tidy: close gaps of up to this many ticks
+    triplets: str = DEFAULT_TRIPLETS,  # stage 6c: "both" chosen on asap_dev; "t0" | "both" | "none"
+    voices: str = DEFAULT_VOICES,  # "single" | "sustain3" | "sustain6"
+    max_gap: int = DEFAULT_MAX_GAP,  # tidy: close gaps of up to this many ticks (stage 6c: 12)
 ) -> Dict[str, Any]:
     """Build a validated score JSON from note events (onset/offset in seconds).
 
