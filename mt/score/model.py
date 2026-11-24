@@ -138,6 +138,25 @@ def validate_score(doc: Dict[str, Any]) -> None:
                 f"(beats cover ticks 0..{(len(beats) - 1) * TICKS_PER_BEAT})"
             )
 
+    # pedal (optional, stage 9a): [[on_tick, off_tick], ...]
+    if "pedal" in doc:
+        ped = doc["pedal"]
+        if not isinstance(ped, list):
+            errors.append("pedal must be a list of [on_tick, off_tick]")
+        else:
+            prev_off = None
+            for i, sp in enumerate(ped):
+                if not (isinstance(sp, (list, tuple)) and len(sp) == 2 and all(_is_int(v) for v in sp)):
+                    errors.append(f"pedal[{i}] must be [on_tick, off_tick] of two integers")
+                    break
+                if not 0 <= sp[0] < sp[1]:
+                    errors.append(f"pedal[{i}] must satisfy 0 <= on < off, got {list(sp)}")
+                    break
+                if prev_off is not None and sp[0] < prev_off:
+                    errors.append(f"pedal must be sorted and not overlapping: pedal[{i}] starts at {sp[0]} before {prev_off}")
+                    break
+                prev_off = sp[1]
+
     for a, b in zip(well_formed, well_formed[1:]):
         if b == a + 1 and (notes[b]["onset_tick"], notes[b]["pitch"]) < (
             notes[a]["onset_tick"],

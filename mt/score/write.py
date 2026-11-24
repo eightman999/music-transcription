@@ -352,6 +352,10 @@ def write_midi(doc: Dict[str, Any], path, velocities: Optional[Dict[int, int]] =
             end=(n["onset_tick"] + n["dur_tick"]) * tick_sec,
         )
         (right if n["staff"] == 1 else left).notes.append(pn)
+    for inst in (right, left):  # sustain pedal (stage 9a): controller 64 on both instruments, same tick-to-time mapping as the notes
+        for on, off in doc.get("pedal", []):
+            inst.control_changes.append(pretty_midi.ControlChange(number=64, value=127, time=on * tick_sec))
+            inst.control_changes.append(pretty_midi.ControlChange(number=64, value=0, time=off * tick_sec))
     pm.instruments.append(right)
     pm.instruments.append(left)
     if tempo == "constant":

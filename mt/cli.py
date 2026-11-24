@@ -18,7 +18,7 @@ from mt.backends import run_backend
 from mt.schema import load_json
 from mt.score.beats import load_beat_json
 from mt.score.fixed import fixed_bpm_score
-from mt.score.pipeline import DEFAULT_COMPOUND, DEFAULT_COMPOUND_THRESHOLD, DEFAULT_MAX_GAP, DEFAULT_TRIPLETS, DEFAULT_VOICES, _compound_suffix, make_score, method_suffix
+from mt.score.pipeline import DEFAULT_COMPOUND, DEFAULT_COMPOUND_THRESHOLD, DEFAULT_MAX_GAP, DEFAULT_OFFSETS, DEFAULT_TRIPLETS, DEFAULT_VOICES, _compound_suffix, make_score, method_suffix
 from mt.score.model import save_score
 from mt.score.write import write_midi, write_musicxml
 from mt.score.check import check_musescore_loads, check_musicxml
@@ -64,6 +64,11 @@ def main():
     transcribe_parser.add_argument("--max-gap", type=int, default=DEFAULT_MAX_GAP,
                                    help="Close gaps of up to this many ticks between notes of one voice (default: 12)")
 
+    transcribe_parser.add_argument("--offsets", type=str, default=DEFAULT_OFFSETS, choices=["key", "pedal", "pedal_outer"],
+                                   help="Note ends: key-up time, or the sounding length with the sustain pedal for every note (pedal) "
+                                        "or for the outer lines only (pedal_outer) (default: " + DEFAULT_OFFSETS + ")")
+    transcribe_parser.add_argument("--no-pedal", action="store_true",
+                                   help="Do not pass the backend's sustain-pedal spans on (no pedal in the score JSON and the MIDI)")
     transcribe_parser.add_argument("--compound", nargs="?", const="on", default=None, choices=["off", "on", "auto"],
                                    help="Compound meter (6/8, 9/8, 12/8; the beats are dotted quarters): off (default), on, or auto "
                                         "(compound when the ternary share S3 of the beats reaches --compound-threshold); "
@@ -172,11 +177,12 @@ def transcribe(args):
         beat_fix = None if args.beat_fix == "none" else args.beat_fix
         doc = make_score(notes, beat_info, hands=args.hands, source=source, meter=args.meter, beat_fix=beat_fix,
                          triplets=args.triplets, voices=args.voices, max_gap=args.max_gap, compound=compound_arg(args.compound), compound_threshold=args.compound_threshold,
-                         pulse_group=args.pulse_group, compound_bar=args.compound_bar)
+                         pulse_group=args.pulse_group, compound_bar=args.compound_bar,
+                         pedal=None if args.no_pedal else data.get("pedal"), offsets=args.offsets)
         if beat_info is not None:
             doc["source"]["method"] = (f"beats={args.beats}" + (f"+downbeats:{args.downbeats_from}" if args.downbeats_from else "") + f";hands={args.hands};meter={args.meter}"
                                        + (f";beat_fix={beat_fix}" if beat_fix else "")
-                                       + method_suffix(args.triplets, args.voices, args.max_gap)
+                                       + method_suffix(args.triplets, args.voices, args.max_gap, args.offsets)
                                        + (f";pulse_group=3x{args.compound_bar}" if args.pulse_group == 3 else compound_suffix(compound_arg(args.compound), args.compound_threshold, doc)))
     velocities = {i: n["velocity"] for i, n in enumerate(notes)}
 

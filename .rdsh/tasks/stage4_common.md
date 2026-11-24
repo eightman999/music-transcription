@@ -67,3 +67,6 @@ Every method (ours and the baselines) is converted to this representation; the w
 - `src`: index of the note in the input note list (sorted by (onset, pitch)) from which this score note was made. Input notes
   may be dropped (then no score note has that `src`); a `src` appears at most once.
 - `notes` is sorted by `(onset_tick, pitch)`.
+- `pedal` (optional, stage 9a): `[[on_tick, off_tick], ...]`, sustain-pedal spans as integer ticks (`0 <= on < off`), sorted and not
+  overlapping, counted from `beats[0]` like the notes (they are not on the note grid). A document without the key has no pedal. The MIDI
+  writer turns each span into controller 64 = 127 at `on` and 0 at `off` on both instruments; MusicXML has no pedal marks.

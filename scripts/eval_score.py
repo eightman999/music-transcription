@@ -69,8 +69,18 @@ def parse_regrid(m):
     return int(x.group(1)) / 100 if x else None
 
 
+# stage 9a: `pd_<offsets>_<voices>` = default beats, the piece's sustain-pedal spans, note ends `offsets` (key | pedal | pedal_outer), voices
+PD_RE = re.compile(r"^pd_(key|pedal|pedal_outer)_(single|sustain3|sustain6)$")
+
+
+def parse_pd(m):
+    """`pd_pedal_outer_sustain3` -> ("pedal_outer", "sustain3"); None when `m` is not such a name."""
+    x = PD_RE.match(m)
+    return (x.group(1), x.group(2)) if x else None
+
+
 def uses_default_beats(m):
-    return m in ("ours_default", "rd_default_compound_on") or parse_cmp(m) is not None or parse_regrid(m) is not None
+    return m in ("ours_default", "rd_default_compound_on") or parse_cmp(m) is not None or parse_regrid(m) is not None or parse_pd(m) is not None
 
 
 SCOPES = ("x4", "all")  # x4: definitions up to stage 7a (compound references use the old grid); all: stage 7b definitions
@@ -223,6 +233,7 @@ def run_piece(args) -> Dict[str, Any]:
         det = load_json(ROOT / "out/detect" / ds / "transkun" / f"{slug}.json")
         raw = sorted_notes(det["notes"])
         labels = label_notes(raw, gt_notes)
+    pedal_spans = (gt if tier == "gt" else det).get("pedal") or []  # stage 9a: the tier's own pedal spans
     notes = [{k: n[k] for k in ("pitch", "onset", "offset", "velocity") if k in n} for n in raw]
     inputs = [{**lab, "onset": n["onset"], "pitch": n["pitch"]} for n, lab in zip(notes, labels)]
     n_lab = sum(1 for l in labels if l["score_beat"] is not None)
@@ -264,6 +275,10 @@ def run_piece(args) -> Dict[str, Any]:
                 return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), triplets=trip, voices=vo, max_gap=gap, compound=False)
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
             return make_score(notes, bi, hands="tracking", meter="anchored", triplets=trip, voices=vo, max_gap=gap, compound=False)
+        pd = parse_pd(m)
+        if pd is not None:  # the two stage 9a options are named; everything else is the stage 8 default written out
+            return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), triplets="both", max_gap=12, compound="auto",
+                              compound_threshold=0.6, offsets=pd[0], voices=pd[1], pedal=pedal_spans)
         rg = parse_regrid(m)
         if rg is not None:
             return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), compound="auto", compound_threshold=rg, beat_fix="regrid")
@@ -577,7 +592,7 @@ def main(argv=None):
                          "the pieces whose reference has denominator 4")
     args = ap.parse_args(argv)
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
-    bad = [m for m in methods if m not in ALL_METHODS and m not in METER_METHODS and parse_rd(m) is None and parse_cmp(m) is None and parse_regrid(m) is None]
+    bad = [m for m in methods if m not in ALL_METHODS and m not in METER_METHODS and parse_rd(m) is None and parse_cmp(m) is None and parse_regrid(m) is None and parse_pd(m) is None]
     if bad:
         ap.error(f"unknown methods {bad}")
     ds = Path(args.dataset).name

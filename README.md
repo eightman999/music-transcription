@@ -209,6 +209,10 @@ PLAN.md 4.5 に基づく採用条件:
   `--pulse-group 3 [--compound-bar 2|3|4]` (追跡した拍を複合拍子の 8 分音符とみなして 3 つずつ束ね 6/8・9/8・12/8 で書く)、
   `--midi-tempo performed` (MIDI に拍ごとのテンポを書き、演奏の時間に合わせる; 既定は一定テンポ)。MIDI には拍子記号を書き、テンポは四分音符基準
   (複合拍子では拍 = 付点四分 = 1.5 四分)。開発セットでの参考実行は `results/regrid_dev.md` (選択はしていない)。
+- stage 9a (サステインペダル): 検出器のペダル区間 (`"pedal"`) を譜面 JSON (`"pedal": [[on_tick, off_tick], ...]`) と MIDI (コントローラ 64、両手の楽器) に書く
+  (CLI は既定で渡す。`--no-pedal` で外す。MusicXML にペダル記号は書かない)。音符の終わりを「鍵を離した時刻」か「ペダルで鳴っている長さ」にするかは
+  `make_score(offsets="key"|"pedal"|"pedal_outer")` / `--offsets` (既定 `key`)。開発 20 曲 (tier gt) で `pd_<offsets>_<voices>` 9 変種を機械的に比較し、
+  既存の既定値 `pd_key_single` が残った (`results/pedal_choice.json`、`results/pedal_summary_dev.md`; テスト結果は `results/pedal_summary_test.md`)。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)
