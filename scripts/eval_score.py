@@ -66,7 +66,7 @@ def uses_default_beats(m):
 SCOPES = ("x4", "all")  # x4: definitions up to stage 7a (compound references use the old grid); all: stage 7b definitions
 # stage 6c: readability variants `rd_<triplets>_<voices>_g<max_gap>` (default beat configuration) and `ord_...` (same options,
 # annotated beats as `oracle`). They are not in ALL_METHODS (a run without --methods would be huge); name them explicitly.
-LEGACY_READABILITY = {"triplets": "t0", "voices": "single", "max_gap": 3}  # make_score options of stage 5
+LEGACY_READABILITY = {"triplets": "t0", "voices": "single", "max_gap": 3, "compound": False}  # make_score options of stage 5 (stage 7c: compound stays off, the default is now "auto")
 RD_RE = re.compile(r"^(rd|ord)_(t0|both|none)_(single|sustain3|sustain6)_g(\d+)$")
 
 
@@ -236,9 +236,9 @@ def run_piece(args) -> Dict[str, Any]:
         if rd is not None:
             kind, trip, vo, gap = rd
             if kind == "rd":
-                return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), triplets=trip, voices=vo, max_gap=gap)
+                return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), triplets=trip, voices=vo, max_gap=gap, compound=False)
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
-            return make_score(notes, bi, hands="tracking", meter="anchored", triplets=trip, voices=vo, max_gap=gap)
+            return make_score(notes, bi, hands="tracking", meter="anchored", triplets=trip, voices=vo, max_gap=gap, compound=False)
         cm = parse_cmp(m)
         if cm is not None:
             kind, thr = cm
@@ -255,7 +255,7 @@ def run_piece(args) -> Dict[str, Any]:
             return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), compound=True)
         if m in ("oracle", "oracle_fixedhands"):
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
-            return make_score(notes, bi, hands="fixed" if m == "oracle_fixedhands" else "tracking", meter="anchored")
+            return make_score(notes, bi, hands="fixed" if m == "oracle_fixedhands" else "tracking", meter="anchored", compound=False)
         raise ValueError(m)
 
     for m in methods:

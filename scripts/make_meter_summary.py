@@ -273,7 +273,9 @@ def test(args):
     out = ["# Stage 7c: automatic compound decision, test sets (asap5 + asap_test2, scope all, run once after the choice was committed)\n\n",
            f"Chosen on the development sets (`results/meter_choice.json`): **`{chosen}`**; `ours_default` follows it, `cmp_off` is the previous default. "
            "`asap_test2` is a MAESTRO train/validation recording set (`detector_leak`): its transkun tier is optimistic. "
-           "Variants other than the chosen one and `cmp_off` are labelled 参考 (選択には不使用).\n"]
+           "Variants other than the chosen one and `cmp_off` are labelled 参考 (選択には不使用). "
+           "Note: the `oracle` rows were run a second time (merged into the result files) after `eval_score.py` was changed to pin "
+           "`compound=False` for `oracle` (the first run followed the new default `auto` by mistake); no other row was re-run.\n"]
     for tier, ps in (("gt", gt), ("transkun", tr)):
         out.append(f"\n## Tier {tier}\n")
         meth = ["cmp_off", "ours_default"] + [m for m in ref_cmp] + SUB3 + names

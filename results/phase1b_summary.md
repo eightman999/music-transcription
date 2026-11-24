@@ -461,3 +461,5 @@
 | asap5 transkun | rd_both_sustain6_g3 | 5 | 5 |
 | asap5 transkun | rd_both_sustain6_g6 | 5 | 5 |
 | asap5 transkun | rd_both_sustain6_g12 | 5 | 5 |
+
+> 複合拍子の自動判定 (stage 7c) の開発・テスト結果は `results/meter_summary_dev.md` / `results/meter_summary_test.md` (asap5 + asap_test2、scope all)。この文書の表は変わらない。
