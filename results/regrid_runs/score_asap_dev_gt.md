@@ -18,16 +18,16 @@ Mean rows are macro means over pieces. 'ours_audio_final0' is trained on the pie
 | Schumann__Toccata_repeat__WangY07M | cmp_s3_60 | 0.776 | 0.693 | 2/4 ✓ | +0 (+0) ✓ | 0.891 (7774, 0.998) | 0.768 | 0.667 (7775) | OK | yes |
 | **mean** | **cmp_s3_60** | 0.742 | 0.627 | 7/10 | 10/10 | 0.884 (38769, 0.993) | 0.677 | 0.528 (37766) | 0 problems / 0 pieces | 10/10 |
 | Beethoven__Piano_Sonatas__12-1__Kleisen05M | regrid_s3_60 | 0.850 | 0.343 | 2/4 ✗ | -4 (+0) ✓ | 0.913 (3080, 0.998) | 0.857 | 0.300 (3065) | OK | yes |
-| Beethoven__Piano_Sonatas__16-1__BuiJL02M | regrid_s3_60 | 0.959 | 0.934 | 2/4 ✓ | +1 (+0) ✓ | 0.795 (3193, 1.000) | 0.915 | 0.905 (3180) | OK | yes |
+| Beethoven__Piano_Sonatas__16-1__BuiJL02M | regrid_s3_60 | 0.955 | 0.897 | 2/4 ✓ | +1 (+0) ✓ | 0.795 (3193, 1.000) | 0.915 | 0.890 (3180) | OK | yes |
 | Beethoven__Piano_Sonatas__18-1__LeungR02M | regrid_s3_60 | 0.903 | 0.394 | 3/4 ✓ | -3 (+0) ✓ | 0.868 (3206, 1.000) | 0.886 | 0.387 (3055) | OK | yes |
 | Beethoven__Piano_Sonatas__5-1__Colafelice02M | regrid_s3_60 | 0.441 | 0.466 | 6/8 ✗ | -3 (+0) ✓ | 0.903 (2056, 1.000) | 0.340 | 0.167 (2033) | OK | yes |
 | Chopin__Polonaises__53__Chon08M | regrid_s3_60 | 0.824 | 0.374 | 3/4 ✓ | -4 (+0) ✓ | 0.888 (5268, 0.975) | 0.841 | 0.423 (4894) | OK | yes |
-| Liszt__Concert_Etude_S145__1__Kleisen06M | regrid_s3_60 | 0.639 | 0.249 | 2/4 ✗ | -5 (+0) ✓ | 0.907 (2900, 0.997) | 0.487 | 0.145 (2349) | OK | yes |
+| Liszt__Concert_Etude_S145__1__Kleisen06M | regrid_s3_60 | 0.640 | 0.278 | 2/4 ✗ | -5 (+0) ✓ | 0.907 (2900, 0.997) | 0.487 | 0.166 (2349) | OK | yes |
 | Liszt__Transcendental_Etudes__3__Huang14M | regrid_s3_60 | 0.350 | 0.165 | 6/8 ✓ | -1 (+0) ✓ | 0.877 (1595, 0.998) | 0.348 | 0.217 (1593) | OK | yes |
-| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | regrid_s3_60 | 0.771 | 0.431 | 3/4 ✓ | -4 (+0) ✓ | 0.909 (4027, 0.997) | 0.724 | 0.324 (4039) | OK | yes |
-| Schumann__Toccata__DupreeF13M | regrid_s3_60 | 0.782 | 0.544 | 2/4 ✓ | +0 (+0) ✓ | 0.893 (5789, 0.999) | 0.778 | 0.577 (5783) | OK | yes |
+| Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M | regrid_s3_60 | 0.769 | 0.520 | 3/4 ✓ | -4 (+0) ✓ | 0.909 (4027, 0.997) | 0.722 | 0.430 (4039) | OK | yes |
+| Schumann__Toccata__DupreeF13M | regrid_s3_60 | 0.776 | 0.561 | 2/4 ✓ | +0 (+0) ✓ | 0.893 (5789, 0.999) | 0.776 | 0.592 (5783) | OK | yes |
 | Schumann__Toccata_repeat__WangY07M | regrid_s3_60 | 0.789 | 0.498 | 2/4 ✓ | +0 (+0) ✓ | 0.891 (7780, 0.999) | 0.785 | 0.505 (7775) | OK | yes |
-| **mean** | **regrid_s3_60** | 0.731 | 0.440 | 7/10 | 10/10 | 0.884 (38894, 0.996) | 0.696 | 0.395 (37766) | 0 problems / 0 pieces | 10/10 |
+| **mean** | **regrid_s3_60** | 0.730 | 0.450 | 7/10 | 10/10 | 0.884 (38894, 0.996) | 0.696 | 0.408 (37766) | 0 problems / 0 pieces | 10/10 |
 
 ## Key profiles (estimated fifths from this tier's input notes, independent of beats)
 

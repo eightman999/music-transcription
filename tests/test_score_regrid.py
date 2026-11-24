@@ -207,3 +207,78 @@ def test_waypoints_one_missed_beat_inserts_exactly_one_pulse():
     assert len(new) == 1 and abs(new[0] - pulses[m]) < 0.03
     assert [x for x in out if x in set(beats)] == beats  # nothing else moved
     assert len(info["gaps"]) == 1 and info["gaps"][0]["waypoints"] == 0 and info["gaps"][0]["n_after"] == 2
+
+
+# ---- stage 8c: an ambiguous count is decided by the bar phase on both sides ----
+
+PL = 0.31
+N_PULSES = 400
+
+
+def build(rep_beats, flag_fn):
+    """Tracker beats from (time in pulses, truth pulse represented) pairs; downbeats = beats for which flag_fn(truth pulse)."""
+    beats = [(x * PL) for x, _ in rep_beats]
+    downs = [x * PL for x, r in rep_beats if flag_fn(r)]
+    return beats, downs
+
+
+def odd_phase_scenario(second_flag=lambda r: r % 3 == 0):
+    """Anchors on every pulse 0..40 and 239..; between them tracker beats on every second pulse. After pulse 60 the tracker
+    beat is 2.5 pulses late (skipped), then a beat at 64.5 that stands for truth pulse 65 (count 5, nearest is the tie
+    4); its followers sit 0.5 pulse early until pulse 101 (stands for 101, time 100.5); then a beat at time 103 (2.5
+    after, skipped) and one at time 105 = truth 105 (count 4 from 101)."""
+    rep = [(x, x) for x in range(41)]
+    rep += [(x, x) for x in range(42, 61, 2)]
+    rep += [(62.5, 63), (64.5, 65)]  # 62.5 is the skipped beat
+    rep += [(65 + 2 * j - 0.5, 65 + 2 * j) for j in range(1, 19)]  # up to time 100.5 = truth 101
+    rep += [(103.0, 103), (105.0, 105)]
+    rep += [(x, x) for x in range(107, 240, 2)]
+    rep += [(x, x) for x in range(240, N_PULSES)]
+    return rep
+
+
+def _truth():
+    return np.arange(N_PULSES) * PL
+
+
+def _run(rep, flag_fn, seed=11):
+    beats, downs = build(rep, flag_fn)
+    t = _truth()
+    return regrid(beats, downs, onsets_at(t, seed=seed, p_silent=0.05)) + (beats,)
+
+
+def test_phase_decides_the_ambiguous_counts():
+    out, downs, info, _ = _run(odd_phase_scenario(), lambda r: r % 3 == 0)
+    g = info["gaps"][0]
+    st = g["stretches"]
+    assert [s["chosen"] for s in st] == [5, 4] and [s["by"] for s in st] == ["phase", "phase"]
+    assert all(s["before"] is not None and s["after"] is not None for s in st)
+    assert len(out) == N_PULSES
+    assert len({out.index(d) % 3 for d in downs}) == 1
+
+
+def test_phase_rule_without_downbeats_in_the_gap_uses_the_nearest_count():
+    rep = odd_phase_scenario()
+    out, downs, info, _ = _run(rep, lambda r: r % 3 == 0 and (r <= 40 or r >= 239))
+    st = info["gaps"][0]["stretches"]
+    assert [s["by"] for s in st] == ["nearest", "nearest"] and all(s["chosen"] == s["candidates"][0] for s in st)
+    assert st[1]["chosen"] != 4 or st[0]["chosen"] != 5  # the nearest counts are not both the truth's (5, 4)
+    assert len(out) != N_PULSES or [s["chosen"] for s in st] == [5, 4]
+
+
+def test_phase_evidence_below_70_percent_on_one_side_uses_the_nearest_count():
+    # the anchors' downbeats sit on two residues in equal numbers: no dominant residue before the first stretch
+    out, downs, info, _ = _run(odd_phase_scenario(), lambda r: (r % 3 in (0, 1)) if r <= 40 else r % 3 == 0)
+    st = info["gaps"][0]["stretches"]
+    assert st[0]["by"] == "nearest" and st[0]["before"] is None and st[0]["chosen"] == st[0]["candidates"][0]
+
+
+def test_single_candidate_is_not_altered_by_contradicting_evidence():
+    rep = [(x, x) for x in range(41)] + [(x, x) for x in range(42, 61, 2)]
+    rep += [(61.3, 61), (62.2, 62)]  # 61.3 is skipped (neither one nor two pulses after 60); 62.2 stands for 62: the single candidate is 2
+    rep += [(x, x) for x in range(64, 240, 2)] + [(x, x) for x in range(240, N_PULSES)]
+    flag = lambda r: (r % 3 == 0) if (r <= 62 or r >= 239) else (r % 3 == 1)  # downbeats after the stretch contradict the phase
+    out, downs, info, _ = _run(rep, flag)
+    st = info["gaps"][0]["stretches"]
+    assert [s["candidates"] for s in st] == [[2]] and st[0]["chosen"] == 2 and st[0]["by"] == "nearest"
+    assert len(out) == N_PULSES

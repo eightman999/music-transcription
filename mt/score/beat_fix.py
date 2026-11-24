@@ -361,7 +361,81 @@ def _wp_stretch(env, t0: float, t1: float, n: int, tau: float, notes_on):
     return [(g0 + q) / FPS for q in path[1:-1]]
 
 
-def _regrid_waypoints(b, f, i0: int, i1: int, fixed_end: bool, tau: float, env, onsets, nb: int, phase_req):
+
+# ---- stage 8c: an ambiguous pulse count is decided by the bar phase on both sides ----
+
+REGRID_CAND_TOL = 0.25  # candidate counts of an unforced stretch: |d - n tau| <= 0.25 n tau
+REGRID_EVIDENCE_PULSES = 24  # tracker downbeats on the last / next 24 pulses (tracker beats) count as evidence
+REGRID_EVIDENCE_MIN, REGRID_EVIDENCE_SHARE = 3, 0.7
+
+
+def _stretch_candidates(d: float, tau: float) -> List[int]:
+    """Every n >= 1 with |d - n tau| <= 0.25 n tau, nearest (smallest |d - n tau|) first."""
+    out = [n for n in range(1, int(math.ceil(d / (tau * (1 - REGRID_CAND_TOL)))) + 1) if abs(d - n * tau) <= REGRID_CAND_TOL * n * tau + 1e-12]
+    return sorted(out, key=lambda n: (abs(d - n * tau), n))
+
+
+def _dominant(values, nb: int):
+    """(residue, share, count) of the most frequent residue modulo nb of `values`, or None when fewer than 3 values or
+    fewer than 70 % on one residue."""
+    if len(values) < REGRID_EVIDENCE_MIN:
+        return None
+    c = Counter(int(v) % nb for v in values)
+    r, m = max(c.items(), key=lambda kv: (kv[1], -kv[0]))
+    return (r, m / len(values), len(values)) if m >= REGRID_EVIDENCE_SHARE * len(values) else None
+
+
+def _resolve_unforced(b, f, i0, i1, fixed_end, tau_s, nb, left, right, wps, stretches) -> None:
+    """Set the count of every unforced waypoint entry (n is None or not forced) in place, in order; record `stretches`."""
+    idx = {i0: 0}  # pulse index (relative to the gap's first fixed beat) of the tracker beats that are anchors / waypoints
+    for pos, (k, n, forced) in enumerate(wps):
+        k0 = wps[pos - 1][0] if pos else i0
+        if forced:
+            idx[k] = idx[k0] + n
+            continue
+        d = float(b[k] - b[k0])
+        cands = _stretch_candidates(d, tau_s)
+        rec = {"t0": float(b[k0]), "t1": float(b[k]), "candidates": cands, "chosen": None, "by": "nearest", "before": None, "after": None}
+        chosen = cands[0] if cands else (n if n else 1)
+        if len(cands) > 1 and nb > 1:
+            start = idx[k0]
+            lo = start - (REGRID_EVIDENCE_PULSES - 1)
+            before = []  # pulse indices of tracker downbeats on the last 24 pulses before the stretch (anchor beats, waypoints)
+            if left is not None:
+                before += [j - i0 for j in range(left[0], i0 + 1) if f[j] and j - i0 >= lo]
+            before += [idx[w[0]] for w in wps[:pos] if f[w[0]] and idx[w[0]] >= lo]
+            after, dist, taken = [], 0, 0  # distances (pulses) from the stretch's end of the next 24 anchor beats / waypoints
+            if f[k]:
+                after.append(0)
+            q = pos + 1
+            while q < len(wps) and taken < REGRID_EVIDENCE_PULSES and wps[q][2]:
+                dist += wps[q][1]
+                taken += 1
+                if f[wps[q][0]]:
+                    after.append(dist)
+                q += 1
+            if q >= len(wps) and fixed_end and right is not None and wps[-1][0] == i1:
+                for jj in range(i1 + 1, right[1] + 1):
+                    if taken >= REGRID_EVIDENCE_PULSES:
+                        break
+                    dist += 1
+                    taken += 1
+                    if f[jj]:
+                        after.append(dist)
+            ev_b, ev_a = _dominant(before, nb), _dominant(after, nb)
+            rec["before"] = list(ev_b) if ev_b else None
+            rec["after"] = list(ev_a) if ev_a else None
+            if ev_b and ev_a:
+                ok = [c for c in cands if (start + c + ev_a[0]) % nb == ev_b[0]]
+                if ok:
+                    chosen, rec["by"] = ok[0], "phase"
+        rec["chosen"] = int(chosen)
+        wps[pos][1] = int(chosen)
+        idx[k] = idx[k0] + int(chosen)
+        stretches.append(rec)
+
+
+def _regrid_waypoints(b, f, i0: int, i1: int, fixed_end: bool, tau: float, env, onsets, nb: int, phase_req, left=None, right=None):
     """Stage 8b: walk the tracker beats of a gap with a fixed first beat i0. Returns (points, info) where points =
     [(time, is_downbeat)] for everything after beat i0 (up to, not including, i1 for a fixed end; including the last
     waypoint for a free end)."""
@@ -369,7 +443,7 @@ def _regrid_waypoints(b, f, i0: int, i1: int, fixed_end: bool, tau: float, env, 
 
     tau_s = tau / FPS
     last = i0
-    wps = []  # (beat index, n)
+    wps = []  # [beat index, n, forced]
     skipped = 0
     merged = False
     for k in range(i0 + 1, i1 + 1):
@@ -380,19 +454,26 @@ def _regrid_waypoints(b, f, i0: int, i1: int, fixed_end: bool, tau: float, env, 
                 skipped += 1
             merged = True
             continue
-        wps.append((k, n))
+        wps.append([k, n, not merged])
         last, merged = k, False
     reached = bool(wps) and wps[-1][0] == i1 if fixed_end else True
+    stretches = []
+    if fixed_end and not reached:  # stage 8c: the final stretch is unforced; free recursion only when no count is within 25 %
+        prev_k = wps[-1][0] if wps else i0
+        if _stretch_candidates(float(b[i1] - b[prev_k]), tau_s):
+            wps.append([i1, None, False])
+            reached = True
+    _resolve_unforced(b, f, i0, i1, fixed_end, tau_s, nb, left, right, wps, stretches)
     points, steps, prev = [], 0, i0
-    for k, n in wps:
+    for k, n, _ in wps:
         inner = _wp_stretch(env, float(b[prev]), float(b[k]), n, tau, onsets)
         points += [(x, False) for x in inner]
         steps += n
         if not (fixed_end and k == i1):
             points.append((float(b[k]), bool(f[k])))
         prev = k
-    info = {"waypoints": len([1 for k, _ in wps if not (fixed_end and k == i1)]), "fallback": 0, "skipped": skipped,
-            "phase_kept": None, "score": None, "score_best": None}
+    info = {"waypoints": len([1 for k, _, _ in wps if not (fixed_end and k == i1)]), "fallback": 0, "skipped": skipped,
+            "phase_kept": None, "score": None, "score_best": None, "stretches": stretches}
     if fixed_end and not reached:  # the final stretch: the stage 8a recursion, free count
         g0, g1 = int(round(b[prev] * FPS)), int(round(b[i1] * FPS))
         seg = env[g0:g1 + 1]
@@ -525,14 +606,14 @@ def regrid(
                     phase_req = (c_off - a_off) % nb
         if fixed_start:  # stage 8b: the tracker's own beats inside the gap are waypoints
             n_before = int(i1 - i0)
-            pts, wi = _regrid_waypoints(b, f, i0, i1, fixed_end, tau, env, onsets_all, nb, phase_req)
+            pts, wi = _regrid_waypoints(b, f, i0, i1, fixed_end, tau, env, onsets_all, nb, phase_req, left, right)
             for x, fl in pts:
                 new_t.append(x)
                 new_f.append(fl)
             info["gaps"].append({"t0": float(b[i0]), "t1": float(b[i1]), "tau": float(tau) / FPS, "n_before": n_before,
                                  "n_after": wi["n_after"], "nb": int(nb), "phase_kept": wi["phase_kept"],
                                  "score": wi["score"], "score_best": wi["score_best"], "waypoints": wi["waypoints"],
-                                 "fallback": wi["fallback"], "skipped": wi["skipped"]})
+                                 "fallback": wi["fallback"], "skipped": wi["skipped"], "stretches": wi["stretches"]})
             cursor = i1 if fixed_end else n
             continue
         if fixed_start and fixed_end:
