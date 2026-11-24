@@ -1,0 +1,168 @@
+{
+  "audio": "_staging/ensemble/ens.wav",
+  "truth_notes": 272,
+  "tolerance_s": 0.08,
+  "backends": {
+    "transkun": {
+      "detected": 125,
+      "correct": 117,
+      "precision": 0.936,
+      "recall": 0.43014705882352944,
+      "f1": 0.5894206549118389,
+      "recall_per_voice": {
+        "flute": {
+          "truth": 128,
+          "found": 50,
+          "recall": 0.390625
+        },
+        "clarinet": {
+          "truth": 64,
+          "found": 30,
+          "recall": 0.46875
+        },
+        "strings": {
+          "truth": 32,
+          "found": 2,
+          "recall": 0.0625
+        },
+        "brass": {
+          "truth": 32,
+          "found": 21,
+          "recall": 0.65625
+        },
+        "bass": {
+          "truth": 16,
+          "found": 14,
+          "recall": 0.875
+        }
+      },
+      "extra_detections": {
+        "same pitch already sounding": 8
+      },
+      "wall_s": 12.269089937210083,
+      "peak_rss_mb": 556.046875
+    },
+    "basic_pitch": {
+      "detected": 210,
+      "correct": 137,
+      "precision": 0.6523809523809524,
+      "recall": 0.5036764705882353,
+      "f1": 0.5684647302904564,
+      "recall_per_voice": {
+        "flute": {
+          "truth": 128,
+          "found": 38,
+          "recall": 0.296875
+        },
+        "clarinet": {
+          "truth": 64,
+          "found": 27,
+          "recall": 0.421875
+        },
+        "strings": {
+          "truth": 32,
+          "found": 25,
+          "recall": 0.78125
+        },
+        "brass": {
+          "truth": 32,
+          "found": 32,
+          "recall": 1.0
+        },
+        "bass": {
+          "truth": 16,
+          "found": 15,
+          "recall": 0.9375
+        }
+      },
+      "extra_detections": {
+        "octave / twelfth / two octaves above a sounding note": 45,
+        "other": 15,
+        "same pitch already sounding": 13
+      },
+      "wall_s": 5.527421951293945,
+      "peak_rss_mb": 323.0
+    },
+    "yourmt3": {
+      "detected": 128,
+      "correct": 93,
+      "precision": 0.7265625,
+      "recall": 0.34191176470588236,
+      "f1": 0.465,
+      "recall_per_voice": {
+        "flute": {
+          "truth": 128,
+          "found": 42,
+          "recall": 0.328125
+        },
+        "clarinet": {
+          "truth": 64,
+          "found": 21,
+          "recall": 0.328125
+        },
+        "strings": {
+          "truth": 32,
+          "found": 9,
+          "recall": 0.28125
+        },
+        "brass": {
+          "truth": 32,
+          "found": 14,
+          "recall": 0.4375
+        },
+        "bass": {
+          "truth": 16,
+          "found": 7,
+          "recall": 0.4375
+        }
+      },
+      "extra_detections": {
+        "same pitch already sounding": 17,
+        "octave / twelfth / two octaves above a sounding note": 10,
+        "other": 8
+      },
+      "wall_s": 27.58110499382019,
+      "peak_rss_mb": 7289.25,
+      "instruments": [
+        {
+          "program": 64,
+          "instrument": "Reed",
+          "is_drum": false,
+          "count": 97
+        },
+        {
+          "program": 72,
+          "instrument": "Pipe",
+          "is_drum": false,
+          "count": 30
+        },
+        {
+          "program": 30,
+          "instrument": "Guitar (distortion)",
+          "is_drum": false,
+          "count": 1
+        }
+      ],
+      "voice_x_instrument": {
+        "flute": {
+          "Reed (64)": 23,
+          "Pipe (72)": 19
+        },
+        "clarinet": {
+          "Reed (64)": 21
+        },
+        "strings": {
+          "Reed (64)": 9
+        },
+        "brass": {
+          "Guitar (distortion) (30)": 1,
+          "Reed (64)": 12,
+          "Pipe (72)": 1
+        },
+        "bass": {
+          "Reed (64)": 7
+        }
+      }
+    }
+  }
+}

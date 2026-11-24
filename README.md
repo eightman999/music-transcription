@@ -11,6 +11,7 @@ WAV音声を入力し、音符イベント (pitch/onset/offset/velocity) を検�
 - macOS (Apple Silicon M2 Max)
 - Python 3.11.13 (uv 経由)
 - バックエンド: naive (組み込み), basic_pitch, kong, transkun (別 venv)
+- 多楽器検出: yourmt3 (YourMT3+、別 venv。ソースは `setup.sh` で固定コミットを取得しコミットしない。`backends/yourmt3/NOTES.md`)
 
 ## セットアップ
 
