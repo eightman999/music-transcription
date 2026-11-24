@@ -57,6 +57,8 @@ Every method (ours and the baselines) is converted to this representation; the w
   `numerator` beats from there. Beats before it form a pickup.
 - `key_fifths`: number of sharps (positive) or flats (negative), -7..7.
 - `staff`: 1 = upper staff (right hand), 2 = lower staff (left hand).
+- `voice` (optional, stage 6b): 1 or 2 within the staff; absent = 1. `voices.to_events(doc)` returns the written events per
+  `(staff, voice)`. The default pipeline writes one voice per staff (no `voice` key).
 - `src`: index of the note in the input note list (sorted by (onset, pitch)) from which this score note was made. Input notes
   may be dropped (then no score note has that `src`); a `src` appears at most once.
 - `notes` is sorted by `(onset_tick, pitch)`.
