@@ -64,10 +64,10 @@ def main():
     transcribe_parser.add_argument("--max-gap", type=int, default=DEFAULT_MAX_GAP,
                                    help="Close gaps of up to this many ticks between notes of one voice (default: 12)")
 
-    transcribe_parser.add_argument("--compound", nargs="?", const="on", default={False: "off", True: "on", "auto": "auto"}[DEFAULT_COMPOUND], choices=["off", "on", "auto"],
+    transcribe_parser.add_argument("--compound", nargs="?", const="on", default=None, choices=["off", "on", "auto"],
                                    help="Compound meter (6/8, 9/8, 12/8; the beats are dotted quarters): off (default), on, or auto "
                                         "(compound when the ternary share S3 of the beats reaches --compound-threshold); "
-                                        "a bare --compound means on")
+                                        "a bare --compound means on; default: " + {False: "off", True: "on", "auto": "auto"}[DEFAULT_COMPOUND] + " (off for --beats fixed)")
     transcribe_parser.add_argument("--compound-threshold", type=float, default=DEFAULT_COMPOUND_THRESHOLD,
                                    help="Threshold of --compound auto on the ternary share S3 (default: %(default)s)")
 
@@ -123,8 +123,9 @@ def transcribe(args):
     bpm = args.bpm
     output_dir = args.output
     hand_split = args.hand_split
-    if args.compound != "off" and args.beats == "fixed":
+    if args.compound not in (None, "off") and args.beats == "fixed":
         raise SystemExit("--compound needs --beats midi or a beat backend (the fixed-BPM baseline is always 4/4)")
+    args.compound = args.compound or ("off" if args.beats == "fixed" else {False: "off", True: "on", "auto": "auto"}[DEFAULT_COMPOUND])
 
     print(f"Transcribing {input_wav} with backend {backend}...")
     

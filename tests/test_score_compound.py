@@ -477,14 +477,17 @@ def test_make_score_compound_on_a_synthetic_piece(tmp_path, bpb):
     assert check_musicxml(p, doc, musescore=HAVE_MSCORE) == []
 
 
-def test_make_score_compound_off_is_unchanged_and_default():
+def test_make_score_compound_off_is_unchanged_and_the_default_is_auto():
+    from mt.score.pipeline import DEFAULT_COMPOUND, DEFAULT_COMPOUND_THRESHOLD
+
     truth = truth_compound(2)
     notes = render(truth)
     beats = [T0 - SP + i * SP for i in range(8 * 2 + 2)]
     info = {"beats": beats, "downbeats": beats[1::2], "name": "true"}
-    plain = make_score(notes, info)
-    assert plain == make_score(notes, info, compound=False)
+    plain = make_score(notes, info, compound=False)
     assert plain["time_signature"] == [2, 4] and ";compound" not in plain["source"]["method"]
+    assert (DEFAULT_COMPOUND, DEFAULT_COMPOUND_THRESHOLD) == ("auto", 0.6)  # stage 7c choice (results/meter_choice.json)
+    assert make_score(notes, info) == make_score(notes, info, compound="auto", compound_threshold=0.6)
 
 
 def test_make_score_compound_on_midi_beats_validates():
@@ -514,7 +517,7 @@ def test_cli_has_a_compound_flag_defaulting_to_off(monkeypatch):
     monkeypatch.setattr(cli, "transcribe", lambda a: seen.update(compound=a.compound))
     monkeypatch.setattr(sys, "argv", ["mt", "transcribe", "x.wav", "-o", "out"])
     cli.main()
-    assert seen == {"compound": "off"}
+    assert seen == {"compound": None}  # None = the default of make_score (resolved in transcribe)
     monkeypatch.setattr(sys, "argv", ["mt", "transcribe", "x.wav", "-o", "out", "--beats", "midi", "--compound"])
     cli.main()
     assert seen == {"compound": "on"}

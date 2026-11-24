@@ -96,8 +96,9 @@ def test_source_method_recorded():
     truth = true_piece()
     notes = render(truth, 0.0)
     beats = [T0 + i * SP for i in range(16 * 4 + 1)]
-    doc = make_score(notes, {"beats": beats, "downbeats": beats[::4]}, hands="fixed", source="x")
+    doc = make_score(notes, {"beats": beats, "downbeats": beats[::4]}, hands="fixed", source="x", compound=False)
     assert doc["source"]["notes"] == "x" and doc["source"]["method"] == "beats=given;hands=fixed;meter=global"
+    assert make_score(notes, {"beats": beats, "downbeats": beats[::4]}, hands="fixed")["source"]["method"] == "beats=given;hands=fixed;meter=global;compound=auto@0.6:not_fired"
     assert set(doc["source"]) == {"notes", "method", "ternary_share"}  # stage 7c: S3 is stored in every mode
 
 
@@ -145,7 +146,7 @@ def test_make_score_never_mixes_beats(seed):
 def test_anchored_meter_option():
     notes = [{"pitch": 60, "onset": 0.5 * i, "offset": 0.5 * i + 0.25, "velocity": 80} for i in range(24)]
     beats = [0.5 * i for i in range(25)]
-    doc = make_score(notes, {"beats": beats, "downbeats": beats[::4]}, meter="anchored")
+    doc = make_score(notes, {"beats": beats, "downbeats": beats[::4]}, meter="anchored", compound=False)
     assert doc["source"]["method"].endswith("meter=anchored")
     assert doc["time_signature"] == [4, 4] and doc["first_downbeat"] == 0
 
@@ -156,7 +157,7 @@ def test_beat_fix_end_to_end(tmp_path, beat_fix):
     notes = render(truth, 0.012)
     true_beats = [T0 - SP + i * SP for i in range(16 * 4 + 2)]
     info = {"beats": true_beats, "downbeats": true_beats[1::4], "name": "true"}
-    doc = make_score(notes, info, beat_fix=beat_fix)
+    doc = make_score(notes, info, beat_fix=beat_fix, compound=False)
     validate_score(doc)
     assert doc["source"]["method"].endswith("meter=global" + (f";beat_fix={beat_fix}" if beat_fix else ""))
     assert doc["time_signature"] == [4, 4] and doc["first_downbeat"] == 1
@@ -183,9 +184,10 @@ def test_defaults_are_the_stage_6c_choice():
     info = {"beats": beats, "downbeats": beats[1::4], "name": "true"}
     a = make_score(notes, info)
     assert a == make_score(notes, info, triplets="both", voices="single", max_gap=12)
-    assert a["source"]["method"] == "beats=true;hands=tracking;meter=global"
+    assert a["source"]["method"] == "beats=true;hands=tracking;meter=global;compound=auto@0.6:not_fired"  # stage 7c default
+    assert {**a, "source": {**a["source"], "method": a["source"]["method"].split(";compound")[0]}} == make_score(notes, info, compound=False)
     # the stage 5 default is spelled out
-    b = make_score(notes, info, triplets="t0", voices="single", max_gap=3)
+    b = make_score(notes, info, triplets="t0", voices="single", max_gap=3, compound=False)
     assert b["source"]["method"] == "beats=true;hands=tracking;meter=global;triplets=t0;max_gap=3"
 
 
@@ -194,7 +196,7 @@ def test_stage5_defaults_do_not_change_the_document():
     notes = render(truth, 0.012)
     beats = [T0 - SP + i * SP for i in range(16 * 4 + 2)]
     info = {"beats": beats, "downbeats": beats[1::4], "name": "true"}
-    a = make_score(notes, info, triplets="t0", max_gap=3)
+    a = make_score(notes, info, triplets="t0", max_gap=3, compound=False)
     assert a["source"]["method"] == "beats=true;hands=tracking;meter=global;triplets=t0;max_gap=3"
     assert all("voice" not in n for n in a["notes"])
 
@@ -204,10 +206,10 @@ def test_method_suffixes():
     notes = render(truth, 0.0)
     beats = [T0 + i * SP for i in range(16 * 4 + 1)]
     info = {"beats": beats, "downbeats": beats[::4]}
-    doc = make_score(notes, info, triplets="both", voices="sustain3", max_gap=6)
+    doc = make_score(notes, info, triplets="both", voices="sustain3", max_gap=6, compound=False)
     assert doc["source"]["method"] == "beats=given;hands=tracking;meter=global;voices=sustain3;max_gap=6"
-    assert make_score(notes, info, max_gap=3)["source"]["method"].endswith(";max_gap=3")
-    assert make_score(notes, info, triplets="none")["source"]["method"].endswith(";triplets=none")
+    assert make_score(notes, info, max_gap=3, compound=False)["source"]["method"].endswith(";max_gap=3")
+    assert make_score(notes, info, triplets="none", compound=False)["source"]["method"].endswith(";triplets=none")
 
 
 @pytest.mark.parametrize("kw", [{"triplets": "x"}, {"voices": "sustain9"}, {"max_gap": -1}])

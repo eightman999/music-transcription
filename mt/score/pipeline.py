@@ -22,7 +22,7 @@ def method_suffix(triplets: str = DEFAULT_TRIPLETS, voices: str = DEFAULT_VOICES
         + (f";max_gap={max_gap}" if max_gap != DEFAULT_MAX_GAP else "")
 
 
-DEFAULT_COMPOUND, DEFAULT_COMPOUND_THRESHOLD = False, 0.6  # stage 7c: unchanged until the choice on the development sets
+DEFAULT_COMPOUND, DEFAULT_COMPOUND_THRESHOLD = "auto", 0.6  # stage 7c: chosen on asap_dev + asap_dev2 (results/meter_choice.json); the earlier default (compound off) is `cmp_off`
 
 
 def _compound_suffix(compound, threshold, fired, ternary) -> str:

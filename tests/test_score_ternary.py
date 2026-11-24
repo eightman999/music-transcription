@@ -60,7 +60,7 @@ def test_auto_fires_on_a_ternary_piece_and_not_on_a_binary_one(tmp_path):
     assert check_musicxml(p, doc) == []
     notes, info = piece([0, 1 / 4, 1 / 2, 3 / 4])
     doc2 = make_score(notes, info, compound="auto")
-    off = make_score(notes, info)
+    off = make_score(notes, info, compound=False)
     assert doc2["time_signature"] == [2, 4] and doc2["source"]["method"].endswith(";compound=auto@0.6:not_fired")
     assert doc2["notes"] == off["notes"] and doc2["beats"] == off["beats"]
     assert off["source"]["ternary_share"] == 0.0 and ";compound" not in off["source"]["method"]

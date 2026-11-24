@@ -200,6 +200,11 @@ PLAN.md 4.5 に基づく採用条件:
   参照ラベルは `scripts/add_score_labels.py` が `data/<set>/<slug>.labels.json` に書く)。選択は `triplets=both, voices=single, max_gap=12`
   (`make_score` / CLI の既定値、`results/readability_choice.json`)。前の既定値は `rd_t0_single_g3`。asap5 は選択後に一度だけ評価。
   `eval_score.py` / `eval_readability.py` の `--merge` は既存の結果ファイルの他の手法を残す。
+- stage 7b/7c (複合拍子): 譜面 JSON は 6/8・9/8・12/8 (拍 = 付点四分、12 tick/拍、格子 0,2,..10) を持てる。`--compound off|on|auto`
+  (`--compound-threshold`、既定 `auto` / 0.6): `auto` は拍内位置の 1/3・2/3 の割合 `S3` (`mt.score.meter.ternary_share`) が閾値以上の曲を複合拍子で書く。
+  開発 20 曲 (asap_dev + asap_dev2、tier gt) で `cmp_s3_60` を機械的に選択 (`results/meter_choice.json`、`results/meter_summary_dev.md`)。
+  前の既定値 (複合拍子なし) は `cmp_off`。テスト結果は `results/meter_summary_test.md`。厳密な bar-pos に加え、2 倍の音価差と小節の束ね・分割を許す
+  緩和指標 `barpos_equiv` を出す。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)
