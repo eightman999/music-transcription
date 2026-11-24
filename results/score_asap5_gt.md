@@ -41,12 +41,12 @@ Mean rows are macro means over pieces. 'ours_audio_final0' is trained on the pie
 | Rachmaninoff__Preludes_op_23__6__Nikiforov14M | ours_audio_anchored (fold0) | 0.611 | 0.371 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1005, 0.995) | 0.586 | 0.282 (1004) | OK | yes |
 | Schubert__Piano_Sonatas__664-1__BuiJL06M | ours_audio_anchored (fold4) | 0.823 | 0.746 | 2/4 ✗ | +3 (+0) ✓ | 0.894 (2244, 0.989) | 0.632 | 0.323 (2269) | OK | yes |
 | **mean** | **ours_audio_anchored** | 0.674 | 0.638 | 2/5 | 4/5 | 0.859 (11127, 0.995) | 0.567 | 0.377 (10191) | 0 problems / 0 pieces | 5/5 |
-| Beethoven__Piano_Sonatas__10-1__Hou02M | ours_default (fold2) | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.766 (2263) | OK | yes |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | ours_default (fold2) | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.767 (2263) | OK | yes |
 | Chopin__Etudes_op_10__12__Bult-ItoS04M | ours_default (fold7) | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
 | Liszt__Transcendental_Etudes__10__CaoJ03M | ours_default (final0) [分割表に無し (final0 使用)] | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
 | Rachmaninoff__Preludes_op_23__6__Nikiforov14M | ours_default (fold0) | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
-| Schubert__Piano_Sonatas__664-1__BuiJL06M | ours_default (fold4) | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.797 | 0.789 (2269) | OK | yes |
-| **mean** | **ours_default** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.602 | 0.491 (10191) | 0 problems / 0 pieces | 5/5 |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | ours_default (fold4) | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.811 | 0.803 (2269) | OK | yes |
+| **mean** | **ours_default** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 problems / 0 pieces | 5/5 |
 | Beethoven__Piano_Sonatas__10-1__Hou02M | ours_audio_final0 (参考: 学習データを含む) | 0.897 | 0.529 | 2/4 ✓ | +2 (+1) ✗ | 0.859 (2519, 0.993) | 0.802 | 0.411 (2263) | OK | yes |
 | Chopin__Etudes_op_10__12__Bult-ItoS04M | ours_audio_final0 (参考: 学習データを含む) | 0.830 | 0.260 | 4/4 ✓ | -3 (+0) ✓ | 0.873 (1968, 0.995) | 0.626 | 0.239 (1962) | OK | yes |
 | Liszt__Transcendental_Etudes__10__CaoJ03M | ours_audio_final0 (参考: 学習データを含む) [分割表に無し (final0 使用)] | 0.729 | 0.450 | 2/4 ✓ | -4 (+0) ✓ | 0.804 (3369, 0.995) | 0.469 | 0.314 (2693) | OK | yes |
@@ -129,18 +129,89 @@ Mean rows are macro means over pieces. 'ours_audio_final0' is trained on the pie
 
 | Piece | Method | beat F1 | downbeat F1 | time sig | key | hand acc (n, coverage) | sub-beat acc | bar-pos acc (n) | checks | MuseScore loads |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Beethoven__Piano_Sonatas__10-1__Hou02M | oracle | 1.000 | 1.000 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2532, 0.998) | 0.948 | 0.948 (2263) | OK | yes |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | oracle | 1.000 | 1.000 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2532, 0.998) | 0.949 | 0.949 (2263) | OK | yes |
 | Chopin__Etudes_op_10__12__Bult-ItoS04M | oracle | 1.000 | 1.000 | 4/4 ✓ | -3 (+0) ✓ | 0.874 (1978, 1.000) | 0.924 | 0.924 (1962) | OK | yes |
-| Liszt__Transcendental_Etudes__10__CaoJ03M | oracle | 1.000 | 0.995 | 2/4 ✓ | -4 (+0) ✓ | 0.804 (3373, 0.996) | 0.690 | 0.681 (2693) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | oracle | 1.000 | 0.995 | 2/4 ✓ | -4 (+0) ✓ | 0.804 (3373, 0.996) | 0.691 | 0.682 (2693) | OK | yes |
 | Rachmaninoff__Preludes_op_23__6__Nikiforov14M | oracle | 1.000 | 1.000 | 4/4 ✓ | -3 (+0) ✓ | 0.866 (1007, 0.997) | 0.988 | 0.988 (1004) | OK | yes |
-| Schubert__Piano_Sonatas__664-1__BuiJL06M | oracle | 1.000 | 1.000 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.904 | 0.904 (2269) | OK | yes |
-| **mean** | **oracle** | 1.000 | 0.999 | 5/5 | 5/5 | 0.859 (11159, 0.998) | 0.891 | 0.889 (10191) | 0 problems / 0 pieces | 5/5 |
-| Beethoven__Piano_Sonatas__10-1__Hou02M | oracle_fixedhands | 1.000 | 1.000 | 2/4 ✓ | +1 (+0) ✓ | 0.761 (2532, 0.998) | 0.948 | 0.948 (2263) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | oracle | 1.000 | 1.000 | 4/4 ✓ | +3 (+0) ✓ | 0.896 (2267, 0.999) | 0.909 | 0.909 (2269) | OK | yes |
+| **mean** | **oracle** | 1.000 | 0.999 | 5/5 | 5/5 | 0.859 (11157, 0.998) | 0.892 | 0.890 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | oracle_fixedhands | 1.000 | 1.000 | 2/4 ✓ | +1 (+0) ✓ | 0.761 (2532, 0.998) | 0.949 | 0.949 (2263) | OK | yes |
 | Chopin__Etudes_op_10__12__Bult-ItoS04M | oracle_fixedhands | 1.000 | 1.000 | 4/4 ✓ | -3 (+0) ✓ | 0.865 (1978, 1.000) | 0.924 | 0.924 (1962) | OK | yes |
-| Liszt__Transcendental_Etudes__10__CaoJ03M | oracle_fixedhands | 1.000 | 0.995 | 2/4 ✓ | -4 (+0) ✓ | 0.743 (3373, 0.996) | 0.690 | 0.681 (2693) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | oracle_fixedhands | 1.000 | 0.995 | 2/4 ✓ | -4 (+0) ✓ | 0.743 (3373, 0.996) | 0.691 | 0.682 (2693) | OK | yes |
 | Rachmaninoff__Preludes_op_23__6__Nikiforov14M | oracle_fixedhands | 1.000 | 1.000 | 4/4 ✓ | -3 (+0) ✓ | 0.730 (1007, 0.997) | 0.988 | 0.988 (1004) | OK | yes |
-| Schubert__Piano_Sonatas__664-1__BuiJL06M | oracle_fixedhands | 1.000 | 1.000 | 4/4 ✓ | +3 (+0) ✓ | 0.835 (2269, 1.000) | 0.904 | 0.904 (2269) | OK | yes |
-| **mean** | **oracle_fixedhands** | 1.000 | 0.999 | 5/5 | 5/5 | 0.787 (11159, 0.998) | 0.891 | 0.889 (10191) | 0 problems / 0 pieces | 5/5 |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | oracle_fixedhands | 1.000 | 1.000 | 4/4 ✓ | +3 (+0) ✓ | 0.835 (2267, 0.999) | 0.909 | 0.909 (2269) | OK | yes |
+| **mean** | **oracle_fixedhands** | 1.000 | 0.999 | 5/5 | 5/5 | 0.787 (11157, 0.998) | 0.892 | 0.890 (10191) | 0 problems / 0 pieces | 5/5 |
+
+## 可読性の変種 (stage 6c)
+
+| Piece | Method | beat F1 | downbeat F1 | time sig | key | hand acc (n, coverage) | sub-beat acc | bar-pos acc (n) | checks | MuseScore loads |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Beethoven__Piano_Sonatas__10-1__Hou02M | rd_t0_single_g3 | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.766 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | rd_t0_single_g3 | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | rd_t0_single_g3 | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | rd_t0_single_g3 | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | rd_t0_single_g3 | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.797 | 0.789 (2269) | OK | yes |
+| **mean** | **rd_t0_single_g3** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.602 | 0.491 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | rd_none_single_g3 | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.778 | 0.769 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | rd_none_single_g3 | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.443 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | rd_none_single_g3 | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3349, 0.989) | 0.397 | 0.336 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | rd_none_single_g3 | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.613 | 0.325 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | rd_none_single_g3 | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.703 | 0.695 (2269) | OK | yes |
+| **mean** | **rd_none_single_g3** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11080, 0.991) | 0.587 | 0.472 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | rd_both_single_g3 | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.767 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | rd_both_single_g3 | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | rd_both_single_g3 | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | rd_both_single_g3 | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | rd_both_single_g3 | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.811 | 0.803 (2269) | OK | yes |
+| **mean** | **rd_both_single_g3** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | rd_both_single_g6 | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.767 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | rd_both_single_g6 | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | rd_both_single_g6 | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | rd_both_single_g6 | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | rd_both_single_g6 | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.811 | 0.803 (2269) | OK | yes |
+| **mean** | **rd_both_single_g6** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | rd_both_single_g12 | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.767 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | rd_both_single_g12 | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | rd_both_single_g12 | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | rd_both_single_g12 | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | rd_both_single_g12 | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.811 | 0.803 (2269) | OK | yes |
+| **mean** | **rd_both_single_g12** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | rd_both_sustain3_g3 | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.767 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | rd_both_sustain3_g3 | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | rd_both_sustain3_g3 | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | rd_both_sustain3_g3 | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | rd_both_sustain3_g3 | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.811 | 0.803 (2269) | OK | yes |
+| **mean** | **rd_both_sustain3_g3** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | rd_both_sustain3_g6 | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.767 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | rd_both_sustain3_g6 | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | rd_both_sustain3_g6 | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | rd_both_sustain3_g6 | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | rd_both_sustain3_g6 | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.811 | 0.803 (2269) | OK | yes |
+| **mean** | **rd_both_sustain3_g6** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | rd_both_sustain3_g12 | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.767 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | rd_both_sustain3_g12 | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | rd_both_sustain3_g12 | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | rd_both_sustain3_g12 | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | rd_both_sustain3_g12 | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.811 | 0.803 (2269) | OK | yes |
+| **mean** | **rd_both_sustain3_g12** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | rd_both_sustain6_g3 | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.767 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | rd_both_sustain6_g3 | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | rd_both_sustain6_g3 | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | rd_both_sustain6_g3 | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | rd_both_sustain6_g3 | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.811 | 0.803 (2269) | OK | yes |
+| **mean** | **rd_both_sustain6_g3** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | rd_both_sustain6_g6 | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.767 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | rd_both_sustain6_g6 | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | rd_both_sustain6_g6 | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | rd_both_sustain6_g6 | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | rd_both_sustain6_g6 | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.811 | 0.803 (2269) | OK | yes |
+| **mean** | **rd_both_sustain6_g6** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 problems / 0 pieces | 5/5 |
+| Beethoven__Piano_Sonatas__10-1__Hou02M | rd_both_sustain6_g12 | 0.780 | 0.778 | 2/4 ✓ | +1 (+0) ✓ | 0.857 (2529, 0.997) | 0.775 | 0.767 (2263) | OK | yes |
+| Chopin__Etudes_op_10__12__Bult-ItoS04M | rd_both_sustain6_g12 | 0.520 | 0.768 | 3/4 ✗ | -3 (+0) ✓ | 0.872 (1927, 0.974) | 0.436 | 0.236 (1962) | OK | yes |
+| Liszt__Transcendental_Etudes__10__CaoJ03M | rd_both_sustain6_g12 | 0.629 | 0.588 | 2/4 ✓ | -4 (+0) ✓ | 0.808 (3348, 0.989) | 0.408 | 0.347 (2693) | OK | yes |
+| Rachmaninoff__Preludes_op_23__6__Nikiforov14M | rd_both_sustain6_g12 | 0.556 | 0.374 | 2/4 ✗ | -3 (+0) ✓ | 0.866 (1006, 0.996) | 0.596 | 0.316 (1004) | OK | yes |
+| Schubert__Piano_Sonatas__664-1__BuiJL06M | rd_both_sustain6_g12 | 0.916 | 0.936 | 4/4 ✓ | +3 (+0) ✓ | 0.895 (2269, 1.000) | 0.811 | 0.803 (2269) | OK | yes |
+| **mean** | **rd_both_sustain6_g12** | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 problems / 0 pieces | 5/5 |
 
 ## Key profiles (estimated fifths from this tier's input notes, independent of beats)
 

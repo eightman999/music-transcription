@@ -14,9 +14,9 @@
 | ours_audio_anchored | 0.674 | 0.638 | 2/5 | 4/5 | 0.859 (11127, 0.995) | 0.567 | 0.377 (10191) | 0 / 0 曲 | 5/5 |
 | ours_audio_final0 (参考: 学習データを含む) | 0.845 | 0.439 | 4/5 | 4/5 | 0.860 (11129, 0.996) | 0.699 | 0.338 (10191) | 0 / 0 曲 | 5/5 |
 | ours_audio_final0_anchored (参考: 学習データを含む) | 0.750 | 0.753 | 4/5 | 4/5 | 0.859 (11158, 0.998) | 0.667 | 0.571 (10191) | 0 / 0 曲 | 5/5 |
-| ours_default | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.602 | 0.491 (10191) | 0 / 0 曲 | 5/5 |
-| oracle | 1.000 | 0.999 | 5/5 | 5/5 | 0.859 (11159, 0.998) | 0.891 | 0.889 (10191) | 0 / 0 曲 | 5/5 |
-| oracle_fixedhands | 1.000 | 0.999 | 5/5 | 5/5 | 0.787 (11159, 0.998) | 0.891 | 0.889 (10191) | 0 / 0 曲 | 5/5 |
+| ours_default | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 / 0 曲 | 5/5 |
+| oracle | 1.000 | 0.999 | 5/5 | 5/5 | 0.859 (11157, 0.998) | 0.892 | 0.890 (10191) | 0 / 0 曲 | 5/5 |
+| oracle_fixedhands | 1.000 | 0.999 | 5/5 | 5/5 | 0.787 (11157, 0.998) | 0.892 | 0.890 (10191) | 0 / 0 曲 | 5/5 |
 | bt_none_global | 0.736 | 0.405 | 2/5 | 5/5 | 0.859 (11097, 0.992) | 0.579 | 0.269 (10191) | 0 / 0 曲 | 5/5 |
 | bt_none_anchored | 0.674 | 0.638 | 2/5 | 5/5 | 0.859 (11127, 0.995) | 0.567 | 0.377 (10191) | 0 / 0 曲 | 5/5 |
 | bt_dedupe_anchored | 0.708 | 0.639 | 2/5 | 5/5 | 0.859 (11116, 0.994) | 0.574 | 0.388 (10191) | 0 / 0 曲 | 5/5 |
@@ -27,6 +27,17 @@
 | dbn_dedupe_anchored | 0.680 | 0.623 | 2/5 | 5/5 | 0.860 (11079, 0.991) | 0.602 | 0.374 (10191) | 0 / 0 曲 | 5/5 |
 | hyb_anchored | 0.643 | 0.659 | 3/5 | 5/5 | 0.860 (11088, 0.992) | 0.558 | 0.426 (10191) | 0 / 0 曲 | 5/5 |
 | hyb_global | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.602 | 0.491 (10191) | 0 / 0 曲 | 5/5 |
+| rd_t0_single_g3 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.602 | 0.491 (10191) | 0 / 0 曲 | 5/5 |
+| rd_none_single_g3 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11080, 0.991) | 0.587 | 0.472 (10191) | 0 / 0 曲 | 5/5 |
+| rd_both_single_g3 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 / 0 曲 | 5/5 |
+| rd_both_single_g6 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 / 0 曲 | 5/5 |
+| rd_both_single_g12 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain3_g3 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain3_g6 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain3_g12 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain6_g3 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain6_g6 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain6_g12 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (11079, 0.991) | 0.605 | 0.494 (10191) | 0 / 0 曲 | 5/5 |
 
 
 ## 平均表: tier transkun (採用検出器の出力を入力)
@@ -40,9 +51,9 @@
 | ours_audio_anchored | 0.674 | 0.638 | 2/5 | 4/5 | 0.859 (10981, 0.996) | 0.568 | 0.378 (10062) | 0 / 0 曲 | 5/5 |
 | ours_audio_final0 (参考: 学習データを含む) | 0.845 | 0.439 | 4/5 | 4/5 | 0.860 (10983, 0.996) | 0.700 | 0.338 (10062) | 0 / 0 曲 | 5/5 |
 | ours_audio_final0_anchored (参考: 学習データを含む) | 0.750 | 0.753 | 4/5 | 4/5 | 0.860 (11010, 0.998) | 0.669 | 0.573 (10062) | 0 / 0 曲 | 5/5 |
-| ours_default | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10941, 0.992) | 0.601 | 0.490 (10062) | 0 / 0 曲 | 5/5 |
-| oracle | 1.000 | 0.999 | 5/5 | 5/5 | 0.860 (11006, 0.998) | 0.890 | 0.889 (10062) | 0 / 0 曲 | 5/5 |
-| oracle_fixedhands | 1.000 | 0.999 | 5/5 | 5/5 | 0.786 (11006, 0.998) | 0.890 | 0.889 (10062) | 0 / 0 曲 | 5/5 |
+| ours_default | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10942, 0.993) | 0.604 | 0.493 (10062) | 0 / 0 曲 | 5/5 |
+| oracle | 1.000 | 0.999 | 5/5 | 5/5 | 0.860 (11006, 0.998) | 0.893 | 0.891 (10062) | 0 / 0 曲 | 5/5 |
+| oracle_fixedhands | 1.000 | 0.999 | 5/5 | 5/5 | 0.786 (11006, 0.998) | 0.893 | 0.891 (10062) | 0 / 0 曲 | 5/5 |
 | bt_none_global | 0.736 | 0.405 | 2/5 | 5/5 | 0.859 (10952, 0.993) | 0.578 | 0.269 (10062) | 0 / 0 曲 | 5/5 |
 | bt_none_anchored | 0.674 | 0.638 | 2/5 | 5/5 | 0.859 (10981, 0.996) | 0.568 | 0.378 (10062) | 0 / 0 曲 | 5/5 |
 | bt_dedupe_anchored | 0.708 | 0.639 | 2/5 | 5/5 | 0.859 (10971, 0.995) | 0.575 | 0.388 (10062) | 0 / 0 曲 | 5/5 |
@@ -53,6 +64,17 @@
 | dbn_dedupe_anchored | 0.680 | 0.623 | 2/5 | 5/5 | 0.860 (10941, 0.992) | 0.601 | 0.375 (10062) | 0 / 0 曲 | 5/5 |
 | hyb_anchored | 0.643 | 0.659 | 3/5 | 5/5 | 0.860 (10949, 0.993) | 0.559 | 0.426 (10062) | 0 / 0 曲 | 5/5 |
 | hyb_global | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10941, 0.992) | 0.601 | 0.490 (10062) | 0 / 0 曲 | 5/5 |
+| rd_t0_single_g3 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10941, 0.992) | 0.601 | 0.490 (10062) | 0 / 0 曲 | 5/5 |
+| rd_none_single_g3 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10943, 0.993) | 0.586 | 0.472 (10062) | 0 / 0 曲 | 5/5 |
+| rd_both_single_g3 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10942, 0.993) | 0.604 | 0.493 (10062) | 0 / 0 曲 | 5/5 |
+| rd_both_single_g6 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10942, 0.993) | 0.604 | 0.493 (10062) | 0 / 0 曲 | 5/5 |
+| rd_both_single_g12 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10942, 0.993) | 0.604 | 0.493 (10062) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain3_g3 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10942, 0.993) | 0.604 | 0.493 (10062) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain3_g6 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10942, 0.993) | 0.604 | 0.493 (10062) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain3_g12 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10942, 0.993) | 0.604 | 0.493 (10062) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain6_g3 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10942, 0.993) | 0.604 | 0.493 (10062) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain6_g6 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10942, 0.993) | 0.604 | 0.493 (10062) | 0 / 0 曲 | 5/5 |
+| rd_both_sustain6_g12 | 0.680 | 0.689 | 3/5 | 5/5 | 0.860 (10942, 0.993) | 0.604 | 0.493 (10062) | 0 / 0 曲 | 5/5 |
 
 
 ## 採否 (tier gt の平均に機械的な規則を適用)
@@ -87,7 +109,7 @@
 
 一致数: krumhansl 4 / temperley 5 / aarden 4 / bellman 5。最大 5 件の同数候補: temperley, bellman -> **temperley** を採用。
 
-`make_score` の既定値は上記の採用結果に設定した。確認用の行 ours_default (gt tier): beat F1 0.680、downbeat F1 0.689、sub-beat acc 0.602、bar-pos acc 0.491、key 一致 5/5。
+`make_score` の既定値は上記の採用結果に設定した。確認用の行 ours_default (gt tier): beat F1 0.680、downbeat F1 0.689、sub-beat acc 0.605、bar-pos acc 0.494、key 一致 5/5。
 
 **注意: 5 曲では一般化できない。これらの選択は評価に使った 5 曲そのもので行ったもので、別の検証用データは無い。曲間のばらつきが大きく、調の一致数 1 件の差は 1 曲の結果にすぎない。**
 
@@ -111,8 +133,8 @@
 
 - 拍 (beat F1): 最良は **ours_audio** (0.736)、次点 ours_audio_anchored との差 +0.062。全体: ours_audio 0.736 / ours_audio_anchored 0.674 / musescore 0.495 / ours_midi 0.306 / fixed 0.242
 - 拍 (downbeat F1): 最良は **ours_audio_anchored** (0.638)、次点 ours_audio との差 +0.233。全体: ours_audio_anchored 0.638 / ours_audio 0.405 / musescore 0.136 / ours_midi 0.130 / fixed 0.088
-- 手の分離 (hand accuracy): 最良は **oracle** (0.859)、次点 oracle_fixedhands との差 +0.072。全体: oracle 0.859 / oracle_fixedhands 0.787 / musescore 0.735
-- 量子化 (正しい拍が与えられたとき) (oracle の sub-beat accuracy): 最良は **oracle** (0.891)。全体: oracle 0.891
+- 手の分離 (hand accuracy): 最良は **oracle** (0.859)、次点 oracle_fixedhands との差 +0.073。全体: oracle 0.859 / oracle_fixedhands 0.787 / musescore 0.735
+- 量子化 (正しい拍が与えられたとき) (oracle の sub-beat accuracy): 最良は **oracle** (0.892)。全体: oracle 0.892
 - エンドツーエンド (bar-position accuracy): 最良は **ours_audio_anchored** (0.377)、次点 ours_audio との差 +0.109。全体: ours_audio_anchored 0.377 / ours_audio 0.269 / ours_midi 0.080 / musescore 0.068 / fixed 0.053
 
 ### tier transkun
@@ -120,7 +142,7 @@
 - 拍 (beat F1): 最良は **ours_audio** (0.736)、次点 ours_audio_anchored との差 +0.062。全体: ours_audio 0.736 / ours_audio_anchored 0.674 / musescore 0.484 / ours_midi 0.312 / fixed 0.242
 - 拍 (downbeat F1): 最良は **ours_audio_anchored** (0.638)、次点 ours_audio との差 +0.233。全体: ours_audio_anchored 0.638 / ours_audio 0.405 / musescore 0.205 / ours_midi 0.115 / fixed 0.088
 - 手の分離 (hand accuracy): 最良は **oracle** (0.860)、次点 oracle_fixedhands との差 +0.073。全体: oracle 0.860 / oracle_fixedhands 0.786 / musescore 0.746
-- 量子化 (正しい拍が与えられたとき) (oracle の sub-beat accuracy): 最良は **oracle** (0.890)。全体: oracle 0.890
+- 量子化 (正しい拍が与えられたとき) (oracle の sub-beat accuracy): 最良は **oracle** (0.893)。全体: oracle 0.893
 - エンドツーエンド (bar-position accuracy): 最良は **ours_audio_anchored** (0.378)、次点 ours_audio との差 +0.109。全体: ours_audio_anchored 0.378 / ours_audio 0.269 / musescore 0.126 / ours_midi 0.071 / fixed 0.053
 
 参考 (判断に使わない): ours_audio_final0 (参考: 学習データを含む) の gt tier beat F1 = 0.845、downbeat F1 = 0.439。
@@ -203,3 +225,239 @@
 
 観察 (選択は変更しない): asap5 tier gt の bar-pos 平均で最良の変種は hyb_global (0.491)。
 
+
+## 読みやすさ: 開発セットで選んだ設定のテスト結果
+
+選択は開発セット (asap_dev) で固定済み (`results/readability_choice.json`): **rd_both_single_g12** (前の既定値 `rd_t0_single_g3`)。テストセット asap5 の結果は選択に使っていない。5 曲 (小さい標本)。
+
+
+### tier gt: rd_both_single_g12 対 rd_t0_single_g3
+
+| piece | 指標 | rd_both_single_g12 | rd_t0_single_g3 |
+|---|---|---|---|
+| Beethoven 10-1 | beat_f1 | 0.780 | 0.780 |
+| Beethoven 10-1 | downbeat_f1 | 0.778 | 0.778 |
+| Beethoven 10-1 | subbeat_acc | 0.775 | 0.775 |
+| Beethoven 10-1 | barpos_acc | 0.767 | 0.766 |
+| Beethoven 10-1 | hand_acc | 0.857 | 0.857 |
+| Beethoven 10-1 | triplet_f1 | - | - |
+| Beethoven 10-1 | notevalue_acc | 0.606 | 0.611 |
+| Beethoven 10-1 | notevalue_acc_long | 0.341 | 0.311 |
+| Beethoven 10-1 | voice_link_f1 | 0.613 | 0.613 |
+| Chopin 12 | beat_f1 | 0.520 | 0.520 |
+| Chopin 12 | downbeat_f1 | 0.768 | 0.768 |
+| Chopin 12 | subbeat_acc | 0.436 | 0.436 |
+| Chopin 12 | barpos_acc | 0.236 | 0.236 |
+| Chopin 12 | hand_acc | 0.872 | 0.872 |
+| Chopin 12 | triplet_f1 | 0.000 | 0.000 |
+| Chopin 12 | notevalue_acc | 0.721 | 0.734 |
+| Chopin 12 | notevalue_acc_long | 0.053 | 0.042 |
+| Chopin 12 | voice_link_f1 | 0.519 | 0.519 |
+| Liszt 10 | beat_f1 | 0.629 | 0.629 |
+| Liszt 10 | downbeat_f1 | 0.588 | 0.588 |
+| Liszt 10 | subbeat_acc | 0.408 | 0.408 |
+| Liszt 10 | barpos_acc | 0.347 | 0.347 |
+| Liszt 10 | hand_acc | 0.808 | 0.808 |
+| Liszt 10 | triplet_f1 | 0.000 | 0.086 |
+| Liszt 10 | notevalue_acc | 0.139 | 0.146 |
+| Liszt 10 | notevalue_acc_long | 0.331 | 0.136 |
+| Liszt 10 | voice_link_f1 | 0.566 | 0.568 |
+| Rachmaninoff 6 | beat_f1 | 0.556 | 0.556 |
+| Rachmaninoff 6 | downbeat_f1 | 0.374 | 0.374 |
+| Rachmaninoff 6 | subbeat_acc | 0.596 | 0.596 |
+| Rachmaninoff 6 | barpos_acc | 0.316 | 0.316 |
+| Rachmaninoff 6 | hand_acc | 0.866 | 0.866 |
+| Rachmaninoff 6 | triplet_f1 | - | - |
+| Rachmaninoff 6 | notevalue_acc | 0.567 | 0.576 |
+| Rachmaninoff 6 | notevalue_acc_long | 0.154 | 0.117 |
+| Rachmaninoff 6 | voice_link_f1 | 0.548 | 0.550 |
+| Schubert 664-1 | beat_f1 | 0.916 | 0.916 |
+| Schubert 664-1 | downbeat_f1 | 0.936 | 0.936 |
+| Schubert 664-1 | subbeat_acc | 0.811 | 0.797 |
+| Schubert 664-1 | barpos_acc | 0.803 | 0.789 |
+| Schubert 664-1 | hand_acc | 0.895 | 0.895 |
+| Schubert 664-1 | triplet_f1 | 0.630 | 0.551 |
+| Schubert 664-1 | notevalue_acc | 0.575 | 0.467 |
+| Schubert 664-1 | notevalue_acc_long | 0.568 | 0.209 |
+| Schubert 664-1 | voice_link_f1 | 0.769 | 0.772 |
+| **mean** | beat_f1 | 0.680 | 0.680 |
+| **mean** | downbeat_f1 | 0.689 | 0.689 |
+| **mean** | subbeat_acc | 0.605 | 0.602 |
+| **mean** | barpos_acc | 0.494 | 0.491 |
+| **mean** | hand_acc | 0.860 | 0.860 |
+| **mean** | triplet_f1 | 0.210 | 0.212 |
+| **mean** | notevalue_acc | 0.521 | 0.507 |
+| **mean** | notevalue_acc_long | 0.290 | 0.163 |
+| **mean** | voice_link_f1 | 0.603 | 0.605 |
+| **pooled** | triplet 正解/推定, 発見/参照 | 110/144, 92/218 | 113/202, 93/218 |
+
+### tier transkun: rd_both_single_g12 対 rd_t0_single_g3
+
+| piece | 指標 | rd_both_single_g12 | rd_t0_single_g3 |
+|---|---|---|---|
+| Beethoven 10-1 | beat_f1 | 0.780 | 0.780 |
+| Beethoven 10-1 | downbeat_f1 | 0.778 | 0.778 |
+| Beethoven 10-1 | subbeat_acc | 0.775 | 0.774 |
+| Beethoven 10-1 | barpos_acc | 0.767 | 0.766 |
+| Beethoven 10-1 | hand_acc | 0.856 | 0.856 |
+| Beethoven 10-1 | triplet_f1 | - | - |
+| Beethoven 10-1 | notevalue_acc | 0.606 | 0.615 |
+| Beethoven 10-1 | notevalue_acc_long | 0.335 | 0.293 |
+| Beethoven 10-1 | voice_link_f1 | 0.613 | 0.614 |
+| Chopin 12 | beat_f1 | 0.520 | 0.520 |
+| Chopin 12 | downbeat_f1 | 0.768 | 0.768 |
+| Chopin 12 | subbeat_acc | 0.434 | 0.434 |
+| Chopin 12 | barpos_acc | 0.235 | 0.235 |
+| Chopin 12 | hand_acc | 0.871 | 0.871 |
+| Chopin 12 | triplet_f1 | 0.000 | 0.000 |
+| Chopin 12 | notevalue_acc | 0.728 | 0.743 |
+| Chopin 12 | notevalue_acc_long | 0.076 | 0.042 |
+| Chopin 12 | voice_link_f1 | 0.530 | 0.530 |
+| Liszt 10 | beat_f1 | 0.629 | 0.629 |
+| Liszt 10 | downbeat_f1 | 0.588 | 0.588 |
+| Liszt 10 | subbeat_acc | 0.408 | 0.408 |
+| Liszt 10 | barpos_acc | 0.346 | 0.346 |
+| Liszt 10 | hand_acc | 0.809 | 0.809 |
+| Liszt 10 | triplet_f1 | 0.000 | 0.082 |
+| Liszt 10 | notevalue_acc | 0.138 | 0.137 |
+| Liszt 10 | notevalue_acc_long | 0.346 | 0.137 |
+| Liszt 10 | voice_link_f1 | 0.575 | 0.579 |
+| Rachmaninoff 6 | beat_f1 | 0.556 | 0.556 |
+| Rachmaninoff 6 | downbeat_f1 | 0.374 | 0.374 |
+| Rachmaninoff 6 | subbeat_acc | 0.595 | 0.595 |
+| Rachmaninoff 6 | barpos_acc | 0.315 | 0.315 |
+| Rachmaninoff 6 | hand_acc | 0.865 | 0.865 |
+| Rachmaninoff 6 | triplet_f1 | - | - |
+| Rachmaninoff 6 | notevalue_acc | 0.580 | 0.597 |
+| Rachmaninoff 6 | notevalue_acc_long | 0.150 | 0.109 |
+| Rachmaninoff 6 | voice_link_f1 | 0.569 | 0.569 |
+| Schubert 664-1 | beat_f1 | 0.916 | 0.916 |
+| Schubert 664-1 | downbeat_f1 | 0.936 | 0.936 |
+| Schubert 664-1 | subbeat_acc | 0.808 | 0.795 |
+| Schubert 664-1 | barpos_acc | 0.801 | 0.788 |
+| Schubert 664-1 | hand_acc | 0.899 | 0.899 |
+| Schubert 664-1 | triplet_f1 | 0.614 | 0.533 |
+| Schubert 664-1 | notevalue_acc | 0.573 | 0.462 |
+| Schubert 664-1 | notevalue_acc_long | 0.581 | 0.222 |
+| Schubert 664-1 | voice_link_f1 | 0.777 | 0.780 |
+| **mean** | beat_f1 | 0.680 | 0.680 |
+| **mean** | downbeat_f1 | 0.689 | 0.689 |
+| **mean** | subbeat_acc | 0.604 | 0.601 |
+| **mean** | barpos_acc | 0.493 | 0.490 |
+| **mean** | hand_acc | 0.860 | 0.860 |
+| **mean** | triplet_f1 | 0.205 | 0.205 |
+| **mean** | notevalue_acc | 0.525 | 0.511 |
+| **mean** | notevalue_acc_long | 0.298 | 0.161 |
+| **mean** | voice_link_f1 | 0.613 | 0.614 |
+| **pooled** | triplet 正解/推定, 発見/参照 | 109/142, 89/219 | 112/203, 90/219 |
+
+### 他の変種の平均 (参考 (選択には不使用))
+
+
+#### tier gt
+
+| 変種 | beat F1 | downbeat F1 | sub-beat | bar-pos | hand | triplet F1 | pooled F1 | notevalue_acc | acc_long | link F1 | voice2 の割合 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| rd_t0_single_g3 | 0.680 | 0.689 | 0.602 | 0.491 | 0.860 | 0.212 | 0.484 | 0.507 | 0.163 | 0.605 | 0.000 |
+| rd_none_single_g3 | 0.680 | 0.689 | 0.587 | 0.472 | 0.860 | - | 0.000 | 0.494 | 0.163 | 0.601 | 0.000 |
+| rd_both_single_g3 | 0.680 | 0.689 | 0.605 | 0.494 | 0.860 | 0.210 | 0.544 | 0.513 | 0.164 | 0.603 | 0.000 |
+| rd_both_single_g6 | 0.680 | 0.689 | 0.605 | 0.494 | 0.860 | 0.210 | 0.544 | 0.514 | 0.219 | 0.603 | 0.000 |
+| rd_both_single_g12 (選択) | 0.680 | 0.689 | 0.605 | 0.494 | 0.860 | 0.210 | 0.544 | 0.521 | 0.290 | 0.603 | 0.000 |
+| rd_both_sustain3_g3 | 0.680 | 0.689 | 0.605 | 0.494 | 0.860 | 0.210 | 0.544 | 0.482 | 0.173 | 0.572 | 0.107 |
+| rd_both_sustain3_g6 | 0.680 | 0.689 | 0.605 | 0.494 | 0.860 | 0.210 | 0.544 | 0.482 | 0.240 | 0.572 | 0.107 |
+| rd_both_sustain3_g12 | 0.680 | 0.689 | 0.605 | 0.494 | 0.860 | 0.210 | 0.544 | 0.487 | 0.306 | 0.572 | 0.107 |
+| rd_both_sustain6_g3 | 0.680 | 0.689 | 0.605 | 0.494 | 0.860 | 0.210 | 0.544 | 0.498 | 0.185 | 0.591 | 0.070 |
+| rd_both_sustain6_g6 | 0.680 | 0.689 | 0.605 | 0.494 | 0.860 | 0.210 | 0.544 | 0.499 | 0.247 | 0.591 | 0.070 |
+| rd_both_sustain6_g12 | 0.680 | 0.689 | 0.605 | 0.494 | 0.860 | 0.210 | 0.544 | 0.508 | 0.321 | 0.591 | 0.070 |
+
+#### tier transkun
+
+| 変種 | beat F1 | downbeat F1 | sub-beat | bar-pos | hand | triplet F1 | pooled F1 | notevalue_acc | acc_long | link F1 | voice2 の割合 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| rd_t0_single_g3 | 0.680 | 0.689 | 0.601 | 0.490 | 0.860 | 0.205 | 0.471 | 0.511 | 0.161 | 0.614 | 0.000 |
+| rd_none_single_g3 | 0.680 | 0.689 | 0.586 | 0.472 | 0.860 | - | 0.000 | 0.498 | 0.162 | 0.613 | 0.000 |
+| rd_both_single_g3 | 0.680 | 0.689 | 0.604 | 0.493 | 0.860 | 0.205 | 0.531 | 0.516 | 0.162 | 0.613 | 0.000 |
+| rd_both_single_g6 | 0.680 | 0.689 | 0.604 | 0.493 | 0.860 | 0.205 | 0.531 | 0.518 | 0.218 | 0.613 | 0.000 |
+| rd_both_single_g12 (選択) | 0.680 | 0.689 | 0.604 | 0.493 | 0.860 | 0.205 | 0.531 | 0.525 | 0.298 | 0.613 | 0.000 |
+| rd_both_sustain3_g3 | 0.680 | 0.689 | 0.604 | 0.493 | 0.860 | 0.205 | 0.531 | 0.491 | 0.177 | 0.590 | 0.094 |
+| rd_both_sustain3_g6 | 0.680 | 0.689 | 0.604 | 0.493 | 0.860 | 0.205 | 0.531 | 0.489 | 0.235 | 0.590 | 0.094 |
+| rd_both_sustain3_g12 | 0.680 | 0.689 | 0.604 | 0.493 | 0.860 | 0.205 | 0.531 | 0.496 | 0.312 | 0.590 | 0.094 |
+| rd_both_sustain6_g3 | 0.680 | 0.689 | 0.604 | 0.493 | 0.860 | 0.205 | 0.531 | 0.503 | 0.182 | 0.603 | 0.061 |
+| rd_both_sustain6_g6 | 0.680 | 0.689 | 0.604 | 0.493 | 0.860 | 0.205 | 0.531 | 0.505 | 0.250 | 0.603 | 0.061 |
+| rd_both_sustain6_g12 | 0.680 | 0.689 | 0.604 | 0.493 | 0.860 | 0.205 | 0.531 | 0.512 | 0.331 | 0.603 | 0.061 |
+
+### MusicXML 統計 (100 音あたり)
+
+
+
+| 出典 | rests | rests_measure | tie_starts | tuplet_starts | measures | measures_multi_voice |
+|---|---|---|---|---|---|---|
+| reference | 8.91 | 0.00 | 2.56 | 7.50 | 5.17 | 2.69 |
+| rd_both_single_g12 | 3.32 | 0.54 | 7.37 | 1.67 | 6.02 | 0.00 |
+| rd_t0_single_g3 | 10.04 | 0.54 | 5.25 | 2.24 | 6.03 | 0.00 |
+
+
+### 出力の check / MuseScore 読み込み
+
+| データ・tier | 手法 | 出力数 | check 問題 0 かつ MuseScore で読める |
+|---|---|---|---|
+| asap5 gt | fixed | 5 | 5 |
+| asap5 gt | ours_midi | 5 | 5 |
+| asap5 gt | ours_audio | 5 | 5 |
+| asap5 gt | ours_audio_anchored | 5 | 5 |
+| asap5 gt | ours_audio_final0 | 5 | 5 |
+| asap5 gt | ours_audio_final0_anchored | 5 | 5 |
+| asap5 gt | ours_default | 5 | 5 |
+| asap5 gt | oracle | 5 | 5 |
+| asap5 gt | oracle_fixedhands | 5 | 5 |
+| asap5 gt | bt_none_global | 5 | 5 |
+| asap5 gt | bt_none_anchored | 5 | 5 |
+| asap5 gt | bt_dedupe_anchored | 5 | 5 |
+| asap5 gt | bt_unify_global | 5 | 5 |
+| asap5 gt | bt_unify_anchored | 5 | 5 |
+| asap5 gt | dbn_none_global | 5 | 5 |
+| asap5 gt | dbn_none_anchored | 5 | 5 |
+| asap5 gt | dbn_dedupe_anchored | 5 | 5 |
+| asap5 gt | hyb_anchored | 5 | 5 |
+| asap5 gt | hyb_global | 5 | 5 |
+| asap5 gt | rd_t0_single_g3 | 5 | 5 |
+| asap5 gt | rd_none_single_g3 | 5 | 5 |
+| asap5 gt | rd_both_single_g3 | 5 | 5 |
+| asap5 gt | rd_both_single_g6 | 5 | 5 |
+| asap5 gt | rd_both_single_g12 | 5 | 5 |
+| asap5 gt | rd_both_sustain3_g3 | 5 | 5 |
+| asap5 gt | rd_both_sustain3_g6 | 5 | 5 |
+| asap5 gt | rd_both_sustain3_g12 | 5 | 5 |
+| asap5 gt | rd_both_sustain6_g3 | 5 | 5 |
+| asap5 gt | rd_both_sustain6_g6 | 5 | 5 |
+| asap5 gt | rd_both_sustain6_g12 | 5 | 5 |
+| asap5 transkun | fixed | 5 | 5 |
+| asap5 transkun | ours_midi | 5 | 5 |
+| asap5 transkun | ours_audio | 5 | 5 |
+| asap5 transkun | ours_audio_anchored | 5 | 5 |
+| asap5 transkun | ours_audio_final0 | 5 | 5 |
+| asap5 transkun | ours_audio_final0_anchored | 5 | 5 |
+| asap5 transkun | ours_default | 5 | 5 |
+| asap5 transkun | oracle | 5 | 5 |
+| asap5 transkun | oracle_fixedhands | 5 | 5 |
+| asap5 transkun | bt_none_global | 5 | 5 |
+| asap5 transkun | bt_none_anchored | 5 | 5 |
+| asap5 transkun | bt_dedupe_anchored | 5 | 5 |
+| asap5 transkun | bt_unify_global | 5 | 5 |
+| asap5 transkun | bt_unify_anchored | 5 | 5 |
+| asap5 transkun | dbn_none_global | 5 | 5 |
+| asap5 transkun | dbn_none_anchored | 5 | 5 |
+| asap5 transkun | dbn_dedupe_anchored | 5 | 5 |
+| asap5 transkun | hyb_anchored | 5 | 5 |
+| asap5 transkun | hyb_global | 5 | 5 |
+| asap5 transkun | rd_t0_single_g3 | 5 | 5 |
+| asap5 transkun | rd_none_single_g3 | 5 | 5 |
+| asap5 transkun | rd_both_single_g3 | 5 | 5 |
+| asap5 transkun | rd_both_single_g6 | 5 | 5 |
+| asap5 transkun | rd_both_single_g12 | 5 | 5 |
+| asap5 transkun | rd_both_sustain3_g3 | 5 | 5 |
+| asap5 transkun | rd_both_sustain3_g6 | 5 | 5 |
+| asap5 transkun | rd_both_sustain3_g12 | 5 | 5 |
+| asap5 transkun | rd_both_sustain6_g3 | 5 | 5 |
+| asap5 transkun | rd_both_sustain6_g6 | 5 | 5 |
+| asap5 transkun | rd_both_sustain6_g12 | 5 | 5 |
