@@ -1,0 +1,308 @@
+[
+  {
+    "clip": "Chopin__Ballades__2__Denisova17M",
+    "backend": "transkun",
+    "num_gt_notes": 4195,
+    "num_est_notes": 3960,
+    "onset_only": {
+      "precision": 0.9987373737373737,
+      "recall": 0.9427890345649583,
+      "f1": 0.9699570815450644
+    },
+    "onset_offset": {
+      "precision": 0.8555555555555555,
+      "recall": 0.8076281287246723,
+      "f1": 0.8309012875536482
+    },
+    "onset_offset_sustained": {
+      "precision": 0.10883838383838383,
+      "recall": 0.10274135876042909,
+      "f1": 0.10570202329858983
+    },
+    "onset_velocity": {
+      "precision": 0.9868686868686869,
+      "recall": 0.931585220500596,
+      "f1": 0.9584304107909258
+    },
+    "onset_dev_median_ms": 0.5208333333328596,
+    "wall_time": 46.24410605430603,
+    "real_time_factor": 0.13535846693821763,
+    "peak_rss_mb": 914.296875,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Chopin__Berceuse_op_57__LeungM07M",
+    "backend": "transkun",
+    "num_gt_notes": 1703,
+    "num_est_notes": 1695,
+    "onset_only": {
+      "precision": 1.0,
+      "recall": 0.995302407516148,
+      "f1": 0.9976456739258387
+    },
+    "onset_offset": {
+      "precision": 0.6324483775811209,
+      "recall": 0.6294773928361714,
+      "f1": 0.6309593878752208
+    },
+    "onset_offset_sustained": {
+      "precision": 0.10855457227138643,
+      "recall": 0.1080446271285966,
+      "f1": 0.10829899941141849
+    },
+    "onset_velocity": {
+      "precision": 0.9976401179941002,
+      "recall": 0.992953611274222,
+      "f1": 0.9952913478516774
+    },
+    "onset_dev_median_ms": -0.5208333333257542,
+    "wall_time": 39.06169080734253,
+    "real_time_factor": 0.15072703661319584,
+    "peak_rss_mb": 812.75,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Chopin__Scherzos__39__Arciglione13M",
+    "backend": "transkun",
+    "num_gt_notes": 5126,
+    "num_est_notes": 4951,
+    "onset_only": {
+      "precision": 0.9985861442132903,
+      "recall": 0.9644947327350761,
+      "f1": 0.9812444179815422
+    },
+    "onset_offset": {
+      "precision": 0.8642698444758634,
+      "recall": 0.8347639484978541,
+      "f1": 0.8492606926664682
+    },
+    "onset_offset_sustained": {
+      "precision": 0.2821652191476469,
+      "recall": 0.27253218884120173,
+      "f1": 0.27726505904535076
+    },
+    "onset_velocity": {
+      "precision": 0.9949505150474651,
+      "recall": 0.9609832227857978,
+      "f1": 0.9776719261685026
+    },
+    "onset_dev_median_ms": 0.7812500000028422,
+    "wall_time": 52.92220187187195,
+    "real_time_factor": 0.1216994145037938,
+    "peak_rss_mb": 1116.265625,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Beethoven__Piano_Sonatas__23-1__Duepree05M",
+    "backend": "transkun",
+    "num_gt_notes": 6361,
+    "num_est_notes": 6237,
+    "onset_only": {
+      "precision": 0.9988776655443322,
+      "recall": 0.9794057538122937,
+      "f1": 0.9890458802984601
+    },
+    "onset_offset": {
+      "precision": 0.8725348725348725,
+      "recall": 0.8555258607137243,
+      "f1": 0.8639466581997144
+    },
+    "onset_offset_sustained": {
+      "precision": 0.22959756293089625,
+      "recall": 0.22512183618927842,
+      "f1": 0.22733767264645183
+    },
+    "onset_velocity": {
+      "precision": 0.9935866602533269,
+      "recall": 0.9742178902688257,
+      "f1": 0.9838069534846802
+    },
+    "onset_dev_median_ms": 0.5208333333257542,
+    "wall_time": 102.44925284385681,
+    "real_time_factor": 0.17201406576410233,
+    "peak_rss_mb": 1299.46875,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Chopin__Scherzos__20__Kurz04M",
+    "backend": "transkun",
+    "num_gt_notes": 5087,
+    "num_est_notes": 4738,
+    "onset_only": {
+      "precision": 0.9983115238497257,
+      "recall": 0.929821112640063,
+      "f1": 0.962849872773537
+    },
+    "onset_offset": {
+      "precision": 0.7906289573659772,
+      "recall": 0.7363868684883035,
+      "f1": 0.7625445292620865
+    },
+    "onset_offset_sustained": {
+      "precision": 0.4014352047277332,
+      "recall": 0.37389424022016904,
+      "f1": 0.3871755725190839
+    },
+    "onset_velocity": {
+      "precision": 0.9943013929928239,
+      "recall": 0.9260861018281895,
+      "f1": 0.9589821882951653
+    },
+    "onset_dev_median_ms": 1.3020833333428072,
+    "wall_time": 215.91161179542542,
+    "real_time_factor": 0.4258504060924302,
+    "peak_rss_mb": 1121.34375,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Chopin__Etudes_op_10__10__WangH02M",
+    "backend": "transkun",
+    "num_gt_notes": 2232,
+    "num_est_notes": 2196,
+    "onset_only": {
+      "precision": 0.9977231329690346,
+      "recall": 0.9816308243727598,
+      "f1": 0.9896115627822945
+    },
+    "onset_offset": {
+      "precision": 0.9412568306010929,
+      "recall": 0.9260752688172043,
+      "f1": 0.9336043360433605
+    },
+    "onset_offset_sustained": {
+      "precision": 0.16939890710382513,
+      "recall": 0.16666666666666666,
+      "f1": 0.16802168021680217
+    },
+    "onset_velocity": {
+      "precision": 0.9959016393442623,
+      "recall": 0.9798387096774194,
+      "f1": 0.9878048780487805
+    },
+    "onset_dev_median_ms": 0.5208333333399651,
+    "wall_time": 15.819247722625732,
+    "real_time_factor": 0.12318723362366002,
+    "peak_rss_mb": 760.609375,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Beethoven__Piano_Sonatas__31-1__ADIG05M",
+    "backend": "transkun",
+    "num_gt_notes": 2903,
+    "num_est_notes": 2893,
+    "onset_only": {
+      "precision": 1.0,
+      "recall": 0.9965552876334826,
+      "f1": 0.9982746721877156
+    },
+    "onset_offset": {
+      "precision": 0.8672658140338748,
+      "recall": 0.8642783327592146,
+      "f1": 0.8657694962042787
+    },
+    "onset_offset_sustained": {
+      "precision": 0.4006221914967162,
+      "recall": 0.3992421632793662,
+      "f1": 0.3999309868875086
+    },
+    "onset_velocity": {
+      "precision": 0.9989630141721396,
+      "recall": 0.9955218739235274,
+      "f1": 0.9972394755003451
+    },
+    "onset_dev_median_ms": 0.5208333333257542,
+    "wall_time": 33.442747831344604,
+    "real_time_factor": 0.09173172643602497,
+    "peak_rss_mb": 1033.484375,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Schubert__Piano_Sonatas__894-2_no_repeat__Lee10M",
+    "backend": "transkun",
+    "num_gt_notes": 3067,
+    "num_est_notes": 3036,
+    "onset_only": {
+      "precision": 0.9996706192358367,
+      "recall": 0.9895663514835344,
+      "f1": 0.9945928232017042
+    },
+    "onset_offset": {
+      "precision": 0.7532938076416338,
+      "recall": 0.745679817411151,
+      "f1": 0.7494674750122892
+    },
+    "onset_offset_sustained": {
+      "precision": 0.2210144927536232,
+      "recall": 0.21878056732963808,
+      "f1": 0.21989185646403409
+    },
+    "onset_velocity": {
+      "precision": 0.9980237154150198,
+      "recall": 0.9879360939028367,
+      "f1": 0.992954284777978
+    },
+    "onset_dev_median_ms": 0.2604166666628771,
+    "wall_time": 47.138405084609985,
+    "real_time_factor": 0.11445453158768827,
+    "peak_rss_mb": 941.9375,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Schubert__Impromptu_op.90_D.899__2__Denisova11M",
+    "backend": "transkun",
+    "num_gt_notes": 3151,
+    "num_est_notes": 3124,
+    "onset_only": {
+      "precision": 0.998719590268886,
+      "recall": 0.9901618533798794,
+      "f1": 0.9944223107569721
+    },
+    "onset_offset": {
+      "precision": 0.9164532650448144,
+      "recall": 0.9086004443033957,
+      "f1": 0.9125099601593626
+    },
+    "onset_offset_sustained": {
+      "precision": 0.21895006402048656,
+      "recall": 0.2170739447794351,
+      "f1": 0.21800796812749001
+    },
+    "onset_velocity": {
+      "precision": 0.9961587708066582,
+      "recall": 0.9876229768327515,
+      "f1": 0.9918725099601594
+    },
+    "onset_dev_median_ms": 0.0,
+    "wall_time": 22.467453956604004,
+    "real_time_factor": 0.10016782202887341,
+    "peak_rss_mb": 739.328125,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  }
+]

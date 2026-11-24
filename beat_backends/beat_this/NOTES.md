@@ -62,6 +62,41 @@ asap5 は「評価のみ」、選択・調整は asap_dev で行う。導出は�
 - Toccata の2曲は機械的な stem 置換では一致しない（ASAP本体のフォルダ名 `Toccata` / `Toccata_repeat` に対し、分割ファイルは `Toccata_no_repeat` / `Toccata`）。同一演奏であることを、`asap/annotations/beats/<上流stem>.beats` と `asap_dev/<slug>.ann.json` の拍時刻が全拍一致（759拍・565拍、最大差 0.0）することで確認し、その行の fold を採用した（確度: 高）。厳密な stem 置換だけなら `null`（final0 = 訓練に含まれる可能性）になるので、非漏洩の側に倒した。
 - 追加で取得した checkpoint: fold1, fold3, fold5, fold6。
 
+### 拍子研究用セット `data/asap_dev2` / `data/asap_test2`（10曲 / 9曲、`asap_folds.json` に追記済み）
+複合拍子（6/8, 9/8, 12/8）と速い3/4のための2セット（選択は `--folders` による明示リスト）。MAESTRO の train / validation の録音を含むため、各manifestに `"detector_leak": true`（採譜器は学習済み、`transkun` ティアは楽観的。`gt` ティアとビート推定（held-out checkpoint）は影響なし）。導出は上記と同じ（分割ファイルを 2026-11-24 に main から取得、stem は `/`→`_`）。
+
+`data/asap_dev2`:
+
+| slug | fold | 備考 |
+|---|---|---|
+| Beethoven__Piano_Sonatas__4-1__Chon03M | 1 |  |
+| Chopin__Ballades__3__Ko11M | 0 |  |
+| Liszt__Gran_Etudes_de_Paganini__2_La_campanella__BuiJL03M | 2 |  |
+| Bach__Prelude__bwv_874__BianF01M | 5 |  |
+| Chopin__Barcarolle__LeeSH05M | 4 |  |
+| Beethoven__Piano_Sonatas__27-1__Ko05M | 6 |  |
+| Chopin__Etudes_op_25__5__Levitsky10M | null (final0) | 曲全体が分割ファイルに無い |
+| Chopin__Scherzos__31__HuNY08M | 6 |  |
+| Rachmaninoff__Preludes_op_23__4__ChenGuang12M | 3 |  |
+| Schubert__Moment_Musical_no_1__MunA10M | 1 |  |
+
+`data/asap_test2`:
+
+| slug | fold | 備考 |
+|---|---|---|
+| Chopin__Ballades__2__Denisova17M | null (final0) | 曲全体が分割ファイルに無い |
+| Chopin__Berceuse_op_57__LeungM07M | 7 |  |
+| Beethoven__Piano_Sonatas__23-1__Duepree05M | 7 |  |
+| Chopin__Etudes_op_10__10__WangH02M | 1 |  |
+| Schubert__Piano_Sonatas__894-2_no_repeat__Lee10M | 6 |  |
+| Beethoven__Piano_Sonatas__31-1__ADIG05M | 5 |  |
+| Chopin__Scherzos__20__Kurz04M | 3 |  |
+| Chopin__Scherzos__39__Arciglione13M | 4 |  |
+| Schubert__Impromptu_op.90_D.899__2__Denisova11M | 4 |  |
+
+- `Chopin/Etudes_op_25/5`（Levitsky10M）と `Chopin/Ballades/2`（Denisova17M）は stem が分割ファイルに無く、`asap/annotations/beats/<stem>.beats` も 404。分割ファイルにはこの2曲の他の演奏も無い（`Etudes_op_25_5` / `Ballades_2_` の行は0件）ため曲ごと除外されていると見て `fold: null`（`final0`）とした。stage 5a の Polonaise 53 と同じ扱い。
+- 追加の checkpoint 取得は不要（fold0-7 は取得済み）。
+
 ## デバイス
 - Apple MPS が使えれば MPS、無ければCUDA、CPU（`run.py`、MPS失敗時はCPUで再試行し `meta.device` に実際の値を記録）。この環境では MPS で動作。
 

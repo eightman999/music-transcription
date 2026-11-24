@@ -62,5 +62,83 @@
   "fold": 5,
   "source_line": "Schumann_Toccata_WangY07M\t5",
   "note": "stem Schumann_Toccata_repeat_WangY07M absent from asap/8-folds.split; the split file names this performance Schumann_Toccata_WangY07M (ASAP folder naming differs: Toccata/Toccata_repeat vs Toccata_no_repeat/Toccata). Identity verified: asap/annotations/beats/Schumann_Toccata_WangY07M.beats equals performance_beats of Schumann__Toccata_repeat__WangY07M.ann.json (same count and first values); fold taken from that line"
+ },
+ "Beethoven__Piano_Sonatas__4-1__Chon03M": {
+  "fold": 1,
+  "source_line": "Beethoven_Piano_Sonatas_4-1_Chon03M\t1"
+ },
+ "Chopin__Ballades__3__Ko11M": {
+  "fold": 0,
+  "source_line": "Chopin_Ballades_3_Ko11M\t0"
+ },
+ "Liszt__Gran_Etudes_de_Paganini__2_La_campanella__BuiJL03M": {
+  "fold": 2,
+  "source_line": "Liszt_Gran_Etudes_de_Paganini_2_La_campanella_BuiJL03M\t2"
+ },
+ "Bach__Prelude__bwv_874__BianF01M": {
+  "fold": 5,
+  "source_line": "Bach_Prelude_bwv_874_BianF01M\t5"
+ },
+ "Chopin__Barcarolle__LeeSH05M": {
+  "fold": 4,
+  "source_line": "Chopin_Barcarolle_LeeSH05M\t4"
+ },
+ "Beethoven__Piano_Sonatas__27-1__Ko05M": {
+  "fold": 6,
+  "source_line": "Beethoven_Piano_Sonatas_27-1_Ko05M\t6"
+ },
+ "Chopin__Etudes_op_25__5__Levitsky10M": {
+  "fold": null,
+  "source_line": null,
+  "note": "stem Chopin_Etudes_op_25_5_Levitsky10M absent from asap/8-folds.split and asap/annotations/beats in beat_this_annotations main (whole piece absent; no other performance of it in the split file) -> final0"
+ },
+ "Chopin__Scherzos__31__HuNY08M": {
+  "fold": 6,
+  "source_line": "Chopin_Scherzos_31_HuNY08M\t6"
+ },
+ "Rachmaninoff__Preludes_op_23__4__ChenGuang12M": {
+  "fold": 3,
+  "source_line": "Rachmaninoff_Preludes_op_23_4_ChenGuang12M\t3"
+ },
+ "Schubert__Moment_Musical_no_1__MunA10M": {
+  "fold": 1,
+  "source_line": "Schubert_Moment_Musical_no_1_MunA10M\t1"
+ },
+ "Chopin__Ballades__2__Denisova17M": {
+  "fold": null,
+  "source_line": null,
+  "note": "stem Chopin_Ballades_2_Denisova17M absent from asap/8-folds.split and asap/annotations/beats in beat_this_annotations main (whole piece absent; no other performance of it in the split file) -> final0"
+ },
+ "Chopin__Berceuse_op_57__LeungM07M": {
+  "fold": 7,
+  "source_line": "Chopin_Berceuse_op_57_LeungM07M\t7"
+ },
+ "Beethoven__Piano_Sonatas__23-1__Duepree05M": {
+  "fold": 7,
+  "source_line": "Beethoven_Piano_Sonatas_23-1_Duepree05M\t7"
+ },
+ "Chopin__Etudes_op_10__10__WangH02M": {
+  "fold": 1,
+  "source_line": "Chopin_Etudes_op_10_10_WangH02M\t1"
+ },
+ "Schubert__Piano_Sonatas__894-2_no_repeat__Lee10M": {
+  "fold": 6,
+  "source_line": "Schubert_Piano_Sonatas_894-2_no_repeat_Lee10M\t6"
+ },
+ "Beethoven__Piano_Sonatas__31-1__ADIG05M": {
+  "fold": 5,
+  "source_line": "Beethoven_Piano_Sonatas_31-1_ADIG05M\t5"
+ },
+ "Chopin__Scherzos__20__Kurz04M": {
+  "fold": 3,
+  "source_line": "Chopin_Scherzos_20_Kurz04M\t3"
+ },
+ "Chopin__Scherzos__39__Arciglione13M": {
+  "fold": 4,
+  "source_line": "Chopin_Scherzos_39_Arciglione13M\t4"
+ },
+ "Schubert__Impromptu_op.90_D.899__2__Denisova11M": {
+  "fold": 4,
+  "source_line": "Schubert_Impromptu_op.90_D.899_2_Denisova11M\t4"
  }
 }

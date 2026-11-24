@@ -2,7 +2,7 @@ import json, os, sys, random
 from pathlib import Path
 import pytest, pretty_midi
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
-from fetch_asap_subset import select_rows, warp_and_match
+from fetch_asap_subset import select_rows, select_folders, warp_and_match
 
 CACHE = Path(__file__).parent.parent / "data/_downloads/asap"
 
@@ -95,3 +95,31 @@ def test_real_selection():
         "Beethoven/Piano_Sonatas/10-1/Hou02M.mid", "Chopin/Etudes_op_10/12/Bult-ItoS04M.mid",
         "Liszt/Transcendental_Etudes/10/CaoJ03M.mid", "Rachmaninoff/Preludes_op_23/6/Nikiforov14M.mid",
         "Schubert/Piano_Sonatas/664-1/BuiJL06M.mid"]
+
+
+def test_select_folders():
+    rows = [mk(2, "A"), mk(1, "A", folder="A/p2"), mk(3, "B")]
+    rows[0]["folder"] = "A/p2"
+    rows[1]["midi_performance"] = "A/1.mid"
+    pick = lambda fl, maestro=M, ann=A, **kw: [r["midi_performance"] for r, _ in select_folders(rows, maestro, ann, fl, **kw)]
+    assert pick(["B/p3", "A/p2"]) == ["B/3.mid", "A/1.mid"]  # order of the list; first by midi_performance
+    # any MAESTRO split is fine
+    assert pick(["B/p3"], [dict(m, split="train") for m in M]) == ["B/3.mid"]
+    # key changes allowed
+    a = dict(A, **{"B/3.mid": dict(A["B/3.mid"], perf_key_signatures={"0": [0, 1], "5": [0, 2]})})
+    assert pick(["B/p3"], ann=a) == ["B/3.mid"]
+    # a failing first performance is skipped, the next one taken
+    m2 = [dict(M[1], duration="10")] + [M[2]]
+    assert pick(["A/p2"], m2, A) == ["A/2.mid"]
+    # durations
+    assert pick(["B/p3"], [dict(M[3], duration="50")], A, min_duration=40) == ["B/3.mid"]
+    with pytest.raises(ValueError, match=r"B/p3.*outside"):
+        pick(["B/p3"], [dict(M[3], duration="50")], A)
+    with pytest.raises(ValueError, match=r"B/p3.*time signatures"):
+        pick(["B/p3"], ann=dict(A, **{"B/3.mid": dict(A["B/3.mid"], perf_time_signatures={"0": 1, "5": 2})}))
+    with pytest.raises(ValueError, match=r"B/p3.*not aligned"):
+        pick(["B/p3"], ann=dict(A, **{"B/3.mid": dict(A["B/3.mid"], score_and_performance_aligned=False)}))
+    with pytest.raises(ValueError, match=r"B/p3.*no MAESTRO row"):
+        pick(["B/p3"], [])
+    with pytest.raises(ValueError, match="Z/p9"):
+        pick(["Z/p9"])

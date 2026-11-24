@@ -50,6 +50,42 @@ def select_rows(meta, maestro, ann, n=5, exclude_folders=(), allow_key_changes=F
     return out
 
 
+def select_folders(meta, maestro, ann, folders, min_duration=90, max_duration=420):
+    """For each listed piece folder (in order) the first performance (sorted by midi_performance) with a MAESTRO row in any
+    split, empty start / end, aligned, exactly one time signature and a MAESTRO duration within the limits.
+    Returns [(row, maestro_row)]; raises ValueError naming the folder and the failed condition."""
+    by_name = {r["midi_filename"]: r for r in maestro}
+    out = []
+    for f in folders:
+        cands = sorted((r for r in meta if r["folder"] == f), key=lambda r: r["midi_performance"])
+        if not cands:
+            raise ValueError(f"{f}: no performance in metadata.csv")
+        best, fails = None, []
+        for r in cands:
+            m = by_name.get(r["maestro_midi_performance"].replace("{maestro}/", "", 1))
+            a = ann.get(r["midi_performance"])
+            if m is None:
+                why = "no MAESTRO row"
+            elif r["start"] or r["end"]:
+                why = "start/end not empty"
+            elif a is None or not a["score_and_performance_aligned"]:
+                why = "not aligned"
+            elif len(a["perf_time_signatures"]) != 1:
+                why = f"{len(a['perf_time_signatures'])} time signatures"
+            elif not a["perf_key_signatures"]:
+                why = "no key signature"
+            elif not min_duration <= float(m["duration"]) <= max_duration:
+                why = f"MAESTRO duration {m['duration']} outside {min_duration}..{max_duration}"
+            else:
+                best = (r, m)
+                break
+            fails.append(f"{r['midi_performance']}: {why}")
+        if best is None:
+            raise ValueError(f"{f}: no qualifying performance ({'; '.join(fails)})")
+        out.append(best)
+    return out
+
+
 def _score_tracks(pm):
     tracks = [i for i in pm.instruments if i.notes]
     if len(tracks) != 2:
@@ -128,6 +164,10 @@ def main():
                     help="manifest.json of another set; its piece folders are skipped (repeatable)")
     ap.add_argument("--allow-key-changes", action="store_true", help="drop the 'exactly one key signature' condition")
     ap.add_argument("--one-per-piece", action="store_true", help="first qualifying performance per piece folder (not per composer)")
+    ap.add_argument("--folders", help="comma-separated piece folders, taken in this order (any MAESTRO split, key changes allowed)")
+    ap.add_argument("--folders-file", help="file with one piece folder per line (alternative to --folders)")
+    ap.add_argument("--min-duration", type=float, default=90)
+    ap.add_argument("--max-duration", type=float, default=420)
     ap.add_argument("--list-only", action="store_true", help="print the selection and exit")
     a = ap.parse_args()
     out, cache = Path(a.out), Path(a.cache)
@@ -136,12 +176,22 @@ def main():
     maestro = list(csv.DictReader(open(cache / "maestro-v3.0.0.csv", encoding="utf-8")))
     ann = json.load(open(cache / "asap_annotations.json"))
     excl = set().union(*[manifest_folders(m, meta) for m in a.exclude_manifest]) if a.exclude_manifest else set()
-    rows = select_rows(meta, maestro, ann, a.n, excl, a.allow_key_changes, a.one_per_piece)
+    flist = None
+    if a.folders:
+        flist = [x.strip() for x in a.folders.split(",") if x.strip()]
+    elif a.folders_file:
+        flist = [x.strip() for x in open(a.folders_file) if x.strip()]
+    if flist is not None:
+        sel = select_folders(meta, maestro, ann, flist, a.min_duration, a.max_duration)
+        rows = [r for r, _ in sel]
+    else:
+        rows = select_rows(meta, maestro, ann, a.n, excl, a.allow_key_changes, a.one_per_piece)
     if a.list_only:
         for r in rows:
-            print(r["midi_performance"], r["folder"])
+            m = next(x for x in maestro if x["midi_filename"] == r["maestro_midi_performance"].replace("{maestro}/", "", 1))
+            print(r["midi_performance"], r["folder"], m["split"], m["duration"], list(ann[r["midi_performance"]]["perf_time_signatures"].values())[0][0])
         return
-    if a.n == 5 and not (a.exclude_manifest or a.allow_key_changes or a.one_per_piece) and [r["midi_performance"] for r in rows] != [
+    if flist is None and a.n == 5 and not (a.exclude_manifest or a.allow_key_changes or a.one_per_piece) and [r["midi_performance"] for r in rows] != [
             "Beethoven/Piano_Sonatas/10-1/Hou02M.mid", "Chopin/Etudes_op_10/12/Bult-ItoS04M.mid",
             "Liszt/Transcendental_Etudes/10/CaoJ03M.mid", "Rachmaninoff/Preludes_op_23/6/Nikiforov14M.mid",
             "Schubert/Piano_Sonatas/664-1/BuiJL06M.mid"]:
@@ -153,7 +203,7 @@ def main():
             mp = r["midi_performance"]
             slug = mp[:-4].replace("/", "__")
             m = mrow[r["maestro_midi_performance"].replace("{maestro}/", "", 1)]
-            assert m["split"] == "test"
+            assert flist is not None or m["split"] == "test"
             wav = out / f"{slug}.wav"
             info = rz.getinfo("maestro-v3.0.0/" + m["audio_filename"])
             if not (wav.exists() and wav.stat().st_size == info.file_size):
@@ -185,13 +235,23 @@ def main():
                            "duration": float(m["duration"]), "notes": len(gt["notes"]),
                            "matched_notes": sum(h is not None for h in hand),
                            "beats": len(an["performance_beats"]), "downbeats": len(an["performance_downbeats"]),
-                           "time_signature": [num, den], "key_fifths": ks[1], "key_changes": len(an["perf_key_signatures"]) > 1,
+                           "time_signature": [num, den], "time_signature_asap": ts[0], "key_fifths": ks[1], "key_changes": len(an["perf_key_signatures"]) > 1,
                            "wav_sha256": sha256(wav),
                            "wav_duration": sf.info(str(wav)).duration, "midi_end_time": pm.get_end_time()})
             print(slug, {k: pieces[-1][k] for k in ("notes", "matched_notes", "wav_duration", "midi_end_time")})
-    json.dump({"source_urls": [RAW, MAESTRO_ZIP], "licence": "CC BY-NC-SA 4.0 (ASAP), CC BY-NC-SA 4.0 (MAESTRO); evaluation only",
-               "selection_rule": RULE + ("; excluded piece folders of " + ", ".join(a.exclude_manifest) if a.exclude_manifest else "")
-               + ("; key changes allowed" if a.allow_key_changes else "") + ("; one per piece folder" if a.one_per_piece else ""), "pieces": pieces}, open(out / "manifest.json", "w"), indent=2)
+    extra = {}
+    if flist is not None:
+        extra = {"detector_leak": True, "folders": flist}
+    rule = (RULE + ("; excluded piece folders of " + ", ".join(a.exclude_manifest) if a.exclude_manifest else "")
+            + ("; key changes allowed" if a.allow_key_changes else "") + ("; one per piece folder" if a.one_per_piece else ""))
+    if flist is not None:
+        rule = (f"explicit piece-folder list (operator's, assigned mechanically by alternating through the sorted candidates of each time signature); "
+                f"per folder the first performance (sorted by midi_performance) with a MAESTRO v3 row in any split, empty start/end, aligned, exactly one "
+                f"time signature, MAESTRO duration {a.min_duration:g}..{a.max_duration:g} s; key changes allowed. "
+                f"detector_leak: the note detectors were trained on these MAESTRO train/validation recordings, so the transkun tier is optimistic here; "
+                f"the gt tier and the beat tracker (held-out checkpoints) are not affected")
+    json.dump({**extra, "source_urls": [RAW, MAESTRO_ZIP], "licence": "CC BY-NC-SA 4.0 (ASAP), CC BY-NC-SA 4.0 (MAESTRO); evaluation only",
+               "selection_rule": rule, "pieces": pieces}, open(out / "manifest.json", "w"), indent=2)
 
 
 if __name__ == "__main__":

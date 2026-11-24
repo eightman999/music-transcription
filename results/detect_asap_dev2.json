@@ -1,0 +1,342 @@
+[
+  {
+    "clip": "Schubert__Moment_Musical_no_1__MunA10M",
+    "backend": "transkun",
+    "num_gt_notes": 2634,
+    "num_est_notes": 2586,
+    "onset_only": {
+      "precision": 0.9988399071925754,
+      "recall": 0.9806378132118451,
+      "f1": 0.9896551724137931
+    },
+    "onset_offset": {
+      "precision": 0.6689868522815159,
+      "recall": 0.6567957479119211,
+      "f1": 0.6628352490421456
+    },
+    "onset_offset_sustained": {
+      "precision": 0.2846094354215004,
+      "recall": 0.27942293090356873,
+      "f1": 0.281992337164751
+    },
+    "onset_velocity": {
+      "precision": 0.9976798143851509,
+      "recall": 0.979498861047836,
+      "f1": 0.9885057471264369
+    },
+    "onset_dev_median_ms": 0.0,
+    "wall_time": 39.417279958724976,
+    "real_time_factor": 0.11197130104661265,
+    "peak_rss_mb": 900.3125,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Chopin__Barcarolle__LeeSH05M",
+    "backend": "transkun",
+    "num_gt_notes": 4700,
+    "num_est_notes": 4660,
+    "onset_only": {
+      "precision": 0.9997854077253219,
+      "recall": 0.9912765957446809,
+      "f1": 0.9955128205128204
+    },
+    "onset_offset": {
+      "precision": 0.7583690987124464,
+      "recall": 0.7519148936170212,
+      "f1": 0.7551282051282051
+    },
+    "onset_offset_sustained": {
+      "precision": 0.09914163090128755,
+      "recall": 0.09829787234042553,
+      "f1": 0.09871794871794871
+    },
+    "onset_velocity": {
+      "precision": 0.9969957081545064,
+      "recall": 0.9885106382978723,
+      "f1": 0.9927350427350428
+    },
+    "onset_dev_median_ms": 0.0,
+    "wall_time": 49.60961318016052,
+    "real_time_factor": 0.09500771260021465,
+    "peak_rss_mb": 1223.3125,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Beethoven__Piano_Sonatas__27-1__Ko05M",
+    "backend": "transkun",
+    "num_gt_notes": 2628,
+    "num_est_notes": 2543,
+    "onset_only": {
+      "precision": 0.9992135273299253,
+      "recall": 0.9668949771689498,
+      "f1": 0.9827886288918972
+    },
+    "onset_offset": {
+      "precision": 0.8238301219032639,
+      "recall": 0.7971841704718418,
+      "f1": 0.8102881454264167
+    },
+    "onset_offset_sustained": {
+      "precision": 0.3373967754620527,
+      "recall": 0.3264840182648402,
+      "f1": 0.33185070585960164
+    },
+    "onset_velocity": {
+      "precision": 0.9952811639795517,
+      "recall": 0.963089802130898,
+      "f1": 0.9789209050473795
+    },
+    "onset_dev_median_ms": 0.2604166666912988,
+    "wall_time": 37.53022813796997,
+    "real_time_factor": 0.12124682518737011,
+    "peak_rss_mb": 858.4375,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Liszt__Gran_Etudes_de_Paganini__2_La_campanella__BuiJL03M",
+    "backend": "transkun",
+    "num_gt_notes": 4085,
+    "num_est_notes": 3909,
+    "onset_only": {
+      "precision": 0.9969301611665388,
+      "recall": 0.9539779681762546,
+      "f1": 0.9749812359269452
+    },
+    "onset_offset": {
+      "precision": 0.9452545408032745,
+      "recall": 0.9045287637698899,
+      "f1": 0.9244433324993746
+    },
+    "onset_offset_sustained": {
+      "precision": 0.32591455615246867,
+      "recall": 0.31187270501835984,
+      "f1": 0.318739054290718
+    },
+    "onset_velocity": {
+      "precision": 0.9925812228191353,
+      "recall": 0.9498164014687882,
+      "f1": 0.9707280460345258
+    },
+    "onset_dev_median_ms": 0.0,
+    "wall_time": 33.80158185958862,
+    "real_time_factor": 0.11937927223257663,
+    "peak_rss_mb": 859.8125,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Beethoven__Piano_Sonatas__4-1__Chon03M",
+    "backend": "transkun",
+    "num_gt_notes": 4011,
+    "num_est_notes": 3928,
+    "onset_only": {
+      "precision": 0.9994908350305499,
+      "recall": 0.9788082772375966,
+      "f1": 0.9890414409875299
+    },
+    "onset_offset": {
+      "precision": 0.9063136456211812,
+      "recall": 0.887559212166542,
+      "f1": 0.8968383927446781
+    },
+    "onset_offset_sustained": {
+      "precision": 0.5318228105906314,
+      "recall": 0.5208177511842433,
+      "f1": 0.5262627534954024
+    },
+    "onset_velocity": {
+      "precision": 0.995162932790224,
+      "recall": 0.9745699326851159,
+      "f1": 0.9847587857412773
+    },
+    "onset_dev_median_ms": 0.5208333333257542,
+    "wall_time": 30.56086778640747,
+    "real_time_factor": 0.09149808222673184,
+    "peak_rss_mb": 997.421875,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Rachmaninoff__Preludes_op_23__4__ChenGuang12M",
+    "backend": "transkun",
+    "num_gt_notes": 1355,
+    "num_est_notes": 1332,
+    "onset_only": {
+      "precision": 1.0,
+      "recall": 0.9830258302583026,
+      "f1": 0.9914402679568292
+    },
+    "onset_offset": {
+      "precision": 0.5773273273273273,
+      "recall": 0.5675276752767527,
+      "f1": 0.5723855601042054
+    },
+    "onset_offset_sustained": {
+      "precision": 0.0945945945945946,
+      "recall": 0.0929889298892989,
+      "f1": 0.0937848902121325
+    },
+    "onset_velocity": {
+      "precision": 0.9984984984984985,
+      "recall": 0.981549815498155,
+      "f1": 0.9899516189058429
+    },
+    "onset_dev_median_ms": -1.0416666666515084,
+    "wall_time": 27.431525230407715,
+    "real_time_factor": 0.09715951951221312,
+    "peak_rss_mb": 939.6875,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Chopin__Ballades__3__Ko11M",
+    "backend": "transkun",
+    "num_gt_notes": 4570,
+    "num_est_notes": 4367,
+    "onset_only": {
+      "precision": 0.9993130295397298,
+      "recall": 0.9549234135667396,
+      "f1": 0.9766140763119615
+    },
+    "onset_offset": {
+      "precision": 0.8200137394092054,
+      "recall": 0.7835886214442013,
+      "f1": 0.8013874902092424
+    },
+    "onset_offset_sustained": {
+      "precision": 0.12754751545683535,
+      "recall": 0.12188183807439824,
+      "f1": 0.12465033008839656
+    },
+    "onset_velocity": {
+      "precision": 0.994275246164415,
+      "recall": 0.950109409190372,
+      "f1": 0.9716907239565851
+    },
+    "onset_dev_median_ms": 0.5208333333257542,
+    "wall_time": 42.894009828567505,
+    "real_time_factor": 0.10223024553892221,
+    "peak_rss_mb": 1089.390625,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Bach__Prelude__bwv_874__BianF01M",
+    "backend": "transkun",
+    "num_gt_notes": 1574,
+    "num_est_notes": 1560,
+    "onset_only": {
+      "precision": 1.0,
+      "recall": 0.9911054637865311,
+      "f1": 0.9955328653477983
+    },
+    "onset_offset": {
+      "precision": 0.9628205128205128,
+      "recall": 0.9542566709021602,
+      "f1": 0.9585194639438417
+    },
+    "onset_offset_sustained": {
+      "precision": 0.9493589743589743,
+      "recall": 0.9409148665819568,
+      "f1": 0.9451180599872366
+    },
+    "onset_velocity": {
+      "precision": 1.0,
+      "recall": 0.9911054637865311,
+      "f1": 0.9955328653477983
+    },
+    "onset_dev_median_ms": 0.7812500000028422,
+    "wall_time": 21.384341955184937,
+    "real_time_factor": 0.13844600679445834,
+    "peak_rss_mb": 686.8125,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Chopin__Etudes_op_25__5__Levitsky10M",
+    "backend": "transkun",
+    "num_gt_notes": 2169,
+    "num_est_notes": 2095,
+    "onset_only": {
+      "precision": 0.9985680190930788,
+      "recall": 0.9644997694790226,
+      "f1": 0.9812382739212008
+    },
+    "onset_offset": {
+      "precision": 0.8272076372315036,
+      "recall": 0.7989857076994007,
+      "f1": 0.8128517823639775
+    },
+    "onset_offset_sustained": {
+      "precision": 0.18663484486873508,
+      "recall": 0.18026740433379437,
+      "f1": 0.18339587242026267
+    },
+    "onset_velocity": {
+      "precision": 0.9928400954653938,
+      "recall": 0.958967266021208,
+      "f1": 0.9756097560975611
+    },
+    "onset_dev_median_ms": 2.8421709430404007e-11,
+    "wall_time": 21.19255518913269,
+    "real_time_factor": 0.11425539913408547,
+    "peak_rss_mb": 815.5,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  },
+  {
+    "clip": "Chopin__Scherzos__31__HuNY08M",
+    "backend": "transkun",
+    "num_gt_notes": 6012,
+    "num_est_notes": 5922,
+    "onset_only": {
+      "precision": 0.9986491050320837,
+      "recall": 0.9836992681304059,
+      "f1": 0.9911178146472264
+    },
+    "onset_offset": {
+      "precision": 0.8900709219858156,
+      "recall": 0.876746506986028,
+      "f1": 0.8833584715937657
+    },
+    "onset_offset_sustained": {
+      "precision": 0.2259371833839919,
+      "recall": 0.22255489021956087,
+      "f1": 0.22423328305681248
+    },
+    "onset_velocity": {
+      "precision": 0.9972982100641675,
+      "recall": 0.9823685961410512,
+      "f1": 0.9897771074241662
+    },
+    "onset_dev_median_ms": 0.5208333333257542,
+    "wall_time": 58.2661988735199,
+    "real_time_factor": 0.1001185846555308,
+    "peak_rss_mb": 1171.40625,
+    "device": "mps",
+    "version": "2.0.1",
+    "failed": false,
+    "error": null
+  }
+]
