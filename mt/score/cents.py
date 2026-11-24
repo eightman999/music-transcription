@@ -19,6 +19,7 @@ BAND_CENTS = 70.0  # search band around a partial: +- this many cents
 CLEAR_RATIO = 4.0  # a peak is clear when its magnitude is at least this many times the median magnitude of the band
 BLOCK_CENTS = 100.0  # a partial is blocked by another sounding note's partial within this many cents
 BLOCK_PARTIALS = 6  # partials 1..6 of the other notes are considered
+AGREE_CENTS = 15.0  # stage 10b: usable partials must agree within this many cents
 MIN_NOTES_FOR_OFFSET = 20
 MIN_NOTES_PER_KEY = 5
 CENTS_RANGE = 70.0  # |cents| of a note in a score document
@@ -92,13 +93,24 @@ def _peak_cents(spec_mag: np.ndarray, df: float, centre: float, sr: int) -> Opti
     return float(1200.0 * np.log2(freq / centre))
 
 
+def _select(vals: Dict[int, float]) -> Optional[float]:
+    """Stage 10b: the note's value from the cents of its usable partials {h: cents}. The fundamental's value is kept unless another usable
+    partial differs from it by more than AGREE_CENTS (then None). Without a usable fundamental at least two other partials are needed and
+    all must lie within AGREE_CENTS of each other (the value of the lowest); otherwise None."""
+    if 1 in vals:
+        return vals[1] if all(abs(v - vals[1]) <= AGREE_CENTS for v in vals.values()) else None
+    if len(vals) >= 2 and max(vals.values()) - min(vals.values()) <= AGREE_CENTS:
+        return vals[min(vals)]
+    return None
+
+
 def measure_cents(samples, sr: int, notes: Sequence[Dict[str, Any]], pedal=None) -> List[Optional[float]]:
     """Pitch of every note in cents relative to A = 440 Hz equal temperament (same order as `notes`; None = not measured).
 
     `notes`: dicts with pitch / onset / offset (seconds). The window starts 0.04 s after the onset, is 0.30 s long, cut at the
     next onset of the same pitch and at the end of the audio; shorter than 0.12 s is not measured. The first three partials
-    are looked at in turn; the value comes from the lowest one that has a clear peak and is not blocked by a partial (1..6)
-    of another note sounding during the window (its end is the sounding end with the pedal when `pedal` is given)."""
+    are all looked at; the usable ones (clear peak, not blocked by a partial (1..6) of another note sounding during the window)
+    decide by the stage 10b rule of `_select` (its end is the sounding end with the pedal when `pedal` is given)."""
     from scipy.fft import rfft
 
     x = np.asarray(samples, dtype=np.float64)
@@ -145,11 +157,12 @@ def measure_cents(samples, sr: int, notes: Sequence[Dict[str, Any]], pedal=None)
         seg = x[i0:i1]
         spec = np.abs(rfft(seg * np.hanning(len(seg)), n=nfft))
         f = 440.0 * 2.0 ** ((p - 69) / 12.0)
+        vals = {}
         for h in want:
             c = _peak_cents(spec, df, h * f, sr)
             if c is not None:
-                out[i] = c
-                break
+                vals[h] = c
+        out[i] = _select(vals)
     return out
 
 

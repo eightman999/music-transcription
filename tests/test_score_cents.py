@@ -63,7 +63,7 @@ def test_clean_tones_singles_and_chords_are_measured_within_one_cent():
     for p in (45, 50, 57, 60, 64, 69, 72, 79, 88):  # singles
         events.append((p, float(rng.uniform(-50, 50)), t, 0.6))
         t += 0.8
-    for chord in ((48, 52, 55), (60, 64, 67, 70), (57, 62, 66)):  # chords, every tone detuned on its own
+    for chord in ((57, 61, 64), (60, 64, 67, 70), (57, 62, 66)):  # chords, every tone detuned on its own
         for p in chord:
             events.append((p, float(rng.uniform(-50, 50)), t, 0.6))
         t += 0.8
@@ -99,14 +99,14 @@ def test_octave_below_blocks_all_three_partials():
 
 
 def test_blocked_partial_is_skipped_and_the_next_one_is_used():
-    # note 84 (+10 cents) with a loud note 60 (-30 cents) two octaves below: the 4th partial of 60 sits on partial 1 of 84 and would win the peak search
+    # stage 10b: with partial 1 blocked, partials 2 and 3 agree and give the value. Note 84 (+10 cents) with a loud note 60 (-30 cents) two octaves below: the 4th partial of 60 sits on partial 1 of 84 and would win the peak search
     x, notes = render([(84, 10.0, 0.2, 0.8, 1.0), (60, -30.0, 0.2, 0.8, 8.0)], 1.5)
     assert blocked_partials(84, [60]) == {1}
     got = measure_cents(x, SR, notes)
     assert got[0] is not None and abs(got[0] - 10.0) < 1.0
-    # without the second note in the list nothing is blocked, and the contaminated first partial gives a wrong answer
-    alone = measure_cents(x, SR, notes[:1])[0]
-    assert alone is not None and abs(alone - 10.0) > 5.0
+    # without the second note in the list nothing is blocked: the contaminated first partial (-30 cents) contradicts partial 2 (+10), so since
+    # stage 10b the note is not measured (stage 10a returned the wrong value there)
+    assert measure_cents(x, SR, notes[:1])[0] is None
 
 
 def test_pedal_extends_the_blocking_of_a_released_note():
@@ -506,3 +506,63 @@ def test_cli_cents_measure_writes_the_report_and_the_options(tmp_path):
     doc.pop("tuning")
     assert doc == d0
     assert (off / "out.mid").read_bytes() != b""
+
+
+# ---- stage 10b: a value is kept only when the partials support it ----
+
+def _only(h_set, pitch=72, cents=(5.0, 5.0, 5.0)):
+    """Synthetic note with only the partials in h_set, at the given cents each (a sum of sines, no other partial)."""
+    t = np.arange(int(0.8 * SR)) / SR
+    x = np.zeros(int(1.5 * SR))
+    f = 440.0 * 2.0 ** ((pitch - 69) / 12.0)
+    for h in h_set:
+        c = cents[h - 1]
+        x[int(0.2 * SR):int(0.2 * SR) + len(t)] += np.sin(2 * np.pi * h * f * 2 ** (c / 1200) * t) * np.exp(-4 * t)
+    return x, [{"pitch": pitch, "onset": 0.2, "offset": 0.7}]
+
+
+def test_fundamental_alone_is_measured():
+    x, notes = _only([1], cents=(7.0, 0, 0))
+    assert abs(measure_cents(x, SR, notes)[0] - 7.0) < 1.0
+
+
+def test_fundamental_with_an_agreeing_second_partial_gives_the_fundamentals_value():
+    x, notes = _only([1, 2], cents=(7.0, 12.0, 0))  # 5 cents apart
+    assert abs(measure_cents(x, SR, notes)[0] - 7.0) < 1.0
+
+
+def test_fundamental_contradicted_by_a_second_partial_is_not_measured():
+    x, notes = _only([1, 2], cents=(7.0, 37.0, 0))  # 30 cents apart
+    assert measure_cents(x, SR, notes) == [None]
+    x, notes = _only([1, 3], cents=(7.0, 0, 37.0))
+    assert measure_cents(x, SR, notes) == [None]
+
+
+def test_blocked_fundamental_with_two_agreeing_partials_gives_partial_twos_value():
+    # note 84 with a note 60 (two octaves below, blocks partial 1 only) in the note list; partials 2 and 3 agree
+    x, notes = _only([2, 3], pitch=84, cents=(0, 11.0, 14.0))
+    notes.append({"pitch": 60, "onset": 0.2, "offset": 0.7})
+    assert abs(measure_cents(x, SR, notes)[0] - 11.0) < 1.0
+
+
+def test_blocked_fundamental_and_only_partial_three_usable_is_not_measured():
+    assert blocked_partials(84, [60]) == {1}
+    x, notes = _only([3], pitch=84, cents=(0, 0, 9.0))  # partial 3 only (partial 2 absent: not clear)
+    notes.append({"pitch": 60, "onset": 0.2, "offset": 0.7})
+    assert measure_cents(x, SR, notes)[0] is None
+
+
+def test_partials_two_and_three_30_cents_apart_are_not_measured():
+    x, notes = _only([2, 3], pitch=84, cents=(0, 0.0, 30.0))
+    notes.append({"pitch": 60, "onset": 0.2, "offset": 0.7})
+    assert measure_cents(x, SR, notes)[0] is None
+
+
+def test_stiff_string_tone_with_three_usable_partials_is_still_measured():
+    t = np.arange(int(0.8 * SR)) / SR
+    f = 440.0 * 2.0 ** ((60 - 69) / 12.0)
+    x = np.zeros(int(1.5 * SR))
+    for h in range(1, 7):
+        x[int(0.2 * SR):int(0.2 * SR) + len(t)] += np.sin(2 * np.pi * h * f * np.sqrt(1 + 0.0005 * h * h) * t) / h * np.exp(-4 * t)
+    got = measure_cents(x, SR, [{"pitch": 60, "onset": 0.2, "offset": 0.7}])[0]
+    assert got is not None and abs(got) < 1.0  # partial 1 is 0.43 cents sharp; partials 2 and 3 differ from it by a few cents

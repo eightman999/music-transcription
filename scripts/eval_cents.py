@@ -88,6 +88,27 @@ def summarize(events, got):
     }
 
 
+def _before(path):
+    """The stage 10a numbers: the previous result file, or the 'before_stage_10b' block it already carries."""
+    p = Path(path)
+    if not p.exists():
+        return None
+    d = json.loads(p.read_text())
+    return d.get("before_stage_10b", d)
+
+
+def _synth_table(rows):
+    f = lambda v, fmt: "-" if v is None else format(v, fmt)  # noqa: E731
+    lines = ["| condition | notes | measured | share measured | error p50 (cents) | p90 | max | within 5 cents (of measured) | class correct, all measured notes | class correct, quarter-tone notes only |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for name, r in rows.items():
+        qa = r.get("quarter_notes_correct")
+        lines.append(f"| {name} | {r['notes']} | {r['measured']} | {100 * r['share_measured']:.1f} % | {f(r['err_p50'], '.3f')} | {f(r['err_p90'], '.3f')} | {f(r['err_max'], '.3f')} | "
+                     f"{f(None if r['share_within_5'] is None else 100 * r['share_within_5'], '.1f')} % | {r['quarter_class_correct']} / {r['measured']} | "
+                     f"{'-' if qa is None else qa} / {r['quarter_notes']} |")
+    return lines
+
+
 def run_synth(out):
     events = make_events()
     conditions = [
@@ -109,24 +130,22 @@ def run_synth(out):
             "snr": "noise power relative to the mean power of the whole mixture", "key_up": "0.45 s after the onset (also for the 2 s tails)",
             "truth": "uniform in -50..+50 cents per note; quarter-tone class: >= +25 / <= -25 / between (offset 0)"}
     Path(out).mkdir(parents=True, exist_ok=True)
-    (Path(out) / "cents_synth.json").write_text(json.dumps({"meta": meta, "conditions": rows}, indent=1) + "\n")
-    f = lambda v, fmt: "-" if v is None else format(v, fmt)  # noqa: E731
+    before = _before(Path(out) / "cents_synth.json")
+    (Path(out) / "cents_synth.json").write_text(json.dumps({"meta": meta, "conditions": rows, "before_stage_10b": before}, indent=1) + "\n")
     lines = ["# Cents measurement on synthetic audio (known pitches)", "",
              f"{len(events)} notes in {N_EVENTS} events (singles and chords of 2 to 4 notes, pitches 40..92, 0.5 s apart), each detuned by its own random "
              "amount in -50..+50 cents; measured on the true notes (no detection errors). Fixed parameters of `mt.score.cents`; nothing here is tuned against these numbers.", "",
-             "| condition | notes | measured | share measured | error p50 (cents) | p90 | max | within 5 cents (of measured) | class correct, all measured notes | class correct, quarter-tone notes only |",
-             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
-    for name, r in rows.items():
-        lines.append(f"| {name} | {r['notes']} | {r['measured']} | {100 * r['share_measured']:.1f} % | {f(r['err_p50'], '.3f')} | {f(r['err_p90'], '.3f')} | {f(r['err_max'], '.3f')} | "
-                     f"{f(None if r['share_within_5'] is None else 100 * r['share_within_5'], '.1f')} % | {r['quarter_class_correct']} / {r['measured']} | {r['quarter_notes_correct']} / {r['quarter_notes']} |")
+             "## After stage 10b (a value is kept only when the partials support it)", ""] + _synth_table(rows)
     lines += ["", "- error = |measured - true| in cents over the measured notes; the quarter-tone class is +1 / -1 for a value of at least +25 / at most -25 cents and 0 between, "
               "compared over the measured notes; \"quarter-tone notes\" are the measured notes whose true class is not 0.",
               f"- {meta['tone']}; SNR: {meta['snr']}; stiff strings: partial h at h f sqrt(1 + B h^2) (the true pitch is f, so the first partial is {1200 * np.log2(np.sqrt(1 + STIFF_B)):.2f} cents sharp by construction); key-up {meta['key_up']}.",
-              f"- seed {SEED}.", ""]
+              f"- seed {SEED}."]
+    if before:
+        lines += ["", "## Before stage 10b (stage 10a: the lowest clear, unblocked partial)", ""] + _synth_table(before["conditions"]) + [""]
     (Path(out) / "cents_synth.md").write_text("\n".join(lines))
 
 
-def run_dev(out, data_dir):
+def dev_rows(data_dir):
     rows = {}
     for gt in sorted(Path(data_dir).glob("*.gt.json")):
         slug = gt.name[:-len(".gt.json")]
@@ -148,27 +167,51 @@ def run_dev(out, data_dir):
             if c is not None and n["pitch"] in med:
                 in_keys += 1
                 far += abs(c - med[n["pitch"]]) > 25.0
+        quarter = sum(1 for c in cents if c is not None and abs(c - s["offset_cents"]) >= QUARTER_THRESHOLD)
         rows[slug] = {
             "notes": s["notes"], "measured": s["measured"], "share_measured": s["measured"] / max(1, s["notes"]),
             "offset_cents": s["offset_cents"], "a4_hz": s["a4_hz"], "spread_50": s["spread_50"], "spread_90": s["spread_90"],
             "keys_with_5": len(keys), "repeatability_median_iqr": float(np.median(iqr)) if iqr else None,
             "key_to_key_std": float(np.std(list(med.values()))) if med else None,
-            "notes_in_keys_with_5": in_keys, "far_from_key_median_25": int(far), "sample_rate": sr, "seconds": round(time.time() - t0, 1),
+            "notes_in_keys_with_5": in_keys, "far_from_key_median_25": int(far), "quarter_tone_notes": int(quarter),
+            "sample_rate": sr, "seconds": round(time.time() - t0, 1),
         }
         print(slug, rows[slug], flush=True)
-    Path(out).mkdir(parents=True, exist_ok=True)
-    (Path(out) / "cents_dev.json").write_text(json.dumps(rows, indent=1) + "\n")
+    return rows
+
+
+def _dev_table(rows):
     f = lambda v, fmt: "-" if v is None else format(v, fmt)  # noqa: E731
-    lines = ["# Cents measurement on the development recordings (data/asap_dev)", "",
-             "No ground truth for the pitch of a real piano note: this table shows **repeatability** (the same key measured again and again, and the spread of the keys "
-             "around the instrument's tuning), **not accuracy**. Measured on the notes of `gt.json` with their pedal spans (the score's ground truth, not a detector output). "
-             "Fixed parameters of `mt.score.cents`.", "",
-             "| piece | notes | share measured | offset (cents) | A4 (Hz) | repeatability: median over keys of the IQR (cents) | key-to-key spread: std of the key medians (cents) | notes > 25 cents from their key's median |",
-             "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    lines = ["| piece | notes | share measured | measured | offset (cents) | A4 (Hz) | repeatability: median over keys of the IQR (cents) | key-to-key spread: std of the key medians (cents) | notes > 25 cents from their key's median | notes with a quarter-tone accidental (deviation >= 25 cents) |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for slug, r in rows.items():
-        lines.append(f"| {slug} | {r['notes']} | {100 * r['share_measured']:.1f} % | {r['offset_cents']:+.2f} | {r['a4_hz']:.3f} | {f(r['repeatability_median_iqr'], '.2f')} | "
-                     f"{f(r['key_to_key_std'], '.2f')} | {r['far_from_key_median_25']} of {r['notes_in_keys_with_5']} |")
-    lines += ["", "- repeatability and key-to-key spread use the keys with at least 5 measured notes; the last column counts measured notes in such keys.", ""]
+        q = r.get("quarter_tone_notes")
+        lines.append(f"| {slug} | {r['notes']} | {100 * r['share_measured']:.1f} % | {r['measured']} | {r['offset_cents']:+.2f} | {r['a4_hz']:.3f} | {f(r['repeatability_median_iqr'], '.2f')} | "
+                     f"{f(r['key_to_key_std'], '.2f')} | {r['far_from_key_median_25']} of {r['notes_in_keys_with_5']} | {'not recorded in stage 10a' if q is None else q} |")
+    tot = lambda k: sum(r[k] for r in rows.values())  # noqa: E731
+    qt = "-" if any("quarter_tone_notes" not in r for r in rows.values()) else tot("quarter_tone_notes")
+    lines.append(f"| **total** | {tot('notes')} | {100 * tot('measured') / max(1, tot('notes')):.1f} % | {tot('measured')} | | | | | {tot('far_from_key_median_25')} of {tot('notes_in_keys_with_5')} | {qt} |")
+    return lines
+
+
+def run_dev(out, data_dir, data_dir2="data/asap_dev2"):
+    before = _before(Path(out) / "cents_dev.json")
+    if before and "asap_dev" in before:
+        before = before["asap_dev"]
+    rows = dev_rows(data_dir)
+    rows2 = dev_rows(data_dir2)
+    Path(out).mkdir(parents=True, exist_ok=True)
+    (Path(out) / "cents_dev.json").write_text(json.dumps({"asap_dev": rows, "asap_dev2": rows2, "before_stage_10b": before}, indent=1) + "\n")
+    lines = ["# Cents measurement on the development recordings", "",
+             "No ground truth for the pitch of a real piano note: these tables show **repeatability** (the same key measured again and again, and the spread of the keys "
+             "around the instrument's tuning), **not accuracy**. Measured on the notes of `gt.json` with their pedal spans (the score's ground truth, not a detector output). "
+             "Fixed parameters of `mt.score.cents`. Repeatability and key-to-key spread use the keys with at least 5 measured notes; \"notes > 25 cents\" counts measured notes in such keys "
+             "(a piano has no microtones, so these are measurement errors).", "",
+             "## After stage 10b: data/asap_dev (the recordings the selection rule was designed on)", ""] + _dev_table(rows) + [
+             "", "## After stage 10b: data/asap_dev2 (not used to design the rule)", ""] + _dev_table(rows2)
+    if before:
+        lines += ["", "## Before stage 10b (stage 10a rule), data/asap_dev", ""] + _dev_table(before)
+    lines.append("")
     (Path(out) / "cents_dev.md").write_text("\n".join(lines))
 
 
