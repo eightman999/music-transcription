@@ -89,3 +89,27 @@ def two_voice_doc(time_signature=(4, 4), n_bars=8):
     notes += [(59, 5 * bar, 4, 1, 2), (60, 5 * bar + 4, 4, 1, 2), (61, 5 * bar + 8, 4, 1, 2), (62, 5 * bar + 12, 12, 1, 2)]
     notes.append((38, 5 * bar + bar // 2, bar // 2 + 12, 2, 2))  # second half of bar 6, ties into bar 7
     return make_doc(notes, time_signature=time_signature, n_beats=n_bars * num + 2)
+
+
+COMPOUND_GRID = [0, 2, 4, 6, 8, 10]
+
+
+def random_compound_doc(seed, n_beats=12, time_signature=(6, 8), first_downbeat=0):
+    """Random valid compound doc: per staff the boundaries are random points of the six-step grid of every beat;
+    notes (some chords) run between chosen boundaries, so they may be tied across beats and barlines."""
+    rng = random.Random(seed)
+    notes = []
+    for staff in (1, 2):
+        bounds = []
+        for b in range(n_beats):
+            bounds += [b * 12 + p for p in COMPOUND_GRID if p == 0 or rng.random() < 0.55]
+        bounds.append(n_beats * 12)
+        i = 0
+        while i < len(bounds) - 1:
+            j = min(len(bounds) - 1, i + rng.choice([1, 1, 1, 2, 3, 5, 7]))
+            if rng.random() < 0.75:
+                base = rng.randrange(60, 84) if staff == 1 else rng.randrange(36, 60)
+                for p in {base, base + rng.choice([0, 3, 4, 7])}:
+                    notes.append((p, bounds[i], bounds[j] - bounds[i], staff))
+            i = j
+    return make_doc(notes, time_signature=time_signature, first_downbeat=first_downbeat, n_beats=n_beats + 1)

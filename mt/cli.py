@@ -64,6 +64,10 @@ def main():
     transcribe_parser.add_argument("--max-gap", type=int, default=DEFAULT_MAX_GAP,
                                    help="Close gaps of up to this many ticks between notes of one voice (default: 12)")
 
+    transcribe_parser.add_argument("--compound", action="store_true",
+                                   help="Compound meter: the beats of --beats midi / backend are dotted quarters; the score is "
+                                        "written in 6/8, 9/8 or 12/8 on an eighth / sixteenth grid (default: off)")
+
     args = parser.parse_args()
     
     if args.command == "transcribe":
@@ -105,7 +109,9 @@ def transcribe(args):
     bpm = args.bpm
     output_dir = args.output
     hand_split = args.hand_split
-    
+    if args.compound and args.beats == "fixed":
+        raise SystemExit("--compound needs --beats midi or a beat backend (the fixed-BPM baseline is always 4/4)")
+
     print(f"Transcribing {input_wav} with backend {backend}...")
     
     # Create output directory
@@ -139,11 +145,11 @@ def transcribe(args):
         print(f"Scoring notes with beats={args.beats}, hands={args.hands}...")
         beat_fix = None if args.beat_fix == "none" else args.beat_fix
         doc = make_score(notes, beat_info, hands=args.hands, source=source, meter=args.meter, beat_fix=beat_fix,
-                         triplets=args.triplets, voices=args.voices, max_gap=args.max_gap)
+                         triplets=args.triplets, voices=args.voices, max_gap=args.max_gap, compound=args.compound)
         if beat_info is not None:
             doc["source"]["method"] = (f"beats={args.beats}" + (f"+downbeats:{args.downbeats_from}" if args.downbeats_from else "") + f";hands={args.hands};meter={args.meter}"
                                        + (f";beat_fix={beat_fix}" if beat_fix else "")
-                                       + method_suffix(args.triplets, args.voices, args.max_gap))
+                                       + method_suffix(args.triplets, args.voices, args.max_gap) + (";compound" if args.compound else ""))
     velocities = {i: n["velocity"] for i, n in enumerate(notes)}
 
     notes_json = os.path.join(output_dir, "notes.json")

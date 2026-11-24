@@ -46,15 +46,20 @@ Every method (ours and the baselines) is converted to this representation; the w
 }
 ```
 
-- `beats`: beat times in seconds, strictly increasing. One beat = one unit of the time-signature denominator (a quarter note
-  in 4/4 and 2/4). Phase 1b supports simple meters only (numerator 2, 3 or 4; denominator 4). The list must cover every note:
+- `time_signature`: `[2|3|4, 4]` (simple) or `[6|9|12, 8]` (compound, stage 7b). One beat is one unit of the beat of that
+  meter: a quarter note in x/4, a dotted quarter in 6/8, 9/8 and 12/8. A bar has `numerator` beats (x/4) or `numerator / 3`
+  beats (compound); `model.is_compound(doc)` and `model.beats_per_bar(doc)` give the two (never use `time_signature[0]` as
+  "beats per bar"). A 3/8 piece is not representable (the quantiser path gives 3/4 with the eighth as the beat).
+- `beats`: beat times in seconds, strictly increasing, one entry per beat as defined above. The list must cover every note:
   the first beat is at or before the earliest note onset and the last beat is at or after the latest note onset (a method
   extrapolates its grid with the first / last inter-beat interval when needed).
 - Positions are integers in **ticks, 12 ticks per beat**, counted from `beats[0]` (tick 0). The allowed grid inside a beat is
-  16th notes and 8th-note triplets: `tick % 12` must be one of `0, 3, 4, 6, 8, 9`, for `onset_tick` and for
+  16th notes and 8th-note triplets in a simple meter: `tick % 12` must be one of `0, 3, 4, 6, 8, 9`, for `onset_tick` and for
   `onset_tick + dur_tick`. `dur_tick >= 1` therefore means at least 1 tick between two grid points (the smallest is 1: 3 -> 4).
-- `first_downbeat`: index into `beats` of the first downbeat, `0 <= first_downbeat < numerator`. Bars start every
-  `numerator` beats from there. Beats before it form a pickup.
+  In a compound meter the grid is `tick % 12` in `0, 2, 4, 6, 8, 10` (eighths and sixteenths of the dotted-quarter beat; an
+  eighth is 4 ticks, a sixteenth 2 ticks); there are no tuplets and the no-mixed-beat rule does not apply.
+- `first_downbeat`: index into `beats` of the first downbeat, `0 <= first_downbeat < beats_per_bar`. Bars start every
+  `beats_per_bar` beats from there. Beats before it form a pickup.
 - `key_fifths`: number of sharps (positive) or flats (negative), -7..7.
 - `staff`: 1 = upper staff (right hand), 2 = lower staff (left hand).
 - `voice` (optional, stage 6b): 1 or 2 within the staff; absent = 1. `voices.to_events(doc)` returns the written events per

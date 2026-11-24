@@ -33,6 +33,7 @@ def make_score(
     triplets: str = DEFAULT_TRIPLETS,  # stage 6c: "both" chosen on asap_dev; "t0" | "both" | "none"
     voices: str = DEFAULT_VOICES,  # "single" | "sustain3" | "sustain6"
     max_gap: int = DEFAULT_MAX_GAP,  # tidy: close gaps of up to this many ticks (stage 6c: 12)
+    compound: bool = False,  # stage 7b: explicit switch; beats are the dotted-quarter beats, time signature [3 * beats per bar, 8]
 ) -> Dict[str, Any]:
     """Build a validated score JSON from note events (onset/offset in seconds).
 
@@ -82,14 +83,14 @@ def make_score(
         num, fd = infer_meter(beats, downbeats)
     covered, n_pre = cover(beats, t_min, t_max)
     fd = (fd + n_pre) % num
-    qn = quantize(ordered, covered, triplets=triplets)
+    qn = quantize(ordered, covered, triplets=triplets, compound=compound)
     key = estimate_key_fifths(ordered, key_profile)
     staves = split_tracking(ordered) if hands == "tracking" else split_fixed(ordered)
     for q in qn:
         q["staff"] = staves[q["src"]]
     doc = {
-        "source": {"notes": source or "input note list", "method": f"beats={beat_name};hands={hands};meter={meter}" + (f";beat_fix={beat_fix}" if beat_fix else "") + method_suffix(triplets, voices, max_gap)},
-        "time_signature": [num, 4],
+        "source": {"notes": source or "input note list", "method": f"beats={beat_name};hands={hands};meter={meter}" + (f";beat_fix={beat_fix}" if beat_fix else "") + method_suffix(triplets, voices, max_gap) + (";compound" if compound else "")},
+        "time_signature": [3 * num, 8] if compound else [num, 4],
         "key_fifths": key,
         "beats": covered,
         "first_downbeat": fd,

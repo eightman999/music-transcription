@@ -10,7 +10,7 @@ import statistics
 from fractions import Fraction
 from typing import Any, Dict, List, Optional, Tuple
 
-from mt.score.model import TICKS_PER_BEAT, ticks_per_bar, validate_score
+from mt.score.model import TICKS_PER_BEAT, is_compound, ticks_per_bar, validate_score
 from mt.score.voices import to_events
 
 # pitch class -> (step, alter)
@@ -88,6 +88,42 @@ def _decompose_binary(s: int, e: int) -> List[Tuple[int, int]]:
     return out
 
 
+def _ticks_per_quarter(doc) -> int:
+    """Ticks in one quarter note: 12 for x/4, 8 for a compound x/8 (one beat = one dotted quarter = 12 ticks)."""
+    return 8 if is_compound(doc) else TICKS_PER_BEAT
+
+
+def _decompose_compound(s: int, e: int) -> List[Tuple[int, int]]:
+    """Split [s, e) (a span inside one bar of a compound meter, even ticks, 12 ticks per beat) into pieces of a
+    standard value with at most one dot. A piece lies inside one beat, except that a span which starts on a
+    beat and covers whole beats is written with dotted values of whole beats: dotted whole (4 beats), dotted
+    half (2) or dotted quarter (1), largest first (3 beats = dotted half + dotted quarter).
+    Inside a beat: 16th (2 ticks) anywhere, eighth (4) anywhere, dotted eighth (6) from the start of the beat
+    only, quarter (8) from tick 0 or 4 of the beat."""
+    out = []
+    while s < e:
+        rem = e - s
+        r = s % TICKS_PER_BEAT
+        if r == 0 and rem >= TICKS_PER_BEAT:
+            k = rem // TICKS_PER_BEAT
+            take = TICKS_PER_BEAT * next(n for n in (4, 2, 1) if n <= k)
+        else:
+            room = min(rem, TICKS_PER_BEAT - r)
+            take = 2
+            for size in (8, 6, 4, 2):
+                if size > room:
+                    continue
+                if size == 8 and r not in (0, 4):
+                    continue
+                if size == 6 and r != 0:
+                    continue
+                take = size
+                break
+        out.append((s, s + take))
+        s += take
+    return out
+
+
 def _triplet_beats(events, shift: int) -> set:
     """Written beats in which an event boundary falls on tick 4 or 8."""
     beats = set()
@@ -105,7 +141,8 @@ def _pieces(doc, events, n_measures):
     bar = ticks_per_bar(doc)
     shift = written_shift(doc)
     total = n_measures * bar
-    tri = _triplet_beats(events, shift)
+    compound = is_compound(doc)
+    tri = set() if compound else _triplet_beats(events, shift)  # no tuplets in compound meters
     cuts = set(range(0, total + 1, bar))
     for b in tri:
         cuts.add(b * TICKS_PER_BEAT)
@@ -134,7 +171,9 @@ def _pieces(doc, events, n_measures):
         parts.append((pos, e))
         final = []
         for (a, b) in parts:
-            if a // TICKS_PER_BEAT in tri and (b - 1) // TICKS_PER_BEAT == a // TICKS_PER_BEAT:
+            if compound:
+                final.extend((x, y, False) for x, y in _decompose_compound(a, b))
+            elif a // TICKS_PER_BEAT in tri and (b - 1) // TICKS_PER_BEAT == a // TICKS_PER_BEAT:
                 if b - a not in (4, 8) or a % 4:
                     raise ValueError(f"cannot notate ticks {a}..{b} inside a triplet beat")
                 final.append((a, b, True))
@@ -151,9 +190,10 @@ def _voice_elements(doc, events, n_measures):
     from music21 import note, chord, tie
 
     kf = doc["key_fifths"]
+    tpq = _ticks_per_quarter(doc)
     elements = []
     for (s, e, ev, tied_prev, tied_next, trip) in _pieces(doc, events, n_measures):
-        ql = Fraction(e - s, TICKS_PER_BEAT)
+        ql = Fraction(e - s, tpq)
         if ev is None:
             el = note.Rest(quarterLength=ql)
         else:
@@ -200,6 +240,7 @@ def _build_part(doc, voices, n_measures, staff, first):
     from music21 import clef, key, meter, stream
 
     bar = ticks_per_bar(doc)
+    tpq = _ticks_per_quarter(doc)
     kf = doc["key_fifths"]
     part = stream.PartStaff()
     part.id = "P1" if staff == 1 else "P2"
@@ -221,7 +262,7 @@ def _build_part(doc, voices, n_measures, staff, first):
     if not sounding2:
         for s, e, el, trip in elements1:
             m = s // bar
-            measures[m].insert(Fraction(s - m * bar, TICKS_PER_BEAT), el)
+            measures[m].insert(Fraction(s - m * bar, tpq), el)
     else:
         containers = {m: {1: stream.Voice(), 2: stream.Voice()} for m in sounding2}
         for m, vs in containers.items():
@@ -232,9 +273,9 @@ def _build_part(doc, voices, n_measures, staff, first):
                 m = s // bar
                 if m in containers:
                     el.stemDirection = "up" if voice == 1 else "down"
-                    containers[m][voice].insert(Fraction(s - m * bar, TICKS_PER_BEAT), el)
+                    containers[m][voice].insert(Fraction(s - m * bar, tpq), el)
                 elif voice == 1:
-                    measures[m].insert(Fraction(s - m * bar, TICKS_PER_BEAT), el)
+                    measures[m].insert(Fraction(s - m * bar, tpq), el)
         for m, vs in containers.items():
             measures[m].insert(0, vs[1])
             measures[m].insert(0, vs[2])
@@ -260,7 +301,8 @@ def write_musicxml(doc: Dict[str, Any], path) -> None:
     n_measures = max(1, -(-last_end // bar))
 
     bpm = round(60.0 / _median_interval(doc), 2)
-    mark = tempo.MetronomeMark(number=bpm, referent=1.0)
+    # the beat is a dotted quarter in a compound meter
+    mark = tempo.MetronomeMark(number=bpm, referent=1.5 if is_compound(doc) else 1.0)
 
     p1 = _build_part(doc, staff_voices[1], n_measures, 1, mark)
     p2 = _build_part(doc, staff_voices[2], n_measures, 2, None)

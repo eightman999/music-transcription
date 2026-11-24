@@ -11,6 +11,9 @@ from typing import Any, Dict, List
 
 TICKS_PER_BEAT = 12
 GRID_MODS = frozenset({0, 3, 4, 6, 8, 9})
+COMPOUND_GRID_MODS = frozenset({0, 2, 4, 6, 8, 10})  # compound meters: eighths and sixteenths of a dotted-quarter beat
+SIMPLE_NUMERATORS = (2, 3, 4)
+COMPOUND_NUMERATORS = (6, 9, 12)
 _REQUIRED_KEYS = ("source", "time_signature", "key_fifths", "beats", "first_downbeat", "notes")
 _NOTE_KEYS = ("src", "pitch", "onset_tick", "dur_tick", "staff")
 
@@ -43,13 +46,18 @@ def validate_score(doc: Dict[str, Any]) -> None:
 
     # time signature
     ts = doc["time_signature"]
-    numerator = None
+    numerator = None  # beats per bar
+    compound = False
     if not (isinstance(ts, (list, tuple)) and len(ts) == 2 and all(_is_int(v) for v in ts)):
         errors.append("time_signature must be [numerator, denominator] of two integers")
-    elif ts[0] not in (2, 3, 4) or ts[1] != 4:
-        errors.append(f"unsupported time_signature {list(ts)}: only 2/4, 3/4 and 4/4 are supported")
-    else:
+    elif ts[1] == 4 and ts[0] in SIMPLE_NUMERATORS:
         numerator = ts[0]
+    elif ts[1] == 8 and ts[0] in COMPOUND_NUMERATORS:
+        numerator = ts[0] // 3
+        compound = True
+    else:
+        errors.append(f"unsupported time_signature {list(ts)}: only 2/4, 3/4, 4/4, 6/8, 9/8 and 12/8 are supported")
+    grid = COMPOUND_GRID_MODS if compound else GRID_MODS
 
     # key
     kf = doc["key_fifths"]
@@ -113,16 +121,16 @@ def validate_score(doc: Dict[str, Any]) -> None:
             errors.append(f"notes[{i}].dur_tick must be >= 1, got {n['dur_tick']}")
         if n["onset_tick"] < 0:
             errors.append(f"notes[{i}].onset_tick must be >= 0, got {n['onset_tick']}")
-        if n["onset_tick"] % 12 not in GRID_MODS:
+        if n["onset_tick"] % 12 not in grid:
             errors.append(
                 f"notes[{i}].onset_tick={n['onset_tick']} is off the grid "
-                f"(tick % 12 must be one of {sorted(GRID_MODS)})"
+                f"(tick % 12 must be one of {sorted(grid)})"
             )
         end = n["onset_tick"] + n["dur_tick"]
-        if end % 12 not in GRID_MODS:
+        if end % 12 not in grid:
             errors.append(
                 f"notes[{i}] end tick {end} (onset_tick + dur_tick) is off the grid "
-                f"(tick % 12 must be one of {sorted(GRID_MODS)})"
+                f"(tick % 12 must be one of {sorted(grid)})"
             )
         if beats_ok and n["onset_tick"] > (len(beats) - 1) * TICKS_PER_BEAT:
             errors.append(
@@ -146,7 +154,7 @@ def validate_score(doc: Dict[str, Any]) -> None:
             break
         seen[s] = i
 
-    if not errors:
+    if not errors and not compound:
         errors.extend(_mixed_beat_errors(doc))
 
     if errors:
@@ -194,9 +202,20 @@ def save_score(doc: Dict[str, Any], path) -> None:
         f.write("\n")
 
 
+def is_compound(doc: Dict[str, Any]) -> bool:
+    """True for a compound meter (6/8, 9/8, 12/8: one beat = one dotted quarter)."""
+    return doc["time_signature"][1] == 8
+
+
+def beats_per_bar(doc: Dict[str, Any]) -> int:
+    """Beats in one bar: the numerator for x/4, numerator / 3 for a compound x/8."""
+    num = doc["time_signature"][0]
+    return num // 3 if is_compound(doc) else num
+
+
 def ticks_per_bar(doc: Dict[str, Any]) -> int:
-    """Ticks in one bar (numerator * 12)."""
-    return doc["time_signature"][0] * TICKS_PER_BEAT
+    """Ticks in one bar (beats per bar * 12)."""
+    return beats_per_bar(doc) * TICKS_PER_BEAT
 
 
 def bar_start_tick(doc: Dict[str, Any]) -> int:

@@ -14,14 +14,28 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 
+from mt.score.model import beats_per_bar
+
 TICKS = 12
 GRID_TICKS = (0, 3, 4, 6, 8, 9)
+COMPOUND_GRID_TICKS = (0, 2, 4, 6, 8, 10)
 BEAT_TOL = 0.07
+SCOPES = ("x4", "all")
+
+
+def ts_beats_per_bar(ts) -> int:
+    """Beats per bar of a time signature [numerator, denominator]: numerator / 3 for a compound x/8
+    (6/8, 9/8, 12/8), the numerator otherwise (x/4, and 3/8 whose beat is the eighth)."""
+    return ts[0] // 3 if is_compound_ts(ts) else ts[0]
+
+
+def is_compound_ts(ts) -> bool:
+    return ts[1] == 8 and ts[0] in (6, 9, 12)
 
 
 def view_from_score(doc: Dict[str, Any]) -> Dict[str, Any]:
     """Score JSON -> view (`onset_beats = onset_tick / 12`)."""
-    num = doc["time_signature"][0]
+    num = beats_per_bar(doc)
     fd = doc["first_downbeat"]
     beats = [float(b) for b in doc["beats"]]
     return {
@@ -161,8 +175,11 @@ def _split_beat(x: float):
     return bi, tick
 
 
-def _ref_positions(inputs, ref):
-    """Per labelled input note: (src, tick, bar_pos, on_grid) from `score_beat`."""
+def _ref_positions(inputs, ref, legacy_grid: bool = False):
+    """Per labelled input note: (src, tick, bar_pos, on_grid) from `score_beat`. For a compound reference
+    (6/8, 9/8, 12/8) the on-grid ticks are 0, 2, .. 10; `legacy_grid=True` keeps the stage 4 to 7a grid
+    (0, 3, 4, 6, 8, 9) for every reference (scope "x4" of the evaluation scripts)."""
+    grid = COMPOUND_GRID_TICKS if (is_compound_ts(ref["time_signature"]) and not legacy_grid) else GRID_TICKS
     beats = np.asarray(ref["beats"], dtype=float)
     db_idx = sorted({int(np.argmin(np.abs(beats - d))) for d in ref["downbeats"]})
     bpb = int(ref.get("beats_per_bar") or 4)
@@ -181,7 +198,7 @@ def _ref_positions(inputs, ref):
         if tick >= TICKS:
             bi += 1
             tick = 0
-        on_grid = on_grid and tick in GRID_TICKS
+        on_grid = on_grid and tick in grid
         prior = [d for d in db_idx if d <= bi]
         if prior:
             bar_pos = (bi - prior[-1]) * TICKS + tick
@@ -191,8 +208,15 @@ def _ref_positions(inputs, ref):
     return out
 
 
-def evaluate_view(view: Dict[str, Any], ref: Dict[str, Any], inputs: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
-    """Score one view against the annotation and the labelled input notes."""
+def evaluate_view(view: Dict[str, Any], ref: Dict[str, Any], inputs: Sequence[Dict[str, Any]],
+                  scope: str = "all") -> Dict[str, Any]:
+    """Score one view against the annotation and the labelled input notes.
+
+    scope "all": the definitions of stage 7b (a compound reference has the grid 0, 2, .. 10). scope "x4": the
+    definitions used up to stage 7a, i.e. a compound reference is treated with the grid 0, 3, 4, 6, 8, 9
+    (identical to "all" for every reference that is not compound)."""
+    if scope not in SCOPES:
+        raise ValueError(f"unknown scope {scope!r}")
     res: Dict[str, Any] = {}
     res["beat_f1"] = beat_f1(ref["beats"], view["beats"])
     res["downbeat_f1"] = beat_f1(ref["downbeats"], view["downbeats"])
@@ -201,6 +225,8 @@ def evaluate_view(view: Dict[str, Any], ref: Dict[str, Any], inputs: Sequence[Di
     rt = ref["time_signature"]
     res["ts_exact"] = bool(vt[0] == rt[0] and vt[1] == rt[1])
     res["ts_numerator"] = bool(vt[0] == rt[0])
+    ref_bpb = ts_beats_per_bar(rt)
+    res["ts_equiv"] = bool(ts_beats_per_bar(vt) == ref_bpb and is_compound_ts(vt) == is_compound_ts(rt))
     res["key_exact"] = bool(view["key_fifths"] == ref["key_fifths"])
     res["key_diff"] = int(view["key_fifths"] - ref["key_fifths"])
 
@@ -214,10 +240,10 @@ def evaluate_view(view: Dict[str, Any], ref: Dict[str, Any], inputs: Sequence[Di
     res["hand_acc"] = right / len(kept) if kept else None
     res["hand_coverage"] = len(kept) / len(labelled_hand) if labelled_hand else None
 
-    num = vt[0]
+    num = ts_beats_per_bar(vt)
     fd = view["first_downbeat"]
     pos_n = sub_ok = bar_ok = off = 0
-    for src, rtick, rbar, on_grid in _ref_positions(inputs, ref):
+    for src, rtick, rbar, on_grid in _ref_positions(inputs, ref, legacy_grid=(scope == "x4")):
         if not on_grid:
             off += 1
             continue

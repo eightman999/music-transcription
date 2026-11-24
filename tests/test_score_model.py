@@ -216,3 +216,79 @@ def test_mixed_beat_rule_stays_per_staff_across_voices():
     doc = make_doc([(60, 0, 3, 1, 1), (61, 3, 9, 1, 1), (62, 0, 4, 1, 2), (64, 4, 8, 1, 2)])
     with pytest.raises(ValueError, match="staff 1 beat 0.*mixes triplet"):
         validate_score(doc)
+
+
+# stage 7b: compound meters
+
+def cdoc(ts=(6, 8), notes=None, **kw):
+    return make_doc(notes if notes is not None else [(60, 0, 12, 1), (62, 12, 4, 1), (64, 16, 2, 1), (65, 18, 6, 1)],
+                    time_signature=ts, **kw)
+
+
+@pytest.mark.parametrize("ts,bpb", [((6, 8), 2), ((9, 8), 3), ((12, 8), 4)])
+def test_compound_documents_are_valid(ts, bpb):
+    from mt.score.model import beats_per_bar, is_compound
+
+    doc = cdoc(ts)
+    validate_score(doc)
+    assert is_compound(doc) and beats_per_bar(doc) == bpb and ticks_per_bar(doc) == 12 * bpb
+    validate_score(cdoc(ts, first_downbeat=bpb - 1))
+
+
+@pytest.mark.parametrize("ts,bpb", [((2, 4), 2), ((3, 4), 3), ((4, 4), 4)])
+def test_simple_helpers_are_unchanged(ts, bpb):
+    from mt.score.model import beats_per_bar, is_compound
+
+    doc = make_doc([(60, 0, 12, 1)], time_signature=ts)
+    assert not is_compound(doc) and beats_per_bar(doc) == bpb and ticks_per_bar(doc) == 12 * bpb
+
+
+@pytest.mark.parametrize("ts", [[6, 4], [3, 8], [5, 8], [7, 8], [12, 4], [4, 8], [2, 8], [24, 8], [6, 16], [0, 8]])
+def test_unsupported_numerator_denominator_combinations(ts):
+    doc = cdoc((6, 8))
+    doc["time_signature"] = ts
+    with pytest.raises(ValueError, match="unsupported time_signature"):
+        validate_score(doc)
+
+
+@pytest.mark.parametrize("tick", [1, 3, 5, 7, 9, 11])
+def test_compound_rejects_the_simple_only_and_odd_grid_ticks(tick):
+    with pytest.raises(ValueError, match="off the grid"):
+        validate_score(cdoc(notes=[(60, tick, 12, 1)]))  # onset
+    with pytest.raises(ValueError, match="end tick .* off the grid"):
+        validate_score(cdoc(notes=[(60, 0, tick, 1)]))  # end
+
+
+@pytest.mark.parametrize("tick", [2, 10])
+def test_the_16th_grid_ticks_2_and_10_are_valid_only_in_compound_meters(tick):
+    validate_score(cdoc(notes=[(60, tick, 2, 1), (62, 12, 12, 1)]))
+    with pytest.raises(ValueError, match="off the grid"):
+        validate_score(make_doc([(60, tick, 12, 1)], time_signature=(4, 4)))
+    with pytest.raises(ValueError, match="off the grid"):
+        validate_score(make_doc([(60, 0, tick, 1), (62, 12, 12, 1)], time_signature=(4, 4)))
+
+
+@pytest.mark.parametrize("ts,bpb", [((6, 8), 2), ((9, 8), 3), ((12, 8), 4)])
+def test_compound_first_downbeat_is_below_beats_per_bar(ts, bpb):
+    with pytest.raises(ValueError, match=f"first_downbeat must satisfy 0 <= first_downbeat < {bpb}"):
+        validate_score(cdoc(ts, first_downbeat=bpb))
+    with pytest.raises(ValueError, match="first_downbeat"):
+        validate_score(cdoc(ts, first_downbeat=-1))
+
+
+def test_compound_has_no_mixed_beat_rule_and_allows_ticks_4_and_8_with_2_6_10():
+    # simple meters: ticks 4 / 8 (triplet) may not share a beat with 3 / 6 / 9; compound: 4, 8 are eighths
+    validate_score(cdoc(notes=[(60, 0, 2, 1), (62, 2, 2, 1), (64, 4, 4, 1), (65, 8, 2, 1), (67, 10, 2, 1)]))
+
+
+def test_compound_requires_integer_time_signature_entries():
+    doc = cdoc()
+    doc["time_signature"] = [6.0, 8]
+    with pytest.raises(ValueError, match="two integers"):
+        validate_score(doc)
+
+
+def test_compound_save_load_round_trip(tmp_path):
+    doc = cdoc((9, 8))
+    save_score(doc, tmp_path / "c.json")
+    assert load_score(tmp_path / "c.json") == doc

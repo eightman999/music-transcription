@@ -2,7 +2,10 @@
 
 doc = score JSON, ref = ann.json, inputs = list (index = src) of {"hand", "score_beat", "onset", "pitch"},
 labels = list aligned with inputs of {"score_dur_q", "score_voice", "score_staff"} (values may be None).
-Only pieces with time-signature denominator 4 are evaluated (1 beat = 1 quarter).
+Scope "x4" (default): only pieces with time-signature denominator 4 are evaluated (1 beat = 1 quarter).
+Scope "all" (stage 7b): also 3/8 (simple, 1 beat = 1 eighth) and compound 6/8, 9/8, 12/8 (1 beat = 1 dotted quarter);
+the reference note value in ticks is 12 * score_dur_q * beats_per_quarter (1 for x/4, 2 for 3/8, 2/3 for a compound
+reference). Triplet-beat metrics exist for simple references only (None for a compound reference).
 """
 
 import math
@@ -12,7 +15,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from mt.score.metrics import TICKS, _ref_positions
+from mt.score.metrics import SCOPES, TICKS, _ref_positions, is_compound_ts
 from mt.score.voices import to_events
 
 LABEL_KEYS = ("score_dur_q", "score_voice", "score_staff")
@@ -91,7 +94,14 @@ def triplet_beats(doc, ref, inputs) -> Dict[str, Any]:
             "triplet_precision": p, "triplet_recall": r, "triplet_f1": f}
 
 
-def note_values(doc, labels) -> Dict[str, Any]:
+def beats_per_quarter(ts) -> float:
+    """Reference beats per quarter note: 1 for x/4, 2 for a simple x/8 (3/8), 2/3 for a compound x/8."""
+    if ts[1] == 4:
+        return 1
+    return 2 / 3 if is_compound_ts(ts) else 2
+
+
+def note_values(doc, labels, bpq=1) -> Dict[str, Any]:
     events = to_events(doc)
     written: Dict[int, int] = {}
     for evs in events.values():
@@ -103,7 +113,7 @@ def note_values(doc, labels) -> Dict[str, Any]:
         q = lab.get("score_dur_q") if lab else None
         if q is None:
             continue
-        x = TICKS * q
+        x = TICKS * q * bpq
         r = int(round(x))
         if abs(x - r) >= DUR_TOL_TICKS or r < 1:
             excluded += 1
@@ -170,12 +180,23 @@ def voice_links(doc, inputs, labels) -> Dict[str, Any]:
             "voice_link_ref_n": len(ref_links), "voice_link_correct": both}
 
 
-def evaluate_readability(doc, ref, inputs, labels) -> Dict[str, Any]:
-    if ref["time_signature"][1] != 4:
+_TRIPLET_NONE = {"triplet_est_n": None, "triplet_est_correct": None, "triplet_ref_n": None, "triplet_ref_found": None,
+                 "triplet_precision": None, "triplet_recall": None, "triplet_f1": None}
+
+
+def in_scope(ref, scope: str = "x4") -> bool:
+    if scope not in SCOPES:
+        raise ValueError(f"unknown scope {scope!r}")
+    return ref["time_signature"][1] == 4 or scope == "all"
+
+
+def evaluate_readability(doc, ref, inputs, labels, scope: str = "x4") -> Dict[str, Any]:
+    if not in_scope(ref, scope):
         return {"in_scope": False}
     res: Dict[str, Any] = {"in_scope": True}
-    res.update(triplet_beats(doc, ref, inputs))
-    res.update(note_values(doc, labels))
+    ts = ref["time_signature"]
+    res.update(dict(_TRIPLET_NONE) if is_compound_ts(ts) else triplet_beats(doc, ref, inputs))
+    res.update(note_values(doc, labels, beats_per_quarter(ts)))
     res.update(voice_links(doc, inputs, labels))
     return res
 

@@ -42,6 +42,11 @@ VARIANTS = {
     "hyb_global": ("hybrid", None, "global"),
 }
 ALL_METHODS = ALL_METHODS + list(VARIANTS)
+# stage 7b: measurement rows of the explicit compound-meter switch (not in ALL_METHODS; name them explicitly).
+# oracle_compound = annotated beats, compound=True exactly when the reference is 6/8, 9/8 or 12/8;
+# rd_default_compound_on = today's default beats with compound=True for every piece.
+METER_METHODS = ["oracle_compound", "rd_default_compound_on"]
+SCOPES = ("x4", "all")  # x4: definitions up to stage 7a (compound references use the old grid); all: stage 7b definitions
 # stage 6c: readability variants `rd_<triplets>_<voices>_g<max_gap>` (default beat configuration) and `ord_...` (same options,
 # annotated beats as `oracle`). They are not in ALL_METHODS (a run without --methods would be huge); name them explicitly.
 LEGACY_READABILITY = {"triplets": "t0", "voices": "single", "max_gap": 3}  # make_score options of stage 5
@@ -154,7 +159,8 @@ def musescore_baseline(notes, out_dir: Path, slug: str) -> Path:
 
 
 def run_piece(args) -> Dict[str, Any]:
-    dataset, tier, slug, methods = args
+    dataset, tier, slug, methods, *rest = args
+    scope = rest[0] if rest else "x4"
     from mt.score.check import check_musicxml
     from mt.score.fixed import fixed_bpm_score
     from mt.score.from_musicxml import bar_sum_problems, read_musicxml
@@ -216,6 +222,13 @@ def run_piece(args) -> Dict[str, Any]:
                 return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), triplets=trip, voices=vo, max_gap=gap)
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
             return make_score(notes, bi, hands="tracking", meter="anchored", triplets=trip, voices=vo, max_gap=gap)
+        if m == "oracle_compound":
+            from mt.score.metrics import is_compound_ts
+
+            bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
+            return make_score(notes, bi, hands="tracking", meter="anchored", compound=is_compound_ts(ann["time_signature"]))
+        if m == "rd_default_compound_on":
+            return make_score(notes, variant_beat_info(dataset, slug, ckpt, DEFAULT_BEAT_BACKEND), compound=True)
         if m in ("oracle", "oracle_fixedhands"):
             bi = {"beats": ann["beats"], "downbeats": ann["downbeats"], "name": "annotated"}
             return make_score(notes, bi, hands="fixed" if m == "oracle_fixedhands" else "tracking", meter="anchored")
@@ -251,7 +264,7 @@ def run_piece(args) -> Dict[str, Any]:
                     rec["check_problems"] = None
                     rec["write_error"] = f"{type(e).__name__}: {e}"
                     rec["musescore_loads"] = None
-            rec.update(evaluate_view(view, ann, inputs))
+            rec.update(evaluate_view(view, ann, inputs, scope=scope))
             rec["n_view_notes"] = len(view["notes"])
             rec["time_signature"] = view["time_signature"]
             rec["key_fifths"] = view["key_fifths"]
@@ -309,6 +322,7 @@ def summarize(pieces: List[Dict[str, Any]], method: str) -> Dict[str, Any]:
         s[k] = _mean([r.get(k) for r in recs])
     for k in ("ts_exact", "ts_numerator", "key_exact"):
         s[k] = sum(1 for r in recs if r.get(k))
+    s["ts_equiv"] = sum(1 for r in recs if r.get("ts_equiv"))
     s["key_diff_abs_mean"] = _mean([abs(r["key_diff"]) for r in recs if "key_diff" in r])
     s["hand_n"] = sum(r.get("hand_n", 0) for r in recs)
     s["pos_n"] = sum(r.get("pos_n", 0) for r in recs)
@@ -421,6 +435,55 @@ def render_md(result: Dict[str, Any]) -> str:
     return "".join(out)
 
 
+METER_COLS = ("beat_f1", "downbeat_f1", "subbeat_acc", "barpos_acc")
+
+
+def render_meter_md(result: Dict[str, Any], readability: Optional[Dict[str, Any]] = None) -> str:
+    """Stage 7b table: per piece and mean of beat_f1, downbeat_f1, ts_exact, ts_equiv, subbeat_acc, barpos_acc,
+    notevalue_acc (from the readability result `readability`, when given), check problems and MuseScore load."""
+    pieces, methods = result["pieces"], result["methods"]
+    scope = result.get("scope", "x4")
+    n = len(pieces)
+
+    def nv(m, slug):
+        if readability is None:
+            return None
+        for p in readability["pieces"]:
+            if p["slug"] == slug and p["in_scope"] and m in p["methods"]:
+                return p["methods"][m]["notevalue_acc"]
+        return None
+
+    sc = ("metric definitions of stage 4 to 7a (a 6/8 reference has the grid 0, 3, 4, 6, 8, 9)" if scope == "x4" else
+          "stage 7b definitions (a 6/8 / 9/8 / 12/8 reference has the grid 0, 2, .. 10; bar position counts dotted-quarter beats)")
+    out = [f"# Compound-meter switch on {result['dataset']} (tier: {result['tier']}, scope: {scope})\n\n",
+           f"Scope `{scope}`: {sc}. Means are macro means over all {n} pieces. `ts_equiv`: same beats per bar and same kind "
+           "(compound or simple) as the reference. `notevalue_acc` comes from `eval_readability.py` (scope all), `-` where it was "
+           "not run. `oracle_compound` = annotated beats, compound=True for compound references only; `rd_default_compound_on` = "
+           "default beats, compound=True for every piece.\n\n"]
+    out.append("| Piece | reference | Method | beat F1 | downbeat F1 | time sig | ts_exact | ts_equiv | sub-beat acc | "
+               "bar-pos acc (n, offgrid) | notevalue acc | checks | MuseScore loads |\n"
+               "|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
+    for m in methods:
+        for p in pieces:
+            r = p["methods"].get(m, {})
+            rt = p["ref_time_signature"]
+            if "error" in r:
+                out.append(f"| {p['slug']} | {rt[0]}/{rt[1]} | {m} | ERROR: {r['error']} ||||||||||\n")
+                continue
+            ts = r["time_signature"]
+            out.append(f"| {p['slug']} | {rt[0]}/{rt[1]} | {m} | {f3(r['beat_f1'])} | {f3(r['downbeat_f1'])} | {ts[0]}/{ts[1]} | "
+                       f"{'yes' if r['ts_exact'] else 'no'} | {'yes' if r.get('ts_equiv') else 'no'} | {f3(r['subbeat_acc'])} | "
+                       f"{f3(r['barpos_acc'])} ({r['pos_n']}, {r['offgrid_n']}) | {f3(nv(m, p['slug']))} | {checks_cell(r)} | "
+                       f"{loads_cell(r)} |\n")
+        s = result["means"][m]
+        nvs = [x for x in (nv(m, p["slug"]) for p in pieces) if x is not None]
+        out.append(f"| **mean** | | **{m}** | {f3(s['beat_f1'])} | {f3(s['downbeat_f1'])} | | {s['ts_exact']}/{s['n_pieces']} | "
+                   f"{s['ts_equiv']}/{s['n_pieces']} | {f3(s['subbeat_acc'])} | {f3(s['barpos_acc'])} ({s['pos_n']}, {s['offgrid_n']}) | "
+                   f"{f3(_mean(nvs))} (n={len(nvs)}) | {s['check_problems_total']} problems / {s['check_problem_pieces']} pieces | "
+                   f"{s['musescore_loads_ok']}/{s['musescore_loads_known']} |\n")
+    return "".join(out)
+
+
 def merge_results(old: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]:
     """`new` (this run) on top of `old` (earlier file): methods of `old` that were not re-run are kept as they were.
     Both must describe the same pieces."""
@@ -432,7 +495,14 @@ def merge_results(old: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]:
         p = dict(pn)
         p["methods"] = {m: (pn["methods"][m] if m in pn["methods"] else po["methods"][m]) for m in methods}
         pieces.append(p)
-    return {**new, "methods": methods, "pieces": pieces, "means": {m: summarize(pieces, m) for m in methods}}
+    return {**new, "methods": methods, "pieces": pieces, "means": {m: summarize(pieces, m) for m in methods},
+            "means_x4": x4_means(pieces, methods)}
+
+
+def x4_means(pieces, methods):
+    """Means over the pieces whose reference time signature has denominator 4."""
+    sub = [p for p in pieces if p.get("ref_time_signature", [4, 4])[1] == 4]
+    return {m: summarize(sub, m) for m in methods}
 
 
 def main(argv=None):
@@ -444,9 +514,14 @@ def main(argv=None):
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--merge", action="store_true",
                     help="keep the methods of an existing results file that are not re-run now (their records are not touched)")
+    ap.add_argument("--scope", default="x4", choices=SCOPES,
+                    help="x4 (default): the metric definitions of stage 4 to 7a, so that existing tables are reproduced; "
+                         "all: stage 7b definitions (6/8, 9/8, 12/8 references on their own grid). Per-piece values only "
+                         "differ for compound references; `means` always cover every piece of the dataset, `means_x4` "
+                         "the pieces whose reference has denominator 4")
     args = ap.parse_args(argv)
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
-    bad = [m for m in methods if m not in ALL_METHODS and parse_rd(m) is None]
+    bad = [m for m in methods if m not in ALL_METHODS and m not in METER_METHODS and parse_rd(m) is None]
     if bad:
         ap.error(f"unknown methods {bad}")
     ds = Path(args.dataset).name
@@ -458,19 +533,19 @@ def main(argv=None):
     for s in slugs:
         pre = []
         rd_kinds = [m for m in methods if (parse_rd(m) or ("",))[0] == "rd"]
-        if any(m in methods for m in ("ours_audio", "ours_audio_anchored", "ours_default")) or rd_kinds or any(
+        if any(m in methods for m in ("ours_audio", "ours_audio_anchored", "ours_default", "rd_default_compound_on")) or rd_kinds or any(
                 VARIANTS[m][0] in ("beat_this", "hybrid") for m in methods if m in VARIANTS):
             pre.append((piece_checkpoint(s), "beat_this"))
         if any(m in methods for m in REF_METHODS):
             pre.append(("final0", "beat_this"))
-        if "ours_default" in methods or rd_kinds or any(VARIANTS[m][0] in ("beat_this_dbn", "hybrid") for m in methods if m in VARIANTS):
+        if "ours_default" in methods or "rd_default_compound_on" in methods or rd_kinds or any(VARIANTS[m][0] in ("beat_this_dbn", "hybrid") for m in methods if m in VARIANTS):
             pre.append((piece_checkpoint(s), "beat_this_dbn"))
         for ck, be in pre:
             try:
                 beat_info(args.dataset, s, ck, be)
             except Exception as e:  # recorded per method by run_piece (cell becomes an error)
                 print(f"beat backend {be} failed on {s}: {type(e).__name__}: {e}", file=sys.stderr)
-    jobs = [(args.dataset, args.tier, s, methods) for s in slugs]
+    jobs = [(args.dataset, args.tier, s, methods, args.scope) for s in slugs]
     if args.workers > 1:
         with ProcessPoolExecutor(max_workers=args.workers) as ex:
             pieces = list(ex.map(run_piece, jobs))
@@ -478,7 +553,8 @@ def main(argv=None):
         pieces = [run_piece(j) for j in jobs]
     result = {"dataset": ds, "tier": args.tier, "methods": methods, "pieces": pieces,
               "means": {m: summarize(pieces, m) for m in methods},
-              "key_profiles": key_profile_summary(pieces)}
+              "key_profiles": key_profile_summary(pieces), "scope": args.scope}
+    result["means_x4"] = x4_means(pieces, methods)
     res_dir = ROOT / args.results_dir
     res_dir.mkdir(parents=True, exist_ok=True)
     jp = res_dir / f"score_{ds}_{args.tier}.json"

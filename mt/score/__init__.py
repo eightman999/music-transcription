@@ -12,6 +12,8 @@ _EXPORTS = {
     "load_score": "mt.score.model",
     "save_score": "mt.score.model",
     "ticks_per_bar": "mt.score.model",
+    "is_compound": "mt.score.model",
+    "beats_per_bar": "mt.score.model",
     "bar_start_tick": "mt.score.model",
     "tick_to_time": "mt.score.model",
     "to_events": "mt.score.voices",

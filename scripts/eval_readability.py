@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from eval_score import load_json, sorted_notes  # noqa: E402
+from eval_score import load_json, render_meter_md, sorted_notes  # noqa: E402
 
 MEAN_KEYS = ["triplet_precision", "triplet_recall", "triplet_f1", "notevalue_acc", "notevalue_short", "notevalue_long",
              "notevalue_acc_long", "voice_link_p", "voice_link_r", "voice_link_f1"]
@@ -61,7 +61,7 @@ def summarize_pieces(pieces, methods, ds, tier):
         s = {"n_pieces": len(rs)}
         s.update({k: mean([r[k] for r in rs]) for k in MEAN_KEYS})
         s["voice2_share"] = mean([r.get("voice2_share") for r in rs])
-        s.update({k: sum(r[k] for r in rs) for k in POOL_KEYS})
+        s.update({k: sum(r[k] for r in rs if r[k] is not None) for k in POOL_KEYS})
         p_, r_ = (s["triplet_est_correct"] / s["triplet_est_n"] if s["triplet_est_n"] else None,
                   s["triplet_ref_found"] / s["triplet_ref_n"] if s["triplet_ref_n"] else None)
         s["triplet_pooled_precision"], s["triplet_pooled_recall"] = p_, r_
@@ -77,7 +77,7 @@ def summarize_pieces(pieces, methods, ds, tier):
 
 
 def main(argv=None):
-    from mt.score.readability import evaluate_readability, xml_stats
+    from mt.score.readability import evaluate_readability, in_scope, xml_stats
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", required=True)
@@ -85,6 +85,13 @@ def main(argv=None):
     ap.add_argument("--methods", nargs="+", required=True)
     ap.add_argument("--results-dir", default="results")
     ap.add_argument("--merge", action="store_true", help="keep the methods of an existing results file that are not re-run now")
+    ap.add_argument("--scope", default="x4", choices=["x4", "all"],
+                    help="x4 (default): references with denominator 4 only (every table up to stage 7a); all: also 3/8 and "
+                         "compound 6/8, 9/8, 12/8 references (note values in the reference's own beat unit, triplet metrics "
+                         "for simple references only)")
+    ap.add_argument("--meter-md", default=None, metavar="SCORE_JSON:OUT_MD",
+                    help="also write the stage 7b table: SCORE_JSON is an eval_score.py result file of the same dataset / tier "
+                         "(its methods are listed, notevalue_acc comes from this run)")
     a = ap.parse_args(argv)
     ds = Path(a.dataset).name
     dpath = ROOT / a.dataset
@@ -98,7 +105,7 @@ def main(argv=None):
     pieces = []
     for s in slugs:
         ann = load_json(dpath / f"{s}.ann.json")
-        rec = {"slug": s, "time_signature": ann["time_signature"], "in_scope": ann["time_signature"][1] == 4,
+        rec = {"slug": s, "time_signature": ann["time_signature"], "in_scope": in_scope(ann, a.scope),
                "reference_xml": xml_stats(dpath / f"{s}.score.musicxml"), "methods": {}}
         if rec["in_scope"]:
             inputs, labels = piece_inputs(a.dataset, a.tier, s)
@@ -107,7 +114,7 @@ def main(argv=None):
             for m in a.methods:
                 d = base / m / s
                 doc = load_json(d / "score.json")
-                r = evaluate_readability(doc, ann, inputs, labels)
+                r = evaluate_readability(doc, ann, inputs, labels, scope=a.scope)
                 r["voice2_share"] = sum(1 for n in doc["notes"] if n.get("voice", 1) == 2) / len(doc["notes"]) if doc["notes"] else None
                 r["xml"] = xml_stats(d / "out.musicxml")
                 rec["methods"][m] = r
@@ -123,18 +130,25 @@ def main(argv=None):
         for po, pn in zip(old["pieces"], pieces):
             pn["methods"] = {m: (pn["methods"][m] if m in pn["methods"] else po["methods"][m]) for m in methods if pn["in_scope"]}
     result = summarize_pieces(pieces, methods, ds, a.tier)
+    result["scope"] = a.scope
     res.mkdir(parents=True, exist_ok=True)
     (res / f"{stem}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
     (res / f"{stem}.md").write_text(render_md(result))
     print(f"wrote {res / stem}.json / .md")
+    if a.meter_md:
+        src, dst = a.meter_md.split(":", 1)
+        Path(dst).write_text(render_meter_md(load_json(src), result), encoding="utf-8")
+        print(f"wrote {dst}")
     return 0
 
 
 def render_md(res):
     cols = MEAN_KEYS
     out = [f"# Readability on {res['dataset']} (tier: {res['tier']})\n\n",
-           "Pieces with time-signature denominator 4 only; means are macro means over those pieces. "
-           f"Out of scope: {', '.join(res['out_of_scope']) or 'none'}.\n\n"]
+           (("Pieces with time-signature denominator 4 only" if res.get("scope", "x4") == "x4" else
+            "Scope all: 3/8 and compound 6/8, 9/8, 12/8 references included (triplet metrics only for simple references)")
+            + "; means are macro means over those pieces. ")
+           + f"Out of scope: {', '.join(res['out_of_scope']) or 'none'}.\n\n"]
     out.append("## Per piece\n\n| Piece | Method | " + " | ".join(cols) + " | triplet est (ok/n) | triplet ref (found/n) | dur n (excl, dropped) | voice links est/ref/ok |\n")
     out.append("|---|---|" + "---|" * (len(cols) + 4) + "\n")
     for p in res["pieces"]:

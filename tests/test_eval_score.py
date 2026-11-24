@@ -89,3 +89,35 @@ def test_readability_variant_names_and_merge():
     assert r["methods"] == ["a", "b", "c"]
     assert r["pieces"][0]["methods"]["a"]["beat_f1"] == 0.1 and r["pieces"][0]["methods"]["b"]["beat_f1"] == 0.9
     assert abs(r["means"]["c"]["beat_f1"] - 0.3) < 1e-9
+
+
+# ---- stage 7b ----
+
+def test_meter_methods_are_named_and_outside_all_methods():
+    assert es.METER_METHODS == ["oracle_compound", "rd_default_compound_on"]
+    assert not set(es.METER_METHODS) & set(es.ALL_METHODS)  # a run without --methods does not change
+    assert es.SCOPES == ("x4", "all")
+
+
+def _rec(ts, equiv):
+    return {"beat_f1": 1.0, "downbeat_f1": 1.0, "hand_acc": None, "hand_coverage": None, "subbeat_acc": 0.9, "barpos_acc": 0.8,
+            "ts_exact": ts == [6, 8], "ts_numerator": True, "ts_equiv": equiv, "key_exact": True, "key_diff": 0, "hand_n": 1,
+            "pos_n": 10, "offgrid_n": 2, "check_problems": 0, "musescore_loads": True, "time_signature": ts}
+
+
+def test_summarize_counts_ts_equiv_and_x4_means_skip_other_denominators():
+    pieces = [{"slug": "a", "ref_time_signature": [3, 4], "methods": {"m": _rec([3, 4], True)}},
+              {"slug": "b", "ref_time_signature": [6, 8], "methods": {"m": _rec([2, 4], False)}}]
+    assert es.summarize(pieces, "m")["ts_equiv"] == 1
+    m4 = es.x4_means(pieces, ["m"])["m"]
+    assert m4["n_pieces"] == 1 and m4["ts_equiv"] == 1
+
+
+def test_render_meter_md_lists_scope_pieces_and_means():
+    pieces = [{"slug": "Liszt__TE3", "ref_time_signature": [6, 8], "methods": {"oracle_compound": _rec([6, 8], True)}}]
+    res = {"dataset": "asap_dev", "tier": "gt", "scope": "all", "methods": ["oracle_compound"], "pieces": pieces,
+           "means": {"oracle_compound": es.summarize(pieces, "oracle_compound")}}
+    rd = {"pieces": [{"slug": "Liszt__TE3", "in_scope": True, "methods": {"oracle_compound": {"notevalue_acc": 0.75}}}]}
+    md = es.render_meter_md(res, rd)
+    assert "scope: all" in md and "Liszt__TE3 | 6/8 | oracle_compound" in md and "0.750" in md and "**mean**" in md
+    assert "| yes | yes |" in md  # ts_exact, ts_equiv

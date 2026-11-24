@@ -10,13 +10,14 @@ from collections import Counter
 from fractions import Fraction
 from typing import Any, Dict, List
 
-from mt.score.model import TICKS_PER_BEAT, bar_start_tick, ticks_per_bar
+from mt.score.model import TICKS_PER_BEAT, bar_start_tick, is_compound, ticks_per_bar
 from mt.score.voices import to_events
 
 
-def _ticks(ql, what: str, problems: List[str]):
-    """Quarter length -> integer ticks, or None (and a problem) if off the tick grid."""
-    t = Fraction(ql).limit_denominator(10000) * TICKS_PER_BEAT
+def _ticks(ql, what: str, problems: List[str], tpq: int = TICKS_PER_BEAT):
+    """Quarter length -> integer ticks (`tpq` ticks per quarter: 12 for x/4, 8 for a compound x/8), or None
+    (and a problem) if off the tick grid."""
+    t = Fraction(ql).limit_denominator(10000) * tpq
     if t.denominator != 1:
         problems.append(f"{what}: {ql} quarter lengths is not a whole number of ticks")
         return None
@@ -68,9 +69,12 @@ def _voice_containers(meas):
     return [(k, v) for k, (_, v) in enumerate(ordered, start=1)]
 
 
-def _check_notation(parts, bar_beats: int, problems: List[str]) -> None:
-    """Rules 6 and 7: standard durations, 3:2 tuplets that are complete and inside a beat."""
+def _check_notation(parts, bar_beats: int, problems: List[str], compound: bool = False) -> None:
+    """Rules 6 and 7: standard durations, 3:2 tuplets that are complete and inside a beat (no tuplet at all in a
+    compound meter, where `bar_beats` is not used and one beat = 12 ticks = 1.5 quarters)."""
     from music21 import note, stream
+
+    tpq = 8 if compound else TICKS_PER_BEAT
 
     for si, part in enumerate(parts, start=1):
         for meas in part.getElementsByClass(stream.Measure):
@@ -81,14 +85,18 @@ def _check_notation(parts, bar_beats: int, problems: List[str]) -> None:
                 runs = []
                 for e in items:
                     d = e.duration
-                    on = Fraction(e.offset).limit_denominator(10000) * TICKS_PER_BEAT
-                    dl = Fraction(e.quarterLength).limit_denominator(10000) * TICKS_PER_BEAT
+                    on = Fraction(e.offset).limit_denominator(10000) * tpq
+                    dl = Fraction(e.quarterLength).limit_denominator(10000) * tpq
                     if d.type not in _STANDARD_TYPES:
                         problems.append(f"{where}: element at tick {float(on):g} has non-standard duration type "
                                         f"'{d.type}' ({float(e.quarterLength):g} quarters)")
                     if d.dots > 1:
                         problems.append(f"{where}: element at tick {float(on):g} has {d.dots} dots (at most 1 allowed)")
                     tups = d.tuplets
+                    if tups and compound:
+                        problems.append(f"{where}: element at tick {float(on):g} has a tuplet "
+                                        f"{[f'{t.numberNotesActual}:{t.numberNotesNormal}' for t in tups]} in a compound meter")
+                        continue
                     if tups and not (len(tups) == 1 and tups[0].numberNotesActual == 3
                                      and tups[0].numberNotesNormal == 2):
                         problems.append(f"{where}: element at tick {float(on):g} has tuplet "
@@ -143,6 +151,8 @@ def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[s
         problems.append("file contains no notes but the score has notes")
 
     bar = ticks_per_bar(doc)
+    compound = is_compound(doc)
+    tpq = 8 if compound else TICKS_PER_BEAT  # ticks per quarter note (ticks are 12 per beat)
 
     # 2 + 3: bar sums and overlaps per voice
     for si, part in enumerate(parts, start=1):
@@ -155,8 +165,8 @@ def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[s
                 total = 0
                 prev_end = 0
                 for e in items:
-                    on = _ticks(e.offset, f"staff {si} measure {meas.number} offset", problems)
-                    d = _ticks(e.quarterLength, f"staff {si} measure {meas.number} duration", problems)
+                    on = _ticks(e.offset, f"staff {si} measure {meas.number} offset", problems, tpq)
+                    d = _ticks(e.quarterLength, f"staff {si} measure {meas.number} duration", problems, tpq)
                     if on is None or d is None:
                         continue
                     if on < prev_end:
@@ -194,10 +204,10 @@ def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[s
         found = []  # (offset ticks, voice, element)
         voice2_measures = set()
         for meas in part.getElementsByClass(stream.Measure):
-            base = Fraction(meas.offset).limit_denominator(10000) * TICKS_PER_BEAT
+            base = Fraction(meas.offset).limit_denominator(10000) * tpq
             for vi, v in _voice_containers(meas):
                 for el in v.getElementsByClass([note.Note, chord.Chord]):
-                    off = base + Fraction(el.offset).limit_denominator(10000) * TICKS_PER_BEAT
+                    off = base + Fraction(el.offset).limit_denominator(10000) * tpq
                     found.append((off, vi, el))
                     if len(list(meas.voices)) == 2 and vi in (1, 2):
                         stems = {m_.stemDirection for m_ in (el.notes if isinstance(el, chord.Chord) else [el])}
@@ -219,7 +229,7 @@ def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[s
                 problems.append(f"staff {si} note offset: {float(off)} ticks is not a whole number of ticks")
                 continue
             on = int(off)
-            d = _ticks(el.quarterLength, f"staff {si} note duration", problems)
+            d = _ticks(el.quarterLength, f"staff {si} note duration", problems, tpq)
             if d is None:
                 continue
             members = list(el.notes) if isinstance(el, chord.Chord) else [el]
@@ -264,7 +274,7 @@ def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[s
         elif any(k.sharps != doc["key_fifths"] for k in kss):
             problems.append(f"staff {si}: key signature {[k.sharps for k in kss]} != {doc['key_fifths']}")
 
-    _check_notation(parts, doc["time_signature"][0], problems)
+    _check_notation(parts, doc["time_signature"][0], problems, compound)
 
     if musescore:
         detail: List[int] = []
