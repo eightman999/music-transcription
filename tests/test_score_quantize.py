@@ -91,3 +91,31 @@ def test_min_duration_and_grid_rule():
 
 def test_empty():
     assert quantize([], BEATS) == []
+
+
+def _beat4(fractions):
+    sp = 0.5
+    return [note(sp * (4 + f), sp * (4 + f) + 0.1, 60 + k) for k, f in enumerate(fractions)]
+
+
+# onsets inside beat 4 (ticks 48..59) -> expected onset ticks for triplets = t0 / both / none
+TRIPLET_CASES = {
+    "both_slots": ([0, 1 / 3, 2 / 3], {"t0": [48, 52, 56], "both": [48, 52, 56], "none": [48, 51, 57]}),
+    "first_slot_only": ([0, 1 / 3], {"t0": [48, 52], "both": [48, 51], "none": [48, 51]}),
+    "second_slot_only": ([0, 2 / 3], {"t0": [48, 56], "both": [48, 57], "none": [48, 57]}),
+    "sixteenths": ([0, 0.25, 0.5, 0.75], {"t0": [48, 51, 54, 57], "both": [48, 51, 54, 57], "none": [48, 51, 54, 57]}),
+}
+
+
+@pytest.mark.parametrize("rule", ["t0", "both", "none"])
+@pytest.mark.parametrize("case", sorted(TRIPLET_CASES))
+def test_triplet_rule(case, rule):
+    fractions, expected = TRIPLET_CASES[case]
+    out = quantize(_beat4(fractions), BEATS, triplets=rule)
+    assert [q["onset_tick"] for q in out] == expected[rule]
+    assert quantize(_beat4(fractions), BEATS) == quantize(_beat4(fractions), BEATS, triplets="t0")
+
+
+def test_triplet_rule_rejects_unknown_value():
+    with pytest.raises(ValueError, match="triplets"):
+        quantize(_beat4([0, 1 / 3]), BEATS, triplets="all")

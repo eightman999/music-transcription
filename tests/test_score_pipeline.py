@@ -168,3 +168,90 @@ def test_beat_fix_rejects_unknown_value():
     with pytest.raises(ValueError):
         make_score([{"pitch": 60, "onset": 0.0, "offset": 0.4, "velocity": 80}],
                    {"beats": [0.0, 0.5], "downbeats": []}, beat_fix="bogus")
+
+
+# ---- stage 6b candidates ----
+
+import itertools
+
+
+def test_defaults_do_not_change_the_document():
+    truth = true_piece()
+    notes = render(truth, 0.012)
+    beats = [T0 - SP + i * SP for i in range(16 * 4 + 2)]
+    info = {"beats": beats, "downbeats": beats[1::4], "name": "true"}
+    a = make_score(notes, info)
+    b = make_score(notes, info, triplets="t0", voices="single", max_gap=3)
+    assert a == b
+    assert a["source"]["method"] == "beats=true;hands=tracking;meter=global"
+    assert all("voice" not in n for n in a["notes"])
+
+
+def test_method_suffixes():
+    truth = true_piece()
+    notes = render(truth, 0.0)
+    beats = [T0 + i * SP for i in range(16 * 4 + 1)]
+    info = {"beats": beats, "downbeats": beats[::4]}
+    doc = make_score(notes, info, triplets="both", voices="sustain3", max_gap=6)
+    assert doc["source"]["method"] == "beats=given;hands=tracking;meter=global;triplets=both;voices=sustain3;max_gap=6"
+    assert make_score(notes, info, max_gap=12)["source"]["method"].endswith(";max_gap=12")
+
+
+@pytest.mark.parametrize("kw", [{"triplets": "x"}, {"voices": "sustain9"}, {"max_gap": -1}])
+def test_make_score_rejects_bad_options(kw):
+    with pytest.raises(ValueError):
+        make_score([{"pitch": 60, "onset": 0.0, "offset": 0.4, "velocity": 80}], {"beats": [0.0, 0.5], "downbeats": []}, **kw)
+
+
+@pytest.mark.parametrize("triplets,voices,max_gap",
+                         list(itertools.product(["t0", "both", "none"], ["single", "sustain3", "sustain6"], [3, 6, 12])))
+def test_every_option_combination_validates_and_checks(tmp_path, triplets, voices, max_gap):
+    truth = true_piece()
+    notes = render(truth, 0.012)
+    true_beats = [T0 - SP + i * SP for i in range(16 * 4 + 2)]
+    doc = make_score(notes, {"beats": true_beats, "downbeats": true_beats[1::4], "name": "true"},
+                     triplets=triplets, voices=voices, max_gap=max_gap)
+    validate_score(doc)
+    p = tmp_path / "o.musicxml"
+    write_musicxml(doc, p)
+    assert check_musicxml(p, doc) == []
+    if voices == "single":
+        assert all("voice" not in n for n in doc["notes"])
+    else:
+        assert {n["voice"] for n in doc["notes"]} <= {1, 2}
+
+
+def test_voices_are_used_on_a_held_bass_piece(tmp_path):
+    notes = []
+    for bar in range(8):
+        o = bar * 48
+        notes.append((40, o, 48, 2))  # whole-note bass under quarter-note chords and a quarter-note melody
+        for k in range(4):
+            notes += [(52 + k, o + 12 * k, 12, 2), (56 + k, o + 12 * k, 12, 2), (72 + k, o + 12 * k, 12, 1)]
+    truth = make_doc(notes, n_beats=8 * 4 + 1)
+    raw = render(truth, 0.0)
+    beats = [T0 - SP + i * SP for i in range(8 * 4 + 2)]
+    info = {"beats": beats, "downbeats": beats[1::4], "name": "true"}
+    doc = make_score(raw, info, voices="sustain3")
+    bass = [n for n in doc["notes"] if n["pitch"] == 40]
+    assert len(bass) == 8 and {n["voice"] for n in bass} == {2}
+    assert {n["voice"] for n in doc["notes"] if n["pitch"] != 40} == {1}
+    p = tmp_path / "o.musicxml"
+    write_musicxml(doc, p)
+    assert check_musicxml(p, doc) == []
+
+
+@pytest.mark.parametrize("triplets,voices,max_gap", [("both", "sustain3", 6), ("none", "sustain6", 12)])
+def test_musescore_loads_option_combinations(tmp_path, triplets, voices, max_gap):
+    import shutil
+
+    if shutil.which("mscore") is None:
+        pytest.skip("mscore not installed")
+    truth = true_piece()
+    notes = render(truth, 0.012)
+    true_beats = [T0 - SP + i * SP for i in range(16 * 4 + 2)]
+    doc = make_score(notes, {"beats": true_beats, "downbeats": true_beats[1::4], "name": "true"},
+                     triplets=triplets, voices=voices, max_gap=max_gap)
+    p = tmp_path / "o.musicxml"
+    write_musicxml(doc, p)
+    assert check_musicxml(p, doc, musescore=True) == []

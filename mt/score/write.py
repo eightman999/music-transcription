@@ -145,28 +145,14 @@ def _pieces(doc, events, n_measures):
     return out
 
 
-def _build_part(doc, events, n_measures, staff, first):
-    """One PartStaff with n_measures full measures holding `events` of one staff."""
-    from music21 import clef, key, meter, note, chord, stream, tie, duration
+def _voice_elements(doc, events, n_measures):
+    """music21 elements of one voice: a list of [start, end, element, triplet] (written ticks) with
+    complete 3:2 brackets, covering every tick of the n_measures measures."""
+    from music21 import note, chord, tie
 
-    bar = ticks_per_bar(doc)
-    shift = written_shift(doc)
     kf = doc["key_fifths"]
-    part = stream.PartStaff()
-    part.id = "P1" if staff == 1 else "P2"
-    part.partName = "Piano"
-
-    pieces = _pieces(doc, events, n_measures)
-    measures = [stream.Measure(number=m + 1) for m in range(n_measures)]
-    m0 = measures[0]
-    m0.insert(0, clef.TrebleClef() if staff == 1 else clef.BassClef())
-    m0.insert(0, key.KeySignature(kf))
-    m0.insert(0, meter.TimeSignature(f"{doc['time_signature'][0]}/{doc['time_signature'][1]}"))
-    if staff == 1 and first is not None:
-        m0.insert(0, first)
-
     elements = []
-    for (s, e, ev, tied_prev, tied_next, trip) in pieces:
+    for (s, e, ev, tied_prev, tied_next, trip) in _pieces(doc, events, n_measures):
         ql = Fraction(e - s, TICKS_PER_BEAT)
         if ev is None:
             el = note.Rest(quarterLength=ql)
@@ -201,9 +187,57 @@ def _build_part(doc, events, n_measures, staff, first):
             i = j + 1
         else:
             i += 1
-    for s, e, el, trip in elements:
-        m = s // bar
-        measures[m].insert(Fraction(s - m * bar, TICKS_PER_BEAT), el)
+    return elements
+
+
+def _build_part(doc, voices, n_measures, staff, first):
+    """One PartStaff with n_measures full measures. `voices` = {voice: events} of this staff.
+
+    Voice 1 is written in every measure (rests fill it). Voice 2 is written only in the measures in
+    which it sounds (an event starts there or is tied into it), complete (rests fill the remainder).
+    A measure with two voices uses music21 Voice objects (voice 1 stems up, voice 2 stems down);
+    any other measure holds its elements directly, exactly as without voices."""
+    from music21 import clef, key, meter, stream
+
+    bar = ticks_per_bar(doc)
+    kf = doc["key_fifths"]
+    part = stream.PartStaff()
+    part.id = "P1" if staff == 1 else "P2"
+    part.partName = "Piano"
+
+    measures = [stream.Measure(number=m + 1) for m in range(n_measures)]
+    m0 = measures[0]
+    m0.insert(0, clef.TrebleClef() if staff == 1 else clef.BassClef())
+    m0.insert(0, key.KeySignature(kf))
+    m0.insert(0, meter.TimeSignature(f"{doc['time_signature'][0]}/{doc['time_signature'][1]}"))
+    if staff == 1 and first is not None:
+        m0.insert(0, first)
+
+    elements1 = _voice_elements(doc, voices.get(1, []), n_measures)
+    elements2 = _voice_elements(doc, voices[2], n_measures) if voices.get(2) else []
+    from music21 import note
+
+    sounding2 = {s // bar for (s, e, el, trip) in elements2 if not isinstance(el, note.Rest)}
+    if not sounding2:
+        for s, e, el, trip in elements1:
+            m = s // bar
+            measures[m].insert(Fraction(s - m * bar, TICKS_PER_BEAT), el)
+    else:
+        containers = {m: {1: stream.Voice(), 2: stream.Voice()} for m in sounding2}
+        for m, vs in containers.items():
+            vs[1].id = "1"
+            vs[2].id = "2"
+        for voice, elements in ((1, elements1), (2, elements2)):
+            for s, e, el, trip in elements:
+                m = s // bar
+                if m in containers:
+                    el.stemDirection = "up" if voice == 1 else "down"
+                    containers[m][voice].insert(Fraction(s - m * bar, TICKS_PER_BEAT), el)
+                elif voice == 1:
+                    measures[m].insert(Fraction(s - m * bar, TICKS_PER_BEAT), el)
+        for m, vs in containers.items():
+            measures[m].insert(0, vs[1])
+            measures[m].insert(0, vs[2])
     for meas in measures:
         part.append(meas)
     return part
@@ -220,13 +254,16 @@ def write_musicxml(doc: Dict[str, Any], path) -> None:
     last_end = max(
         [ev["onset_tick"] + ev["dur_tick"] + shift for evs in events.values() for ev in evs] or [0]
     )
+    staff_voices = {1: {}, 2: {}}
+    for (staff, voice), evs in events.items():
+        staff_voices[staff][voice] = evs
     n_measures = max(1, -(-last_end // bar))
 
     bpm = round(60.0 / _median_interval(doc), 2)
     mark = tempo.MetronomeMark(number=bpm, referent=1.0)
 
-    p1 = _build_part(doc, events[1], n_measures, 1, mark)
-    p2 = _build_part(doc, events[2], n_measures, 2, None)
+    p1 = _build_part(doc, staff_voices[1], n_measures, 1, mark)
+    p2 = _build_part(doc, staff_voices[2], n_measures, 2, None)
     score = stream.Score()
     score.metadata = metadata.Metadata()
     score.metadata.title = str(doc["source"].get("title") or "Transcription")
@@ -242,7 +279,8 @@ def write_musicxml(doc: Dict[str, Any], path) -> None:
 
 
 def write_midi(doc: Dict[str, Any], path, velocities: Optional[Dict[int, int]] = None) -> None:
-    """Write the quantised score as MIDI at a constant tempo (median beat interval)."""
+    """Write the quantised score as MIDI at a constant tempo (median beat interval). Every note is
+    written with its own `dur_tick`; voices do not matter here."""
     import pretty_midi
 
     validate_score(doc)

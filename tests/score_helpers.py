@@ -4,7 +4,8 @@ import random
 
 
 def make_doc(notes, time_signature=(4, 4), key_fifths=0, first_downbeat=0, n_beats=None, method="test"):
-    """Build a score JSON; notes are (pitch, onset_tick, dur_tick, staff) tuples."""
+    """Build a score JSON; notes are (pitch, onset_tick, dur_tick, staff[, voice]) tuples
+    (the "voice" key is written only for tuples that give it)."""
     notes = sorted(notes, key=lambda t: (t[1], t[0]))
     last = max([n[1] for n in notes] or [0])
     if n_beats is None:
@@ -16,8 +17,9 @@ def make_doc(notes, time_signature=(4, 4), key_fifths=0, first_downbeat=0, n_bea
         "beats": [0.5 * i for i in range(n_beats)],
         "first_downbeat": first_downbeat,
         "notes": [
-            {"src": i, "pitch": p, "onset_tick": o, "dur_tick": d, "staff": s}
-            for i, (p, o, d, s) in enumerate(notes)
+            {"src": i, "pitch": t[0], "onset_tick": t[1], "dur_tick": t[2], "staff": t[3],
+             **({"voice": t[4]} if len(t) > 4 else {})}
+            for i, t in enumerate(notes)
         ],
     }
 
@@ -58,3 +60,32 @@ def random_doc(seed=1234, n=300):
     notes = [(x["pitch"], x["onset_tick"], x["dur_tick"], x["staff"]) for x in base["notes"]][:n]
     assert len(notes) == n
     return make_doc(notes, first_downbeat=2)
+
+
+def two_voice_doc(time_signature=(4, 4), n_bars=8):
+    """Two voices per staff over n_bars bars (4/4 or 3/4).
+
+    Staff 1: half-note melody (voice 1, every bar; in 4/4 two half notes, in 3/4 one dotted half)
+    over eighth-note accompaniment (voice 2) in bars 1, 2 (second half only), 3 (last beat, tied
+    into bar 4), 4 and 5 (a triplet beat and a quarter). Staff 2: quarter-note chords (voice 1,
+    every bar) above a whole-bar bass note (voice 2) in bars 1, 3 and 5; a bass note in the second half of bar 6
+    ties into bar 7."""
+    num = time_signature[0]
+    bar = 12 * num
+    notes = []
+    for b in range(n_bars):
+        o = b * bar
+        if num == 4:
+            notes += [(76 + b % 3, o, 24, 1, 1), (77, o + 24, 24, 1, 1)]
+        else:
+            notes += [(76 + b % 3, o, 36, 1, 1)]
+        for k in range(num):
+            notes += [(52 + k, o + 12 * k, 12, 2, 1), (56 + k, o + 12 * k, 12, 2, 1)]
+        if b % 2 == 0 and b != 6:
+            notes.append((40, o, bar, 2, 2))
+    notes += [(60 + k % 3, 1 * bar + 6 * k, 6, 1, 2) for k in range(2 * num)]
+    notes += [(60 + k % 3, 2 * bar + 6 * k, 6, 1, 2) for k in range(2 * num // 2, 2 * num)]
+    notes.append((62, 3 * bar + bar - 12, 24, 1, 2))  # crosses into bar 4
+    notes += [(59, 5 * bar, 4, 1, 2), (60, 5 * bar + 4, 4, 1, 2), (61, 5 * bar + 8, 4, 1, 2), (62, 5 * bar + 12, 12, 1, 2)]
+    notes.append((38, 5 * bar + bar // 2, bar // 2 + 12, 2, 2))  # second half of bar 6, ties into bar 7
+    return make_doc(notes, time_signature=time_signature, n_beats=n_bars * num + 2)

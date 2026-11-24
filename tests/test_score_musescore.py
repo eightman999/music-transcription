@@ -108,3 +108,48 @@ def test_title_and_no_default_composer(tmp_path):
     doc["source"]["title"] = "My Piece"
     write_musicxml(doc, p)
     assert ET.parse(p).getroot().findtext(".//movement-title") == "My Piece"
+
+
+# ---- two voices per staff (stage 6b) ----
+
+from mt.score.voices import assign_voices
+from tests.score_helpers import two_voice_doc
+
+
+@needs_mscore
+@pytest.mark.parametrize("ts", [(4, 4), (3, 4)])
+def test_two_voice_pieces_load_in_musescore(tmp_path, ts):
+    doc = two_voice_doc(ts)
+    p = tmp_path / "v.musicxml"
+    write_musicxml(doc, p)
+    assert check_musicxml(p, doc, musescore=True) == []
+    assert check_musescore_loads(p) is True
+
+
+def _with_held_notes(doc, seed):
+    """Some notes are lengthened to end where a later note of their staff ends (so no new boundary appears)."""
+    import random
+
+    rng = random.Random(seed)
+    out = {**doc, "notes": [dict(n) for n in doc["notes"]]}
+    for n in out["notes"]:
+        ends = sorted({m["onset_tick"] + m["dur_tick"] for m in doc["notes"] if m["staff"] == n["staff"]})
+        later = [e for e in ends if e > n["onset_tick"] + n["dur_tick"]]
+        if later and rng.random() < 0.3:
+            n["dur_tick"] = rng.choice(later[:4]) - n["onset_tick"]
+    return out
+
+
+@needs_mscore
+@pytest.mark.parametrize("method", ["sustain3", "sustain6"])
+def test_random_pieces_with_assigned_voices_load_in_musescore(tmp_path, method):
+    n_two = 0
+    for seed in range(0, 60, 6):  # 10 files per method
+        base = random_beat_contained_doc(seed, n_beats=8, time_signature=[(4, 4), (3, 4), (2, 4)][seed % 3],
+                                         first_downbeat=seed % 2)
+        doc = assign_voices(_with_held_notes(base, seed), method)
+        n_two += any(n["voice"] == 2 for n in doc["notes"])
+        p = tmp_path / f"r{seed}.musicxml"
+        write_musicxml(doc, p)
+        assert check_musicxml(p, doc, musescore=True) == [], f"seed {seed}"
+    assert n_two > 0

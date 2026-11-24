@@ -18,7 +18,7 @@ from mt.backends import run_backend
 from mt.schema import load_json
 from mt.score.beats import load_beat_json
 from mt.score.fixed import fixed_bpm_score
-from mt.score.pipeline import make_score
+from mt.score.pipeline import make_score, method_suffix
 from mt.score.model import save_score
 from mt.score.write import write_midi, write_musicxml
 from mt.score.check import check_musescore_loads, check_musicxml
@@ -56,6 +56,13 @@ def main():
     transcribe_parser.add_argument("--beat-fix", type=str, default="none", choices=["none", "dedupe", "unify"],
                                    help="Make the beat backend's output metrically consistent before the meter step "
                                         "(default: none)")
+
+    transcribe_parser.add_argument("--triplets", type=str, default="t0", choices=["t0", "both", "none"],
+                                   help="Triplet rule of the quantiser for --beats midi / backend (default: t0)")
+    transcribe_parser.add_argument("--voices", type=str, default="single", choices=["single", "sustain3", "sustain6"],
+                                   help="Voice assignment inside each staff (default: single)")
+    transcribe_parser.add_argument("--max-gap", type=int, default=3,
+                                   help="Close gaps of up to this many ticks between notes of one voice (default: 3)")
 
     args = parser.parse_args()
     
@@ -131,10 +138,12 @@ def transcribe(args):
                 beat_info = combine_beats(beat_info, other)
         print(f"Scoring notes with beats={args.beats}, hands={args.hands}...")
         beat_fix = None if args.beat_fix == "none" else args.beat_fix
-        doc = make_score(notes, beat_info, hands=args.hands, source=source, meter=args.meter, beat_fix=beat_fix)
+        doc = make_score(notes, beat_info, hands=args.hands, source=source, meter=args.meter, beat_fix=beat_fix,
+                         triplets=args.triplets, voices=args.voices, max_gap=args.max_gap)
         if beat_info is not None:
             doc["source"]["method"] = (f"beats={args.beats}" + (f"+downbeats:{args.downbeats_from}" if args.downbeats_from else "") + f";hands={args.hands};meter={args.meter}"
-                                       + (f";beat_fix={beat_fix}" if beat_fix else ""))
+                                       + (f";beat_fix={beat_fix}" if beat_fix else "")
+                                       + method_suffix(args.triplets, args.voices, args.max_gap))
     velocities = {i: n["velocity"] for i, n in enumerate(notes)}
 
     notes_json = os.path.join(output_dir, "notes.json")

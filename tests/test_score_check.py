@@ -1,3 +1,4 @@
+import copy
 from fractions import Fraction
 
 import json
@@ -182,3 +183,74 @@ def test_musescore_rule_is_opt_in(tmp_path, monkeypatch):
     assert check_musicxml(p, doc, musescore=True) == ["MuseScore cannot load the file (exit 40)"]
     monkeypatch.setattr(chk, "check_musescore_loads", lambda path, **kw: None)
     assert check_musicxml(p, doc, musescore=True) == []
+
+
+# ---- voices (stage 6b) ----
+
+import pytest
+
+from tests.score_helpers import two_voice_doc
+
+
+def written_two_voices(tmp_path, ts=(4, 4)):
+    doc = two_voice_doc(ts)
+    p = tmp_path / "v.musicxml"
+    write_musicxml(doc, p)
+    assert check_musicxml(p, doc) == []
+    return doc, p
+
+
+def test_detects_note_in_the_wrong_voice(tmp_path):
+    doc, p = written_two_voices(tmp_path)
+    wrong = copy.deepcopy(doc)
+    moved = next(n for n in wrong["notes"] if n["staff"] == 1 and n.get("voice") == 2 and n["onset_tick"] == 48 + 6)
+    moved["voice"] = 1  # the file has it in voice 2
+    probs = check_musicxml(p, wrong)
+    assert any("missing in file" in s and "voice 1" in s for s in probs), probs
+    assert any("unexpected in file" in s and "voice 2" in s for s in probs), probs
+
+
+def test_detects_a_missing_second_voice(tmp_path):
+    doc, p = written_two_voices(tmp_path)
+    single = copy.deepcopy(doc)
+    for n in single["notes"]:
+        n["voice"] = 1
+    probs = check_musicxml(p, single)
+    assert any("voice 2 is written but the score has no voice-2 note" in s for s in probs), probs
+    assert check_musicxml(p, doc) == []
+    # and the other way round: the score has voice 2, the file does not
+    flat = tmp_path / "flat.musicxml"
+    write_musicxml(single, flat)
+    probs = check_musicxml(flat, doc)
+    assert any("voice 2 is missing" in s for s in probs), probs
+
+
+def test_detects_incomplete_voice_two(tmp_path):
+    doc, p = written_two_voices(tmp_path)
+
+    def f(root):  # bar 3 of staff 1: voice 2 starts mid-measure after a rest; drop that rest
+        m = [m for m in root.find("part").findall("measure") if m.get("number") == "3"][0]
+        rests = [n for n in m.findall("note") if n.find("rest") is not None and n.findtext("staff") == "1"
+                 and n.findtext("voice") != "1"]
+        assert rests
+        m.remove(rests[0])
+    probs = check_musicxml(mutate(p, f), doc)
+    assert any("durations sum to" in s for s in probs), probs
+
+
+def test_detects_wrong_stem_direction_in_a_two_voice_measure(tmp_path):
+    doc, p = written_two_voices(tmp_path)
+
+    def f(root):
+        for s in root.iter("stem"):
+            s.text = "up"
+    probs = check_musicxml(mutate(p, f), doc)
+    assert any("stem direction" in s for s in probs), probs
+
+
+@pytest.mark.parametrize("ts", [(4, 4), (3, 4)])
+def test_voices_pass_with_musescore(tmp_path, ts):
+    import shutil
+
+    doc, p = written_two_voices(tmp_path, ts)
+    assert check_musicxml(p, doc, musescore=shutil.which("mscore") is not None) == []

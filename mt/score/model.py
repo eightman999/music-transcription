@@ -107,6 +107,8 @@ def validate_score(doc: Dict[str, Any]) -> None:
             errors.append(f"notes[{i}].pitch must be in 0..127, got {n['pitch']}")
         if n["staff"] not in (1, 2):
             errors.append(f"notes[{i}].staff must be 1 or 2, got {n['staff']}")
+        if "voice" in n and (not _is_int(n["voice"]) or n["voice"] not in (1, 2)):
+            errors.append(f"notes[{i}].voice must be 1 or 2, got {n['voice']!r}")
         if n["dur_tick"] < 1:
             errors.append(f"notes[{i}].dur_tick must be >= 1, got {n['dur_tick']}")
         if n["onset_tick"] < 0:
@@ -157,7 +159,10 @@ def _mixed_beat_errors(doc: Dict[str, Any]) -> List[str]:
     from mt.score.voices import to_events
 
     errors: List[str] = []
-    for staff, events in to_events(doc).items():
+    per_staff: Dict[int, List[Dict[str, Any]]] = {}
+    for (staff, _voice), events in to_events(doc).items():
+        per_staff.setdefault(staff, []).extend(events)
+    for staff, events in sorted(per_staff.items()):
         inside: Dict[int, set] = {}
         for ev in events:
             for t in (ev["onset_tick"], ev["onset_tick"] + ev["dur_tick"]):

@@ -165,10 +165,11 @@ def test_to_events_chords_and_cut():
         (40, 0, 12, 2),
     ])
     ev = to_events(doc)
-    assert ev[1][0]["onset_tick"] == 0 and ev[1][0]["dur_tick"] == 12
-    assert ev[1][0]["pitches"] == [60, 64]
-    assert ev[1][1]["dur_tick"] == 24
-    assert ev[2] == [{"onset_tick": 0, "dur_tick": 12, "pitches": [40], "srcs": [0]}]
+    assert sorted(ev) == [(1, 1), (2, 1)]
+    assert ev[(1, 1)][0]["onset_tick"] == 0 and ev[(1, 1)][0]["dur_tick"] == 12
+    assert ev[(1, 1)][0]["pitches"] == [60, 64]
+    assert ev[(1, 1)][1]["dur_tick"] == 24
+    assert ev[(2, 1)] == [{"onset_tick": 0, "dur_tick": 12, "pitches": [40], "srcs": [0]}]
     for evs in ev.values():
         for a, b in zip(evs, evs[1:]):
             assert a["onset_tick"] + a["dur_tick"] <= b["onset_tick"]
@@ -184,3 +185,34 @@ def test_mixed_beat_is_rejected():
     validate_score(ok)
     # the same positions on different staves are fine
     validate_score(make_doc([(60, 0, 4, 1), (62, 4, 8, 1), (40, 0, 3, 2), (41, 3, 9, 2)]))
+
+
+def test_to_events_voices_are_independent():
+    doc = make_doc([
+        (76, 0, 24, 1, 1),                    # voice 1: held across the voice-2 onsets
+        (60, 0, 6, 1, 2), (62, 6, 6, 1, 2), (64, 12, 12, 1, 2),
+        (40, 0, 12, 2),                       # staff 2 without voice keys
+    ])
+    ev = to_events(doc)
+    assert sorted(ev) == [(1, 1), (1, 2), (2, 1)]
+    assert [(e["onset_tick"], e["dur_tick"]) for e in ev[(1, 1)]] == [(0, 24)]
+    assert [(e["onset_tick"], e["dur_tick"]) for e in ev[(1, 2)]] == [(0, 6), (6, 6), (12, 12)]
+    assert (2, 2) not in to_events(make_doc([(60, 0, 12, 1)]))
+    assert sorted(to_events(make_doc([]))) == [(1, 1), (2, 1)]
+
+
+def test_voice_key_validation():
+    validate_score(make_doc([(60, 0, 12, 1, 1), (62, 0, 12, 1, 2)]))
+    for bad in (0, 3, 1.0, True, "1", None):
+        doc = make_doc([(60, 0, 12, 1)])
+        doc["notes"][0]["voice"] = bad
+        with pytest.raises(ValueError, match="voice"):
+            validate_score(doc)
+
+
+def test_mixed_beat_rule_stays_per_staff_across_voices():
+    doc = make_doc([(60, 0, 12, 1, 1), (62, 0, 4, 1, 2), (64, 4, 4, 1, 2), (65, 8, 4, 1, 2)])
+    validate_score(doc)  # voice 2 alone has triplet boundaries: fine
+    doc = make_doc([(60, 0, 3, 1, 1), (61, 3, 9, 1, 1), (62, 0, 4, 1, 2), (64, 4, 8, 1, 2)])
+    with pytest.raises(ValueError, match="staff 1 beat 0.*mixes triplet"):
+        validate_score(doc)

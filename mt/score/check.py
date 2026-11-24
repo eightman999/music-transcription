@@ -49,14 +49,32 @@ def check_musescore_loads(path, timeout: float = 120.0, _detail: List[int] = Non
     return code == 0
 
 
+def _voice_containers(meas):
+    """[(voice number, container)] of a measure: the measure itself as voice 1 when it has no Voice
+    objects, otherwise its Voice objects numbered 1, 2, ... in the order of their ids (the writer puts
+    voice 1 first; music21 numbers the <voice> elements of the two staves of one part consecutively,
+    so the ids themselves are not staff-local)."""
+    voices = list(meas.voices)
+    if not voices:
+        return [(1, meas)]
+
+    def sort_key(iv):
+        try:
+            return (0, int(iv[1].id))
+        except (TypeError, ValueError):
+            return (1, iv[0])
+
+    ordered = sorted(enumerate(voices), key=sort_key)
+    return [(k, v) for k, (_, v) in enumerate(ordered, start=1)]
+
+
 def _check_notation(parts, bar_beats: int, problems: List[str]) -> None:
     """Rules 6 and 7: standard durations, 3:2 tuplets that are complete and inside a beat."""
     from music21 import note, stream
 
     for si, part in enumerate(parts, start=1):
         for meas in part.getElementsByClass(stream.Measure):
-            voices = list(meas.voices) or [meas]
-            for vi, v in enumerate(voices):
+            for vi, v in _voice_containers(meas):
                 items = sorted(v.getElementsByClass([note.GeneralNote]), key=lambda e: e.offset)
                 where = f"staff {si} measure {meas.number} voice {vi}"
                 run = []  # consecutive tuplet members: (onset ticks, duration ticks)
@@ -129,8 +147,7 @@ def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[s
     # 2 + 3: bar sums and overlaps per voice
     for si, part in enumerate(parts, start=1):
         for meas in part.getElementsByClass(stream.Measure):
-            voices = list(meas.voices) or [meas]
-            for vi, v in enumerate(voices):
+            for vi, v in _voice_containers(meas):
                 items = sorted(
                     v.getElementsByClass([note.GeneralNote]),
                     key=lambda e: (e.offset, e.quarterLength),
@@ -159,48 +176,79 @@ def check_musicxml(path, doc: Dict[str, Any], musescore: bool = False) -> List[s
     shift = (-bar_start_tick(doc)) % bar
     expected_on = Counter()
     expected_full = Counter()
-    for staff, evs in to_events(doc).items():
+    expected_voice2 = {}  # (staff, written measure index) of every voice-2 event piece
+    for (staff, voice), evs in to_events(doc).items():
         for ev in evs:
             for p in ev["pitches"]:
-                expected_on[(staff, p, ev["onset_tick"] + shift)] += 1
-                expected_full[(staff, p, ev["onset_tick"] + shift, ev["dur_tick"])] += 1
+                expected_on[(staff, voice, p, ev["onset_tick"] + shift)] += 1
+                expected_full[(staff, voice, p, ev["onset_tick"] + shift, ev["dur_tick"])] += 1
+            if voice == 2:
+                first_m = (ev["onset_tick"] + shift) // bar
+                last_m = (ev["onset_tick"] + shift + ev["dur_tick"] - 1) // bar
+                for m in range(first_m, last_m + 1):
+                    expected_voice2[(staff, m)] = True
     got_on = Counter()
     got_full = Counter()
     for si, part in enumerate(parts, start=1):
         # merge ties ourselves (music21's stripTies drops some start->continue chains after a tuplet)
-        flat = part.flatten()
-        open_chain = {}  # pitch -> [onset, duration]
-        for el in sorted(flat.notes, key=lambda e: e.offset):
-            on = _ticks(el.offset, f"staff {si} note offset", problems)
+        found = []  # (offset ticks, voice, element)
+        voice2_measures = set()
+        for meas in part.getElementsByClass(stream.Measure):
+            base = Fraction(meas.offset).limit_denominator(10000) * TICKS_PER_BEAT
+            for vi, v in _voice_containers(meas):
+                for el in v.getElementsByClass([note.Note, chord.Chord]):
+                    off = base + Fraction(el.offset).limit_denominator(10000) * TICKS_PER_BEAT
+                    found.append((off, vi, el))
+                    if len(list(meas.voices)) == 2 and vi in (1, 2):
+                        stems = {m_.stemDirection for m_ in (el.notes if isinstance(el, chord.Chord) else [el])}
+                        want = "up" if vi == 1 else "down"
+                        if want not in stems:  # a chord stores its stem on its first note only
+                            problems.append(f"staff {si} measure {meas.number} voice {vi}: stem direction is "
+                                            f"{sorted(stems)}, expected {want}")
+                    if vi == 2:
+                        voice2_measures.add(int(base // bar))
+        for m in sorted(voice2_measures):
+            if (si, m) not in expected_voice2:
+                problems.append(f"staff {si} measure {m + 1}: voice 2 is written but the score has no voice-2 note there")
+        for (sj, m) in sorted(expected_voice2):
+            if sj == si and m not in voice2_measures:
+                problems.append(f"staff {si} measure {m + 1}: voice 2 is missing (the score has a voice-2 note there)")
+        open_chain = {}  # (voice, pitch) -> [onset, duration]
+        for off, vi, el in sorted(found, key=lambda t: (t[0], t[1])):
+            if off.denominator != 1:
+                problems.append(f"staff {si} note offset: {float(off)} ticks is not a whole number of ticks")
+                continue
+            on = int(off)
             d = _ticks(el.quarterLength, f"staff {si} note duration", problems)
-            if on is None or d is None:
+            if d is None:
                 continue
             members = list(el.notes) if isinstance(el, chord.Chord) else [el]
             for n_ in members:
                 pm = n_.pitch.midi
+                key_ = (vi, pm)
                 tp = n_.tie.type if n_.tie is not None else None
-                if tp in ("continue", "stop") and pm in open_chain and open_chain[pm][0] + open_chain[pm][1] == on:
-                    open_chain[pm][1] += d
+                if tp in ("continue", "stop") and key_ in open_chain and open_chain[key_][0] + open_chain[key_][1] == on:
+                    open_chain[key_][1] += d
                 else:
                     if tp in ("continue", "stop"):
-                        problems.append(f"staff {si}: tie {tp} at tick {on} pitch {pm} has no matching start")
-                    open_chain[pm] = [on, d]
+                        problems.append(f"staff {si} voice {vi}: tie {tp} at tick {on} pitch {pm} has no matching start")
+                    open_chain[key_] = [on, d]
                 if tp in (None, "stop"):
-                    o, dd = open_chain.pop(pm)
-                    got_on[(si, pm, o)] += 1
-                    got_full[(si, pm, o, dd)] += 1
-        for pm, (o, dd) in open_chain.items():
-            problems.append(f"staff {si}: tie from tick {o} pitch {pm} is never closed")
+                    o, dd = open_chain.pop(key_)
+                    got_on[(si, vi, pm, o)] += 1
+                    got_full[(si, vi, pm, o, dd)] += 1
+        for (vi, pm), (o, dd) in open_chain.items():
+            problems.append(f"staff {si} voice {vi}: tie from tick {o} pitch {pm} is never closed")
     if got_on != expected_on:
         for k, c in sorted((expected_on - got_on).items()):
-            problems.append(f"missing in file: staff {k[0]} pitch {k[1]} at tick {k[2]} (x{c})")
+            problems.append(f"missing in file: staff {k[0]} voice {k[1]} pitch {k[2]} at tick {k[3]} (x{c})")
         for k, c in sorted((got_on - expected_on).items()):
-            problems.append(f"unexpected in file: staff {k[0]} pitch {k[1]} at tick {k[2]} (x{c})")
+            problems.append(f"unexpected in file: staff {k[0]} voice {k[1]} pitch {k[2]} at tick {k[3]} (x{c})")
     elif got_full != expected_full:
         for k, c in sorted((expected_full - got_full).items()):
-            problems.append(f"wrong duration: expected staff {k[0]} pitch {k[1]} tick {k[2]} dur {k[3]} (x{c})")
+            problems.append(f"wrong duration: expected staff {k[0]} voice {k[1]} pitch {k[2]} tick {k[3]} dur {k[4]} (x{c})")
         for k, c in sorted((got_full - expected_full).items()):
-            problems.append(f"wrong duration: found staff {k[0]} pitch {k[1]} tick {k[2]} dur {k[3]} (x{c})")
+            problems.append(f"wrong duration: found staff {k[0]} voice {k[1]} pitch {k[2]} tick {k[3]} dur {k[4]} (x{c})")
 
     # 5: time and key signature
     want_ts = "{}/{}".format(*doc["time_signature"])

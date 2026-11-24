@@ -112,3 +112,100 @@ def test_midi(tmp_path):
     assert left.notes[0].start == pytest.approx(0.5, abs=1e-3) and left.notes[0].end == pytest.approx(1.5, abs=1e-3)
     assert pm.estimate_tempi()[0].size >= 0
     assert pm.get_tempo_changes()[1][0] == pytest.approx(120.0, abs=0.1)
+
+
+# ---- two voices per staff (stage 6b) ----
+
+import re
+import shutil
+from pathlib import Path
+
+from tests.score_helpers import two_voice_doc
+
+
+def _normalised(path):
+    """MusicXML text without the encoding date and music21's random part ids (the only run-to-run differences)."""
+    t = Path(path).read_text(encoding="utf-8")
+    t = re.sub(r"<encoding-date>[^<]*</encoding-date>", "<encoding-date/>", t)
+    return re.sub(r'(id=")P[0-9a-f]{32}', r"\1PX", t)
+
+
+def test_voice_one_keys_do_not_change_the_output(tmp_path):
+    doc = random_doc()
+    voiced = {**doc, "notes": [{**n, "voice": 1} for n in doc["notes"]]}
+    write_musicxml(doc, tmp_path / "a.musicxml")
+    write_musicxml(voiced, tmp_path / "b.musicxml")
+    assert _normalised(tmp_path / "a.musicxml") == _normalised(tmp_path / "b.musicxml")
+
+
+@pytest.mark.parametrize("slug", [
+    "Chopin__Polonaises__53__Chon08M",
+    "Beethoven__Piano_Sonatas__12-1__Kleisen05M",
+    "Schumann__Toccata__DupreeF13M",
+])
+def test_cached_scores_without_voice_two_are_byte_identical(tmp_path, slug):
+    from mt.score.model import load_score
+
+    d = Path(__file__).resolve().parent.parent / "out/score/asap_dev/gt/ours_default" / slug
+    if not (d / "out.musicxml").exists():
+        pytest.skip(f"{d} not present")
+    write_musicxml(load_score(d / "score.json"), tmp_path / "o.musicxml")
+    assert _normalised(tmp_path / "o.musicxml") == _normalised(d / "out.musicxml")
+
+
+@pytest.mark.parametrize("ts", [(4, 4), (3, 4)])
+def test_two_voices_round_trip_with_musescore(tmp_path, ts):
+    doc = two_voice_doc(ts)
+    p = tmp_path / "v.musicxml"
+    write_musicxml(doc, p)
+    assert check_musicxml(p, doc, musescore=shutil.which("mscore") is not None) == []
+
+
+def test_voice_two_is_written_only_where_it_sounds_and_stems_follow_the_voices(tmp_path):
+    from music21 import converter, stream
+
+    doc = two_voice_doc((4, 4))
+    p = tmp_path / "v.musicxml"
+    write_musicxml(doc, p)
+    sc = converter.parse(str(p))
+    upper, lower = sc.parts
+    two = lambda part: [m.number for m in part.getElementsByClass(stream.Measure) if len(m.voices) == 2]
+    # staff 1: bars 2, 3, 4 (tied into), 5 and 6 (0-based 1..5); staff 2: bars 1, 3, 5 (bass), 6 (second half) and 7 (tied into)
+    assert two(upper) == [2, 3, 4, 5, 6]
+    assert two(lower) == [1, 3, 5, 6, 7]
+    for part in (upper, lower):
+        for m in part.getElementsByClass(stream.Measure):
+            if len(m.voices) == 2:
+                for v, want in zip(sorted(m.voices, key=lambda v: int(v.id)), ("up", "down")):
+                    for el in v.notes:
+                        stems = {n.stemDirection for n in (el.notes if hasattr(el, "notes") and el.isChord else [el])}
+                        assert want in stems
+    # voice 2 starting mid-measure (bar 3, second half) is completed with a leading rest
+    m3 = [m for m in upper.getElementsByClass(stream.Measure) if m.number == 3][0]
+    v2 = sorted(m3.voices, key=lambda v: int(v.id))[1]
+    assert v2.notesAndRests[0].isRest and v2.notesAndRests[0].quarterLength == 2
+
+
+def test_voice_two_triplet_beat_and_tie_across_barline(tmp_path):
+    doc = two_voice_doc((4, 4))
+    p = tmp_path / "v.musicxml"
+    write_musicxml(doc, p)
+    root = ET.parse(p).getroot()
+    assert root.find(".//time-modification") is not None  # the triplet beat of voice 2 in bar 6
+    ties = [t.get("type") for n in root.iter("note") for t in n.findall("tie")]
+    assert ties.count("start") == ties.count("stop") >= 2  # staff 1 voice 2 (bar 4 -> 5) and staff 2 voice 2 (bar 6 -> 7)
+
+
+def test_midi_ignores_voices_and_writes_every_note_with_its_own_duration(tmp_path):
+    # two voice-1 notes of one chord keep their own lengths in MIDI (the MusicXML flattens them), and
+    # a voice-2 note that overlaps voice 1 is written in full
+    doc = make_doc([(60, 0, 24, 1, 1), (64, 0, 12, 1, 1), (50, 0, 6, 1, 2), (52, 6, 6, 1, 2), (40, 0, 48, 2, 2)])
+    doc["beats"] = [0.5 * i for i in range(6)]
+    p = tmp_path / "v.mid"
+    write_midi(doc, p)
+    right, left = pretty_midi.PrettyMIDI(str(p)).instruments
+    got = sorted((n.pitch, round(n.start, 3), round(n.end, 3)) for n in right.notes + left.notes)
+    tick = 0.5 / 12
+    want = sorted((n["pitch"], round(n["onset_tick"] * tick, 3), round((n["onset_tick"] + n["dur_tick"]) * tick, 3))
+                  for n in doc["notes"])
+    assert got == want

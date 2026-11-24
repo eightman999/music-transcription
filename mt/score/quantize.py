@@ -24,10 +24,15 @@ def _locate(pos: float):
     return max(b, 0), (f if b >= 0 else 0.0)
 
 
-def quantize(notes, beats) -> List[Dict[str, Any]]:
+def quantize(notes, beats, triplets: str = "t0") -> List[Dict[str, Any]]:
     """Quantise `notes` (dicts with pitch/onset/offset, sorted by (onset, pitch); `src` is the
     index in that order) to ticks. `beats` must already cover all notes.
+    `triplets`: "t0" (a beat gets the triplet grid when its onsets fit it clearly and one onset is at
+    1/3 or 2/3), "both" (additionally the beat's onsets, snapped to the triplet grid, must include both
+    1/3 and 2/3) or "none" (never the triplet grid).
     Returns [{"src", "pitch", "onset_tick", "dur_tick"}] sorted by (onset_tick, pitch, src)."""
+    if triplets not in ("t0", "both", "none"):
+        raise ValueError(f"unknown triplets rule {triplets!r}")
     notes = list(notes)
     if not notes:
         return []
@@ -42,7 +47,13 @@ def quantize(notes, beats) -> List[Dict[str, Any]]:
     for b, fs in per_beat.items():
         cb = sum(abs(f - _snap(f, _BIN)) for f in fs)
         ct = sum(abs(f - _snap(f, _TRI)) for f in fs)
-        hit = any(abs(_snap(f, _TRI) - g) < 1e-9 for f in fs for g in (1 / 3, 2 / 3))
+        snapped = [_snap(f, _TRI) for f in fs]
+        has = [any(abs(x - g) < 1e-9 for x in snapped) for g in (1 / 3, 2 / 3)]
+        hit = any(has)
+        if triplets == "both":
+            hit = all(has)
+        elif triplets == "none":
+            hit = False
         grids[b] = _TRI if (ct < 0.7 * cb and hit) else _BIN
 
     out = {}
