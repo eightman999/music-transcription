@@ -259,3 +259,67 @@ def test_first_beat_at_zero_has_no_offset(tmp_path):
     assert tempo_summary(beats, None, notes)["offset_seconds"] == 0.0
     got = sorted(pretty_midi.PrettyMIDI(str(tmp_path / "t.mid")).instruments[0].notes, key=lambda n: n.start)
     assert all(abs(g.start - w["onset"]) < 0.003 for g, w in zip(got, notes))
+
+
+# ---- quantisation of the tempo-map MIDI
+
+def _ticks(path):
+    import mido
+    out = []
+    for tr in mido.MidiFile(str(path)).tracks[1:]:
+        t = 0
+        for m in tr:
+            t += m.time
+            if m.type in ("note_on", "note_off"):
+                out.append((m.type, t))
+    return out
+
+
+def test_quantize_grid_and_minimum_length(tmp_path):
+    beats = [0.5 * k for k in range(12)]
+    notes = [_n(60 + i, 0.13 * i + 0.01, 0.13 * i + 0.02) for i in range(20)] + [_n(40, 1.0, 1.0001)]
+    write_tracks_midi(notes, tmp_path / "q.mid", beats=beats, quantize=4)
+    ticks = _ticks(tmp_path / "q.mid")
+    assert ticks and all(t % 120 == 0 for _, t in ticks)
+    import mido
+    for tr in mido.MidiFile(str(tmp_path / "q.mid")).tracks[1:]:
+        t, on = 0, {}
+        for m in tr:
+            t += m.time
+            if m.type == "note_on":
+                on[m.note] = t
+            elif m.type == "note_off":
+                assert t - on[m.note] >= 120
+
+
+def test_quantize_short_note_at_tick_115(tmp_path):
+    # beats every 0.5 s from 0: 480 ticks = 0.5 s, so tick 115 = 0.1198 s and 10 ticks = 0.0104 s
+    beats = [0.5 * k for k in range(6)]
+    on = 115 / 480 * 0.5
+    write_tracks_midi([_n(60, on, on + 10 / 480 * 0.5)], tmp_path / "q.mid", beats=beats, quantize=4)
+    from_ticks = _ticks(tmp_path / "q.mid")
+    assert from_ticks == [("note_on", 120), ("note_off", 240)]
+
+
+def test_quantize_errors_and_unquantized_bytes_unchanged(tmp_path):
+    beats = [0.5 * k for k in range(6)]
+    notes = _tempo_notes()[:2]
+    with pytest.raises(ValueError):
+        write_tracks_midi(notes, tmp_path / "a.mid", quantize=4)
+    for bad in (7, 0, -4, 2.0, True):
+        with pytest.raises(ValueError):
+            write_tracks_midi(notes, tmp_path / "a.mid", beats=beats, quantize=bad)
+    write_tracks_midi(notes, tmp_path / "x.mid", beats=beats)
+    write_tracks_midi(notes, tmp_path / "y.mid", beats=beats, quantize=None)
+    assert (tmp_path / "x.mid").read_bytes() == (tmp_path / "y.mid").read_bytes()
+
+
+def test_cli_quantize_needs_beats(tmp_path):
+    wav, det, _ = _clean_inputs(tmp_path)
+    r = _run_tracks(wav, det, tmp_path / "o", "--quantize", "4")
+    assert r.returncode != 0 and "--quantize needs" in r.stdout + r.stderr
+    bj = tmp_path / "beats.json"
+    bj.write_text(json.dumps({"beats": [0.1 + 0.5 * k for k in range(6)], "downbeats": [0.1]}))
+    r = _run_tracks(wav, det, tmp_path / "p", "--beats-json", str(bj), "--quantize", "4")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert json.loads((tmp_path / "p" / "tempo.json").read_text())["quantize"] == 4 and "1/4 beat" in r.stdout

@@ -76,7 +76,7 @@ def tempo_summary(beats: Sequence[float], downbeats: Optional[Sequence[float]], 
             "bpm_percentiles": {f"p{p}": float(v) for p, v in zip((5, 25, 50, 75, 95), q)}}
 
 
-def _write_with_tempo_map(notes, path, velocities, beats, downbeats):
+def _write_with_tempo_map(notes, path, velocities, beats, downbeats, quantize=None):
     import mido
 
     ext = _extend_beats(beats, notes)
@@ -88,8 +88,11 @@ def _write_with_tempo_map(notes, path, velocities, beats, downbeats):
         return k + (t - arr[k]) / (arr[k + 1] - arr[k])
 
     # Tick 0 is the first extended beat and beat k is tick 480 * k: the file is delayed against the recording by -ext[0] seconds.
+    def tickf(t):
+        return TICKS_PER_BEAT * pos(t)
+
     def tick(t):
-        return int(round(TICKS_PER_BEAT * pos(t)))
+        return int(round(tickf(t)))
 
     def delta(events):
         events.sort(key=lambda e: (e[0], e[1]))
@@ -130,8 +133,14 @@ def _write_with_tempo_map(notes, path, velocities, beats, downbeats):
             v = min(127, max(1, v))
             vels.append(v)
             on = float(n["onset"])
-            a = max(tick(on), 0)  # a negative time cannot be written
-            b = max(tick(max(float(n["offset"]), on + MIN_LEN)), a + 1)
+            end = max(float(n["offset"]), on + MIN_LEN)
+            if quantize:
+                step = TICKS_PER_BEAT // quantize
+                a = max(round(tickf(on) / step) * step, 0)
+                b = max(round(tickf(end) / step) * step, a + step)
+            else:
+                a = max(tick(on), 0)  # a negative time cannot be written
+                b = max(tick(end), a + 1)
             ev.append((a, 2, mido.Message("note_on", channel=ch, note=int(n["pitch"]), velocity=v)))
             ev.append((b, 1, mido.Message("note_off", channel=ch, note=int(n["pitch"]), velocity=0)))
         mid.tracks.append(mido.MidiTrack(delta(ev)))
@@ -144,12 +153,18 @@ def _write_with_tempo_map(notes, path, velocities, beats, downbeats):
 
 
 def write_tracks_midi(notes: Sequence[Dict[str, Any]], path, velocities: Optional[Sequence[int]] = None,
-                      beats: Optional[Sequence[float]] = None, downbeats: Optional[Sequence[float]] = None) -> List[Dict[str, Any]]:
+                      beats: Optional[Sequence[float]] = None, downbeats: Optional[Sequence[float]] = None, quantize: Optional[int] = None) -> List[Dict[str, Any]]:
     """One instrument per (program, is_drum), more notes first then lower program. Note times are in seconds (tempo 120).
     Velocity = velocities[i] when given, else the note's "velocity"; clipped to 1..127. Returns one dict per track.
-    With `beats` (seconds) the file carries a tempo map (a tempo event at every beat, 480 ticks per beat) and a time signature."""
+    With `beats` (seconds) the file carries a tempo map (a tempo event at every beat, 480 ticks per beat) and a time signature;
+    quantize=N (with beats only) rounds every note start and end to 1/N of a beat (at least one step long)."""
+    if quantize is not None:
+        if beats is None:
+            raise ValueError("quantize needs beats")
+        if isinstance(quantize, bool) or not isinstance(quantize, int) or quantize <= 0 or TICKS_PER_BEAT % quantize:
+            raise ValueError(f"quantize must be a positive integer that divides {TICKS_PER_BEAT}")
     if beats is not None:
-        return _write_with_tempo_map(notes, path, velocities, beats, downbeats)
+        return _write_with_tempo_map(notes, path, velocities, beats, downbeats, quantize)
     import pretty_midi
 
     groups, order = _order(notes)

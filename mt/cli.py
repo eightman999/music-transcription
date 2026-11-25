@@ -124,6 +124,8 @@ def main():
                                help="Optional second beat backend whose downbeats replace those of --beats")
     tracks_parser.add_argument("--beats-json", type=str, default=None, metavar="FILE",
                                help="An existing beat JSON with beats and downbeats (no backend run)")
+    tracks_parser.add_argument("--quantize", type=int, default=None, metavar="N",
+                               help="With --beats / --beats-json: round every note start and end in tracks.mid to 1/N of a beat (N divides 480, e.g. 4 = sixteenths; default: none)")
 
     args = parser.parse_args()
     
@@ -159,6 +161,8 @@ def tracks(args):
 
     if args.downbeats_from and not args.beats:
         raise SystemExit("--downbeats-from needs --beats")
+    if args.quantize is not None and not (args.beats or args.beats_json):
+        raise SystemExit("--quantize needs --beats or --beats-json")
     if args.beats and args.beats_json:
         raise SystemExit("--beats and --beats-json are exclusive")
     output_dir = args.output
@@ -228,15 +232,16 @@ def tracks(args):
             if args.downbeats_from:
                 beat_info = combine_beats(beat_info, run_beat_backend(args.downbeats_from, args.input_wav,
                                                                       os.path.join(output_dir, "beats_downbeats.json")))
-        beat_kwargs = {"beats": beat_info["beats"], "downbeats": beat_info["downbeats"]}
+        beat_kwargs = {"beats": beat_info["beats"], "downbeats": beat_info["downbeats"], "quantize": args.quantize}
         summary = tempo_summary(beat_info["beats"], beat_info["downbeats"], notes)
         with open(os.path.join(output_dir, "tempo.json"), "w", encoding="utf-8") as f:
-            json.dump(dict(summary, beat_backend=beat_info["name"]), f, indent=1, ensure_ascii=False)
+            json.dump(dict(summary, beat_backend=beat_info["name"], quantize=args.quantize), f, indent=1, ensure_ascii=False)
             f.write("\n")
         bp = summary["bpm_percentiles"]
         print(f"tempo: {summary['beats']} beats, {summary['numerator']}/4, pickup {summary['pickup']}, "
               f"bpm p5/p50/p95 {bp['p5']:.0f}/{bp['p50']:.0f}/{bp['p95']:.0f}, "
-              f"file starts {summary['offset_seconds']:.3f} s before the recording's time 0")
+              f"file starts {summary['offset_seconds']:.3f} s before the recording's time 0"
+              + (f", notes rounded to 1/{args.quantize} beat" if args.quantize else ""))
     info = write_tracks_midi(notes, midi_path, velocities=velocities, **beat_kwargs)
     written = [dict(n, velocity=min(127, max(1, int(velocities[i]) if velocities is not None else int(n["velocity"])))) for i, n in enumerate(notes)]
     cleanup = {"instruments": instruments_report, "merged": merged, "detected": detected, "written": len(notes)}
