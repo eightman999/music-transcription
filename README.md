@@ -220,10 +220,17 @@ PLAN.md 4.5 に基づく採用条件:
   送り、残らなければ吸収する (統合はしない)。聴感での確認は未実施。
 - stage 10a (cent 単位の音高、すべて明示オプション・既定 off。オプションを外すと既存の出力はバイト一致): `--cents measure` で入力 wav から各検出音の音高を cent で測る
   (`mt/score/cents.py`: onset の 0.04 s 後から 0.30 s の窓、第 1〜3 部分音のスペクトルピーク、他の発音中の音の部分音 1〜6 と 100 cent 以内で重なる部分音は使わない)。
+  (stage 10b の規則: 基本音の値を採り、使える他の部分音が 15 cent を超えて食い違うときは測定しない。基本音が使えないときは、15 cent 以内で一致する 2 つ以上の部分音が要る。)
   値は譜面 JSON の音ごとの `"cents"` と最上位の `"tuning"` に入り、`tuning.json` / `tuning.md` (オフセット、A4 の周波数、音ごとの表) を書く。
   `--microtones quarter` はオフセットからの偏差が 25 cent 以上の音を 4 分音上 / 下の臨時記号で MusicXML に書き、`--midi-cents bend` は 10 cent 以上の音を
   ピッチベンド (±2 半音、追加のピアノチャンネル最大 12) で MIDI に書く。1 音 1 値なのでビブラートやグリッサンドは表せない。測定結果は `results/cents_synth.md`
   (真値あり) と `results/cents_dev.md` (実録音、真値なし: 再現性であって精度ではない)。
+- stage 12a (音量の実測、`--dynamics backend|measure`、`transcribe` の既定は `backend` でオプションを外すと既存の出力はバイト一致): 検出器が velocity を出さない場合
+  (YourMT3+ は全音 64) のために、各音の音量を入力 wav の音自身の音高で測る (`mt/score/dynamics.py`: 4096 点 / hop 512 の STFT、基本音の 3 ビン、同時に鳴る音が同じビンを
+  共有するときは音数で割り、音の最初の 1 秒のピーク)。velocity は 95 パーセンタイルの音を 112、40 dB / decade で 8〜127 に写す。`tracks <wav> -o <dir> [--notes-json F]
+  [--dynamics measure|backend]` は検出 (YourMT3+ など、または既存の検出 JSON) から楽器 (program) ごとのトラックの実時間 MIDI `tracks.mid` と `dynamics.json` を書く。
+  結果は `results/dynamics_synth.md` (真値あり) と `results/dynamics_dev.md` (ピアノの参照 velocity。Transkun 自身の velocity の方が遥かに良い)。限界: 1 音 1 値なので
+  保持音の中の crescendo は表せない、録音全体で基準は 1 つ、スペクトルの違う楽器どうしの音量は dB で比べられない。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)

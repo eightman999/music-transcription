@@ -1,0 +1,204 @@
+{
+ "asap_dev": {
+  "recordings": [
+   {
+    "slug": "Beethoven__Piano_Sonatas__12-1__Kleisen05M",
+    "ref_notes": 3194,
+    "measured": 3194,
+    "spearman": 0.5292807705420769,
+    "matched": 3094,
+    "transkun_corr": 0.9820217410291108,
+    "transkun_mae": 1.9676793794440852
+   },
+   {
+    "slug": "Beethoven__Piano_Sonatas__16-1__BuiJL02M",
+    "ref_notes": 3264,
+    "measured": 3264,
+    "spearman": 0.6033446139199472,
+    "matched": 3171,
+    "transkun_corr": 0.9918456619737385,
+    "transkun_mae": 1.652475559760328
+   },
+   {
+    "slug": "Beethoven__Piano_Sonatas__18-1__LeungR02M",
+    "ref_notes": 3260,
+    "measured": 3260,
+    "spearman": 0.6147528337592503,
+    "matched": 3241,
+    "transkun_corr": 0.9909740086175891,
+    "transkun_mae": 1.497994446158593
+   },
+   {
+    "slug": "Beethoven__Piano_Sonatas__5-1__Colafelice02M",
+    "ref_notes": 2111,
+    "measured": 2111,
+    "spearman": 0.747201126931471,
+    "matched": 2081,
+    "transkun_corr": 0.993769324628327,
+    "transkun_mae": 1.850072080730418
+   },
+   {
+    "slug": "Chopin__Polonaises__53__Chon08M",
+    "ref_notes": 6277,
+    "measured": 6277,
+    "spearman": 0.5684201021555035,
+    "matched": 5812,
+    "transkun_corr": 0.9796010711331693,
+    "transkun_mae": 2.388678596008259
+   },
+   {
+    "slug": "Liszt__Concert_Etude_S145__1__Kleisen06M",
+    "ref_notes": 3297,
+    "measured": 3297,
+    "spearman": 0.554785558409765,
+    "matched": 3113,
+    "transkun_corr": 0.980711585210838,
+    "transkun_mae": 2.070992611628654
+   },
+   {
+    "slug": "Liszt__Transcendental_Etudes__3__Huang14M",
+    "ref_notes": 1911,
+    "measured": 1911,
+    "spearman": 0.7018020474210501,
+    "matched": 1862,
+    "transkun_corr": 0.9896497702830449,
+    "transkun_mae": 1.8866809881847475
+   },
+   {
+    "slug": "Schubert__Impromptu_op.90_D.899__4_no_repeat__Huang10M",
+    "ref_notes": 4282,
+    "measured": 4282,
+    "spearman": 0.7076252340358141,
+    "matched": 4156,
+    "transkun_corr": 0.9868934288908694,
+    "transkun_mae": 2.1053897978825793
+   },
+   {
+    "slug": "Schumann__Toccata__DupreeF13M",
+    "ref_notes": 6173,
+    "measured": 6173,
+    "spearman": 0.609363396254724,
+    "matched": 5908,
+    "transkun_corr": 0.9768812228189445,
+    "transkun_mae": 2.1487813134732567
+   },
+   {
+    "slug": "Schumann__Toccata_repeat__WangY07M",
+    "ref_notes": 8266,
+    "measured": 8266,
+    "spearman": 0.5725576700090725,
+    "matched": 7797,
+    "transkun_corr": 0.974333684695648,
+    "transkun_mae": 2.0657945363601384
+   }
+  ],
+  "mean": {
+   "spearman": 0.6209133353438675,
+   "transkun_corr": 0.9846681499281278,
+   "transkun_mae": 1.9634539309631058,
+   "matched": 40235,
+   "ref_notes": 42035
+  }
+ },
+ "asap_dev2": {
+  "recordings": [
+   {
+    "slug": "Bach__Prelude__bwv_874__BianF01M",
+    "ref_notes": 1574,
+    "measured": 1574,
+    "spearman": 0.6570747878220184,
+    "matched": 1560,
+    "transkun_corr": 0.9916819943830475,
+    "transkun_mae": 1.1243589743589744
+   },
+   {
+    "slug": "Beethoven__Piano_Sonatas__27-1__Ko05M",
+    "ref_notes": 2628,
+    "measured": 2628,
+    "spearman": 0.6672741407186318,
+    "matched": 2541,
+    "transkun_corr": 0.9850657296136892,
+    "transkun_mae": 2.653679653679654
+   },
+   {
+    "slug": "Beethoven__Piano_Sonatas__4-1__Chon03M",
+    "ref_notes": 4011,
+    "measured": 4011,
+    "spearman": 0.5482828222441877,
+    "matched": 3926,
+    "transkun_corr": 0.9847783202277572,
+    "transkun_mae": 1.8835965359144167
+   },
+   {
+    "slug": "Chopin__Ballades__3__Ko11M",
+    "ref_notes": 4570,
+    "measured": 4570,
+    "spearman": 0.6886785651466152,
+    "matched": 4364,
+    "transkun_corr": 0.986972007141859,
+    "transkun_mae": 2.0918881759853347
+   },
+   {
+    "slug": "Chopin__Barcarolle__LeeSH05M",
+    "ref_notes": 4700,
+    "measured": 4700,
+    "spearman": 0.7178483403979004,
+    "matched": 4659,
+    "transkun_corr": 0.9907430466084437,
+    "transkun_mae": 1.6494955999141447
+   },
+   {
+    "slug": "Chopin__Etudes_op_25__5__Levitsky10M",
+    "ref_notes": 2169,
+    "measured": 2169,
+    "spearman": 0.5904947934494558,
+    "matched": 2092,
+    "transkun_corr": 0.9836674382068511,
+    "transkun_mae": 1.729923518164436
+   },
+   {
+    "slug": "Chopin__Scherzos__31__HuNY08M",
+    "ref_notes": 6012,
+    "measured": 6012,
+    "spearman": 0.6783457795661829,
+    "matched": 5914,
+    "transkun_corr": 0.9928641545765265,
+    "transkun_mae": 1.6694284748055461
+   },
+   {
+    "slug": "Liszt__Gran_Etudes_de_Paganini__2_La_campanella__BuiJL03M",
+    "ref_notes": 4085,
+    "measured": 4085,
+    "spearman": 0.509515766484534,
+    "matched": 3897,
+    "transkun_corr": 0.9894532037191852,
+    "transkun_mae": 1.7690531177829099
+   },
+   {
+    "slug": "Rachmaninoff__Preludes_op_23__4__ChenGuang12M",
+    "ref_notes": 1355,
+    "measured": 1355,
+    "spearman": 0.7638041656362609,
+    "matched": 1332,
+    "transkun_corr": 0.9941362279189917,
+    "transkun_mae": 1.3783783783783783
+   },
+   {
+    "slug": "Schubert__Moment_Musical_no_1__MunA10M",
+    "ref_notes": 2634,
+    "measured": 2634,
+    "spearman": 0.7020501770712411,
+    "matched": 2583,
+    "transkun_corr": 0.9888577023624738,
+    "transkun_mae": 1.91908633372048
+   }
+  ],
+  "mean": {
+   "spearman": 0.6523369338537028,
+   "transkun_corr": 0.9888219824758824,
+   "transkun_mae": 1.7868888762704274,
+   "matched": 32868,
+   "ref_notes": 33738
+  }
+ }
+}

@@ -1,0 +1,109 @@
+"""Stage 12a: multi-track MIDI and the `tracks` subcommand."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pretty_midi
+import soundfile as sf
+
+from mt.tracks import write_tracks_midi
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _n(p, on, off, prog=0, drum=False, vel=64, **kw):
+    d = dict(pitch=p, onset=on, offset=off, velocity=vel, program=prog, is_drum=drum)
+    d.update(kw)
+    return d
+
+
+def test_tracks_in_order_and_drum_flag(tmp_path):
+    notes = [_n(60, 0.0, 0.5, 40), _n(62, 0.5, 1.0, 40), _n(64, 1.0, 1.5, 40), _n(36, 0.0, 0.1, 0, True),
+             _n(55, 0.0, 0.5, 73, instrument="Flute"), _n(57, 0.5, 1.0, 73, instrument="Flute"), _n(50, 0, 1, 10)]
+    info = write_tracks_midi(notes, tmp_path / "t.mid")
+    assert [(t["program"], t["is_drum"], t["notes"]) for t in info] == [(40, False, 3), (73, False, 2), (0, True, 1), (10, False, 1)]
+    assert info[1]["name"] == "Flute" and info[0]["name"] == "Program 40"
+    pm = pretty_midi.PrettyMIDI(str(tmp_path / "t.mid"))
+    assert [i.is_drum for i in pm.instruments] == [False, False, True, False]
+    assert [i.name for i in pm.instruments][:2] == ["Program 40", "Flute"]
+
+
+def test_velocities_given_and_clipped(tmp_path):
+    notes = [_n(60, 0.0, 0.5), _n(62, 0.5, 1.0), _n(64, 1.0, 1.5)]
+    info = write_tracks_midi(notes, tmp_path / "t.mid", velocities=[0, 300, 90])
+    pm = pretty_midi.PrettyMIDI(str(tmp_path / "t.mid"))
+    assert sorted(n.velocity for n in pm.instruments[0].notes) == [1, 90, 127]
+    assert info[0]["velocity_median"] == 90
+    write_tracks_midi([_n(60, 0, 1, vel=77)], tmp_path / "u.mid")
+    assert pretty_midi.PrettyMIDI(str(tmp_path / "u.mid")).instruments[0].notes[0].velocity == 77
+
+
+def test_times_read_back(tmp_path):
+    notes = [_n(60 + i, 0.123 * i + 0.01, 0.123 * i + 0.2) for i in range(10)]
+    write_tracks_midi(notes, tmp_path / "t.mid")
+    got = sorted(pretty_midi.PrettyMIDI(str(tmp_path / "t.mid")).instruments[0].notes, key=lambda n: n.start)
+    assert all(abs(g.start - n["onset"]) < 1e-3 for g, n in zip(got, notes))
+
+
+def test_no_program_key_gives_one_track_with_program_0(tmp_path):
+    notes = [dict(pitch=60, onset=0.0, offset=0.5, velocity=64), dict(pitch=62, onset=0.5, offset=1.0, velocity=64)]
+    info = write_tracks_midi(notes, tmp_path / "t.mid")
+    assert len(info) == 1 and info[0]["program"] == 0 and not info[0]["is_drum"]
+
+
+def _wav(path, notes, sr=22050):
+    x = np.zeros(int(2.5 * sr))
+    for n in notes:
+        t = np.arange(int((n["offset"] - n["onset"]) * sr)) / sr
+        s = 0.2 * np.sin(2 * np.pi * 440.0 * 2 ** ((n["pitch"] - 69) / 12) * t)
+        a = int(n["onset"] * sr)
+        x[a:a + len(s)] += s
+    sf.write(str(path), x, sr)
+
+
+def test_tracks_subcommand_with_notes_json_does_not_run_the_backend(tmp_path):
+    notes = [_n(60, 0.2, 1.0, 40), _n(67, 0.6, 1.4, 73), _n(36, 0.2, 0.3, 0, True)]
+    wav = tmp_path / "a.wav"
+    _wav(wav, notes[:2])
+    det = tmp_path / "det.json"
+    det.write_text(json.dumps({"backend": "x", "audio": "a.wav", "notes": notes}))
+    out = tmp_path / "o"
+    r = subprocess.run([sys.executable, "-m", "mt.cli", "tracks", str(wav), "-o", str(out), "--backend", "no_such_backend",
+                        "--notes-json", str(det)], cwd=ROOT, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert (out / "notes.json").exists() and (out / "tracks.mid").exists() and (out / "dynamics.json").exists()
+    assert "Running backend" not in r.stdout and "dynamics: measured 2 of 3 notes" in r.stdout
+    pm = pretty_midi.PrettyMIDI(str(out / "tracks.mid"))
+    drum = [i for i in pm.instruments if i.is_drum][0]
+    assert drum.notes[0].velocity == 64  # the drum event keeps the backend's velocity
+
+
+def _synth_wav():
+    wav = ROOT / "out" / "synth" / "test.wav"
+    if not wav.exists():
+        subprocess.run([sys.executable, "scripts/make_test_wav.py"], cwd=ROOT, check=True, capture_output=True)
+    return wav
+
+
+def test_transcribe_dynamics_option(tmp_path):
+    base = [sys.executable, "-m", "mt.cli", "transcribe", str(_synth_wav()), "--backend", "naive", "--bpm", "120"]
+    a, b, c = tmp_path / "a", tmp_path / "b", tmp_path / "c"
+    for d, extra in ((a, []), (b, ["--dynamics", "backend"]), (c, ["--dynamics", "measure"])):
+        r = subprocess.run(base + extra + ["-o", str(d)], cwd=ROOT, capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout + r.stderr
+    assert (a / "out.mid").read_bytes() == (b / "out.mid").read_bytes()
+    assert not (a / "dynamics.json").exists() and (c / "dynamics.json").exists()
+    na = sum(len(i.notes) for i in pretty_midi.PrettyMIDI(str(a / "out.mid")).instruments)
+    nc = sum(len(i.notes) for i in pretty_midi.PrettyMIDI(str(c / "out.mid")).instruments)
+    assert na == nc and na > 0
+
+
+def test_drum_program_above_127_is_written(tmp_path):
+    """YourMT3+ reports program 128 for drum events: the MIDI instrument gets program 0 (drums are on the percussion channel)."""
+    notes = [_n(36, 0.0, 0.1, 128, True, 64), _n(60, 0.0, 0.5, 0)]
+    info = write_tracks_midi(notes, tmp_path / "t.mid")
+    assert {(t["program"], t["is_drum"]) for t in info} == {(128, True), (0, False)}
+    assert sum(i.is_drum for i in pretty_midi.PrettyMIDI(str(tmp_path / "t.mid")).instruments) == 1

@@ -97,14 +97,77 @@ def main():
     transcribe_parser.add_argument("--midi-cents", type=str, default="off", choices=["off", "bend"],
                                    help="bend: a note at least 10 cents from its key (relative to the tuning offset) is played with a pitch bend "
                                         "(extra piano channels, pool of 12); needs --cents measure (default: off)")
+    transcribe_parser.add_argument("--dynamics", type=str, default="backend", choices=["backend", "measure"],
+                                   help="measure: the MIDI velocities are measured on the input wav at each note's own pitch "
+                                        "(dynamics.json written) instead of the backend's velocities (default: backend)")
+
+    tracks_parser = subparsers.add_parser("tracks", help="Multi-track MIDI (one track per instrument) from a detection")
+    tracks_parser.add_argument("input_wav", type=str, help="Input WAV file")
+    tracks_parser.add_argument("-o", "--output", type=str, required=True, help="Output directory")
+    tracks_parser.add_argument("--backend", type=str, default="yourmt3", help="Backend to run (default: yourmt3)")
+    tracks_parser.add_argument("--notes-json", type=str, default=None,
+                               help="An existing detection JSON; the backend is not run")
+    tracks_parser.add_argument("--dynamics", type=str, default="measure", choices=["measure", "backend"],
+                               help="measure: velocities measured on the wav; backend: the detection's velocities (default: measure)")
 
     args = parser.parse_args()
     
     if args.command == "transcribe":
         transcribe(args)
+    elif args.command == "tracks":
+        tracks(args)
     else:
         parser.print_help()
         sys.exit(1)
+
+
+def measure_dynamics(input_wav, notes, output_dir):
+    """Measure the level of every note on the wav; writes dynamics.json and prints one line. Returns the velocities (aligned with notes)."""
+    from mt.score.dynamics import dynamics_summary, load_mono, measure_levels, velocities_from_levels
+
+    samples, sr = load_mono(input_wav)
+    levels = measure_levels(samples, sr, notes)
+    vel = velocities_from_levels(levels)
+    summary = dynamics_summary(levels, vel)
+    with open(os.path.join(output_dir, "dynamics.json"), "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+    vp = summary["velocity_percentiles"]
+    pct = f"{vp['p5']:.0f}/{vp['p50']:.0f}/{vp['p95']:.0f}" if vp else "-/-/-"
+    print(f"dynamics: measured {summary['measured']} of {summary['notes']} notes, velocity p5/p50/p95 {pct}")
+    return levels, vel
+
+
+def tracks(args):
+    """Multi-track MIDI from a detection (the backend's, or an existing detection JSON)."""
+    from mt.tracks import write_tracks_midi
+
+    output_dir = args.output
+    os.makedirs(output_dir, exist_ok=True)
+    notes_json = os.path.join(output_dir, "notes.json")
+    if args.notes_json:
+        data = load_json(args.notes_json)
+    else:
+        tmp_json = os.path.join(output_dir, "tmp_notes.json")
+        print(f"Running backend {args.backend}...")
+        wall_time, peak_rss = run_backend(args.backend, args.input_wav, tmp_json)
+        print(f"Backend completed in {wall_time:.2f}s, peak RSS: {peak_rss/1024:.1f} MB")
+        data = load_json(tmp_json)
+        os.remove(tmp_json)
+    notes = sorted(data["notes"], key=lambda n: (n["onset"], n["pitch"]))
+    data = dict(data)
+    data["notes"] = notes
+    with open(notes_json, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+    velocities = None
+    if args.dynamics == "measure":
+        _, velocities = measure_dynamics(args.input_wav, notes, output_dir)
+        velocities = [n["velocity"] if n.get("is_drum") else v for n, v in zip(notes, velocities)]
+    midi_path = os.path.join(output_dir, "tracks.mid")
+    info = write_tracks_midi(notes, midi_path, velocities=velocities)
+    for t in info:
+        print(f"track: {t['name']} (program {t['program']}{', drums' if t['is_drum'] else ''}), {t['notes']} notes, median velocity {t['velocity_median']:g}")
+    print(f"  notes_json: {notes_json}\n  midi: {midi_path}")
 
 
 def compound_arg(value):
@@ -220,6 +283,9 @@ def transcribe(args):
                                        + method_suffix(args.triplets, args.voices, args.max_gap, args.offsets)
                                        + (f";pulse_group=3x{args.compound_bar}" if args.pulse_group == 3 else compound_suffix(compound_arg(args.compound), args.compound_threshold, doc)))
     velocities = {i: n["velocity"] for i, n in enumerate(notes)}
+    if args.dynamics == "measure":
+        _, measured_vel = measure_dynamics(input_wav, notes, output_dir)
+        velocities = dict(enumerate(measured_vel))
 
     notes_json = os.path.join(output_dir, "notes.json")
     score_json = os.path.join(output_dir, "score.json")
