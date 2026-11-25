@@ -107,3 +107,53 @@ def test_drum_program_above_127_is_written(tmp_path):
     info = write_tracks_midi(notes, tmp_path / "t.mid")
     assert {(t["program"], t["is_drum"]) for t in info} == {(128, True), (0, False)}
     assert sum(i.is_drum for i in pretty_midi.PrettyMIDI(str(tmp_path / "t.mid")).instruments) == 1
+
+
+def _clean_inputs(tmp_path):
+    notes = [_n(60, 0.2, 1.4, 48, instrument="Strings"), _n(67, 0.6, 1.4, 71, instrument="Reed"), _n(64, 0.3, 1.0, 0, instrument="Piano"),
+             _n(60, 0.5, 0.9, 0, instrument="Piano"), _n(36, 0.2, 0.3, 128, True, instrument="Drums")]
+    wav = tmp_path / "a.wav"
+    _wav(wav, notes[:2])
+    det = tmp_path / "det.json"
+    det.write_text(json.dumps({"backend": "x", "audio": "a.wav", "notes": notes}))
+    return wav, det, notes
+
+
+def _run_tracks(wav, det, out, *extra):
+    return subprocess.run([sys.executable, "-m", "mt.cli", "tracks", str(wav), "-o", str(out), "--notes-json", str(det), *extra],
+                          cwd=ROOT, capture_output=True, text=True)
+
+
+def test_tracks_instruments_option_writes_report_and_only_allowed_programs(tmp_path):
+    wav, det, _ = _clean_inputs(tmp_path)
+    out = tmp_path / "o"
+    r = _run_tracks(wav, det, out, "--instruments", "Strings,Reed")
+    assert r.returncode == 0, r.stdout + r.stderr
+    d = json.loads((out / "tracks_notes.json").read_text())
+    rep = d["clean-up"]
+    assert rep["detected"] == 5 and rep["written"] == len(d["notes"]) == 3 and rep["merged"] == 0
+    assert rep["instruments"]["drums_dropped"] == 1 and rep["instruments"]["duplicates_dropped"] == 1 and rep["instruments"]["reassigned_context"] == 1
+    assert all(1 <= n["velocity"] <= 127 for n in d["notes"])
+    assert "instruments:" in r.stdout and "merge:" in r.stdout
+    assert len(json.loads((out / "notes.json").read_text())["notes"]) == 5   # notes.json stays the raw detection
+    pm = pretty_midi.PrettyMIDI(str(out / "tracks.mid"))
+    assert {i.program for i in pm.instruments} == {48, 71} and not any(i.is_drum for i in pm.instruments)
+    assert sum(len(i.notes) for i in pm.instruments) == 3
+
+
+def test_tracks_merge_off_without_instruments_reproduces_stage_12a_bytes(tmp_path):
+    from mt.score.dynamics import dynamics_summary, load_mono, measure_levels, velocities_from_levels
+
+    wav, det, _ = _clean_inputs(tmp_path)
+    out = tmp_path / "o"
+    r = _run_tracks(wav, det, out, "--merge", "off")
+    assert r.returncode == 0, r.stdout + r.stderr
+    notes = sorted(json.loads(det.read_text())["notes"], key=lambda n: (n["onset"], n["pitch"]))
+    x, sr = load_mono(wav)
+    vel = velocities_from_levels(measure_levels(x, sr, notes))
+    vel = [n["velocity"] if n.get("is_drum") else v for n, v in zip(notes, vel)]
+    write_tracks_midi(notes, tmp_path / "ref.mid", velocities=vel)
+    assert (out / "tracks.mid").read_bytes() == (tmp_path / "ref.mid").read_bytes()
+    rep = json.loads((out / "tracks_notes.json").read_text())["clean-up"]
+    assert rep["instruments"] is None and rep["merged"] is None and rep["written"] == 5
+    assert "merge:" not in r.stdout and "instruments:" not in r.stdout

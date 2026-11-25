@@ -109,6 +109,11 @@ def main():
                                help="An existing detection JSON; the backend is not run")
     tracks_parser.add_argument("--dynamics", type=str, default="measure", choices=["measure", "backend"],
                                help="measure: velocities measured on the wav; backend: the detection's velocities (default: measure)")
+    tracks_parser.add_argument("--instruments", type=str, default=None,
+                               help="Comma-separated instrument names to keep, e.g. \"Strings,Reed,Pipe,Brass\": drum events and duplicates are dropped, "
+                                    "other notes are played by the nearest allowed instrument (default: none = keep everything)")
+    tracks_parser.add_argument("--merge", type=str, default="audio", choices=["audio", "off"],
+                               help="audio: pieces of a held note (touching, same instrument and pitch, no fall in level on the wav) are joined (default: audio)")
 
     args = parser.parse_args()
     
@@ -159,12 +164,35 @@ def tracks(args):
     data["notes"] = notes
     with open(notes_json, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
+    detected = len(notes)
+    instruments_report = None
+    merged = None
+    if args.instruments:
+        from mt.ensemble import restrict_instruments
+
+        notes, instruments_report = restrict_instruments(notes, args.instruments.split(","))
+        r = instruments_report
+        print(f"instruments: {detected} detected, {r['drums_dropped']} drum events and {r['duplicates_dropped']} duplicates dropped, "
+              f"{r['reassigned_context']} moved by context and {r['reassigned_largest']} to the largest instrument "
+              f"(to: {r['reassigned_to']}), {len(notes)} notes")
+    if args.merge == "audio":
+        from mt.ensemble import merge_fragments
+        from mt.score.dynamics import load_mono
+
+        before = len(notes)
+        samples, sr = load_mono(args.input_wav)
+        notes, merged = merge_fragments(samples, sr, notes)
+        print(f"merge: {merged} merges, {before} -> {len(notes)} notes")
     velocities = None
     if args.dynamics == "measure":
         _, velocities = measure_dynamics(args.input_wav, notes, output_dir)
         velocities = [n["velocity"] if n.get("is_drum") else v for n, v in zip(notes, velocities)]
     midi_path = os.path.join(output_dir, "tracks.mid")
     info = write_tracks_midi(notes, midi_path, velocities=velocities)
+    written = [dict(n, velocity=min(127, max(1, int(velocities[i]) if velocities is not None else int(n["velocity"])))) for i, n in enumerate(notes)]
+    with open(os.path.join(output_dir, "tracks_notes.json"), "w", encoding="utf-8") as f:
+        json.dump({"notes": written, "clean-up": {"instruments": instruments_report, "merged": merged, "detected": detected, "written": len(notes)}},
+                  f, ensure_ascii=False)
     for t in info:
         print(f"track: {t['name']} (program {t['program']}{', drums' if t['is_drum'] else ''}), {t['notes']} notes, median velocity {t['velocity_median']:g}")
     print(f"  notes_json: {notes_json}\n  midi: {midi_path}")

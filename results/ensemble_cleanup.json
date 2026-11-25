@@ -1,0 +1,71 @@
+{
+ "rule_without_detector": {
+  "split": {
+   "pairs": 347,
+   "merged_at_6db": 332,
+   "dip_p10_p50_p90": [
+    -2.0,
+    1.1,
+    4.7
+   ]
+  },
+  "repeat": {
+   "pairs": 338,
+   "merged_at_6db": 25,
+   "dip_p10_p50_p90": [
+    7.7,
+    23.4,
+    53.8
+   ]
+  },
+  "repeat fast": {
+   "pairs": 57,
+   "merged_at_6db": 5,
+   "dip_p10_p50_p90": [
+    6.1,
+    15.3,
+    61.2
+   ]
+  }
+ },
+ "detector": [
+  {
+   "seed": 11,
+   "truth_notes": 180,
+   "detected_before": 25,
+   "at_true_onset_before": 18,
+   "detected_after": 22,
+   "at_true_onset_after": 18,
+   "merges": 3,
+   "backend_wall_s": null
+  },
+  {
+   "seed": 22,
+   "truth_notes": 179,
+   "detected_before": 61,
+   "at_true_onset_before": 28,
+   "detected_after": 51,
+   "at_true_onset_after": 28,
+   "merges": 10,
+   "backend_wall_s": null
+  },
+  {
+   "seed": 33,
+   "truth_notes": 197,
+   "detected_before": 44,
+   "at_true_onset_before": 25,
+   "detected_after": 39,
+   "at_true_onset_after": 25,
+   "merges": 5,
+   "backend_wall_s": null
+  }
+ ],
+ "detector_total": {
+  "truth_notes": 556,
+  "detected_before": 130,
+  "at_true_onset_before": 71,
+  "detected_after": 112,
+  "at_true_onset_after": 71,
+  "merges": 18
+ }
+}

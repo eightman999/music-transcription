@@ -231,6 +231,12 @@ PLAN.md 4.5 に基づく採用条件:
   [--dynamics measure|backend]` は検出 (YourMT3+ など、または既存の検出 JSON) から楽器 (program) ごとのトラックの実時間 MIDI `tracks.mid` と `dynamics.json` を書く。
   結果は `results/dynamics_synth.md` (真値あり) と `results/dynamics_dev.md` (ピアノの参照 velocity。Transkun 自身の velocity の方が遥かに良い)。限界: 1 音 1 値なので
   保持音の中の crescendo は表せない、録音全体で基準は 1 つ、スペクトルの違う楽器どうしの音量は dB で比べられない。
+- stage 12b (`tracks` の整理、`--instruments "Strings,Reed,Pipe,Brass"` (既定: なし = 全て残す)、`--merge audio|off` (既定 `audio`)): YourMT3+ は 13 の楽器を別々に復号するので、楽器の
+  禁止はモデルの中ではできず、検出の後で音を捨てるか移す (`mt/ensemble.py`)。`--instruments` はドラムを捨て、許可楽器の同音高の音と時間が重なる他楽器の音は重複として捨て、残りは
+  最寄り (12 半音以内、onset 2 秒以内) の許可楽器の音の楽器で鳴らす (近くになければ音数最大の許可楽器)。`--merge audio` は同じ楽器・音高で 0.3 秒以内に続く 2 つの音を、wav 上のその音高の
+  レベルが 6 dB 以上落ちていなければ 1 つの保持音にまとめる (窓 4096、hop 256)。順序は 検出 -> 楽器の制限 -> 結合 -> 音量 (12a) -> `tracks.mid`。`notes.json` は検出のまま、書いた音と
+  報告は `tracks_notes.json`。`--merge off` で `--instruments` なしなら `tracks.mid` は 12a とバイト一致。結果は `results/ensemble_cleanup.md` (合成音源のみ)。限界: 楽器の制限はヒューリスティックで
+  参照に対して検証していない (ピアノと聞いた音は最寄りの許可楽器、多くは弦が弾く)、結合は音量が落ちない本物の連打を合体させうる (合成クリップで 7〜9 %)、実際のオーケストラ録音では未検証。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)
