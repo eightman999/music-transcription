@@ -254,6 +254,17 @@ PLAN.md 4.5 に基づく採用条件:
   格子 (間隔 0.05 / 0.1 / 0.3 秒 x 落ち幅 1.5 / 3 / 4.5 / 6 dB) の開発平均 onset F1 の最大は間隔 0.05 秒・6 dB (0.655、結合なし 0.639、ノート 1 つあたりの断片 1.93 -> 1.66) で、既定の `MERGE_GAP` を 0.3 から 0.05 秒に変えた
   (`mt/ensemble.py`。12b の合成クリップの結果は 0.3 秒のままで、`scripts/eval_ensemble_cleanup.py` は 0.3 を明示する)。限界: 無響室録音の単純和 (ホールも残響もない) の 4 抜粋で、演奏会の録音ではない、
   参照は楽器セクションごとに 1 音、2 つの検出器がこのデータを学習で見たかは確認していない。
+- stage 12e (MIDI を MIDI の時刻どおりに鳴らす `render`、弦の 5 声への分割 `--split-strings`): MuseScore は MIDI を楽譜にしてから演奏する (12c で測った「人間の演奏」取り込み) ので、鳴る位置が 0.7 - 1.2 秒遅れ、音がにじみ、
+  録音とのラウドネス曲線の相関は 0.581 だった。macOS 内蔵の General MIDI シンセサイザー (`tools/render_midi.swift`、オフライン、MIDI の時刻どおり) で同じ MIDI を鳴らすと相関 0.935。
+  `python -m mt.cli render in.mid -o out.wav|out.mp3` と `tracks --render` (`tracks.wav`、ffmpeg があれば `tracks.mp3`) で使う。macOS 専用 (`swiftc` で `out/tools/render_midi` を初回に作る)。音源は Apple のシステムの
+  サウンドバンクで、どこにもコピーしない (読み込むだけ)。`--split-strings ensemble|solo` は `Strings` の音を Violin I / Violin II / Viola / Cello / Contrabass の 5 声に分ける (`mt/ensemble.py` の `split_strings`、
+  結合の後・音量の前)。規則は 2 文: 0.05 秒以内に続く onset を 1 つの塊として高い音から順に、声の番号が増える向きだけで音域外 100 + 直前の音高 (その声が 2 秒以内に鳴っていたとき、なければ中心) との距離 + 中心との距離 x 0.25 の
+  合計が最小になる割り当てを動的計画法で選び、各声は直前に鳴らした音高を覚える。`ensemble` はプログラム 48 のまま (聞く用: 全声を弦楽合奏の音色で鳴らすと録音との長時間スペクトルの 24 帯域平均絶対差 1.7 dB、独奏の音色では 6.1 dB)、
+  `solo` は各声に独奏楽器 (40 / 40 / 41 / 42 / 43、楽譜用) を付ける。トラックは (プログラム, ドラム, 楽器名) ごと、`--split-strings` のときは楽譜順 (Pipe, Reed, Brass, Chromatic Percussion, その他, Violin I, Violin II, Viola, Cello, Contrabass, ドラム)。
+  PHENICX-Anechoic の開発 2 曲で測った正しい楽器の割合 (参照は violin / viola / cello / doublebass の 4 クラスで、2 つのヴァイオリン声は violin): 参照の弦のノートに音域だけ 0.648 (2,127 / 3,281)、音域 + 連続性 0.729 (2,392 / 3,281)
+  (連続性のある方を規則にした)、検出した弦のノート (選んだ構成) のうち参照の弦の onset にあるもの 2,213 で、声のクラスがその音を鳴らしている楽器に含まれる割合 0.708 (1,566)。結果は `results/phenicx_split_dev.md` / `.json`、
+  テスト 2 曲 (1 回だけ) は `results/phenicx_split_test.md` / `.json`。限界: 参照は第 1・第 2 ヴァイオリンを区別しないのでその分割は検証していない、弦楽器の音域は重なるので音域と連続性では確実には分けられない、無響室録音の単純和。
+  使い分け: 聞くなら `tracks --split-strings ensemble --render`、楽譜を読むなら `--beats ... --quantize 4 --split-strings solo`。オプションなしでは出力は 12d とバイト一致 (録音で確認)。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)

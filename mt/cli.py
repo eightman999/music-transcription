@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import argparse
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -126,6 +127,15 @@ def main():
                                help="An existing beat JSON with beats and downbeats (no backend run)")
     tracks_parser.add_argument("--quantize", type=int, default=None, metavar="N",
                                help="With --beats / --beats-json: round every note start and end in tracks.mid to 1/N of a beat (N divides 480, e.g. 4 = sixteenths; default: none)")
+    tracks_parser.add_argument("--split-strings", type=str, default=None, choices=["ensemble", "solo"],
+                               help="Split the Strings notes into Violin I, Violin II, Viola, Cello and Contrabass (register + continuity), after the merge: "
+                                    "ensemble keeps the string-ensemble program (for listening), solo gives each part its solo program (for a score); tracks are then in score order")
+    tracks_parser.add_argument("--render", action="store_true",
+                               help="Also render tracks.mid with macOS's General MIDI synthesizer in exact MIDI time: tracks.wav and, with ffmpeg, tracks.mp3 (macOS only)")
+
+    render_parser = subparsers.add_parser("render", help="Render a MIDI file to a wav / mp3 in exact MIDI time (macOS's built-in General MIDI synthesizer)")
+    render_parser.add_argument("input_mid", type=str, help="Input MIDI file")
+    render_parser.add_argument("-o", "--output", type=str, required=True, help="Output .wav or .mp3 (mp3 needs ffmpeg)")
 
     args = parser.parse_args()
     
@@ -133,6 +143,8 @@ def main():
         transcribe(args)
     elif args.command == "tracks":
         tracks(args)
+    elif args.command == "render":
+        render(args)
     else:
         parser.print_help()
         sys.exit(1)
@@ -217,6 +229,12 @@ def tracks(args):
         samples, sr = load_mono(args.input_wav)
         notes, merged = merge_fragments(samples, sr, notes)
         print(f"merge: {merged} merges, {before} -> {len(notes)} notes")
+    split = None
+    if args.split_strings:
+        from mt.ensemble import split_strings
+
+        notes, split = split_strings(notes, args.split_strings)
+        print(f"split: {split['split']} string notes into " + ", ".join(f"{k} {v}" for k, v in split["notes_per_part"].items()) + f" ({args.split_strings} programs)")
     velocities = None
     if args.dynamics == "measure":
         _, velocities = measure_dynamics(args.input_wav, notes, output_dir)
@@ -242,16 +260,64 @@ def tracks(args):
               f"bpm p5/p50/p95 {bp['p5']:.0f}/{bp['p50']:.0f}/{bp['p95']:.0f}, "
               f"file starts {summary['offset_seconds']:.3f} s before the recording's time 0"
               + (f", notes rounded to 1/{args.quantize} beat" if args.quantize else ""))
+    if args.split_strings:
+        beat_kwargs["order"] = "score"
     info = write_tracks_midi(notes, midi_path, velocities=velocities, **beat_kwargs)
     written = [dict(n, velocity=min(127, max(1, int(velocities[i]) if velocities is not None else int(n["velocity"])))) for i, n in enumerate(notes)]
     cleanup = {"instruments": instruments_report, "merged": merged, "detected": detected, "written": len(notes)}
     if args.add_from or args.add_json or args.beats or args.beats_json:
         cleanup["added"] = added  # the key exists only with the stage 12c options (without them the file is byte-identical to stage 12b)
+    if args.split_strings:
+        cleanup["split"] = split  # only with --split-strings (stage 12e)
     with open(os.path.join(output_dir, "tracks_notes.json"), "w", encoding="utf-8") as f:
         json.dump({"notes": written, "clean-up": cleanup}, f, ensure_ascii=False)
     for t in info:
         print(f"track: {t['name']} (program {t['program']}{', drums' if t['is_drum'] else ''}), {t['notes']} notes, median velocity {t['velocity_median']:g}")
     print(f"  notes_json: {notes_json}\n  midi: {midi_path}")
+    if args.render:
+        wav_path = os.path.join(output_dir, "tracks.wav")
+        render_file(midi_path, wav_path)
+        if shutil.which("ffmpeg"):
+            wav_to_mp3(wav_path, os.path.join(output_dir, "tracks.mp3"))
+        else:
+            print("ffmpeg not found: tracks.mp3 not written")
+
+
+def wav_to_mp3(wav_path, mp3_path):
+    """wav -> mp3 with ffmpeg; raises SystemExit with a message when ffmpeg is missing or fails."""
+    if not shutil.which("ffmpeg"):
+        raise SystemExit("ffmpeg is needed for .mp3 output (install ffmpeg or write a .wav)")
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav_path), "-codec:a", "libmp3lame", "-q:a", "2", str(mp3_path)],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f"ffmpeg failed: {r.stderr.strip()[-300:]}")
+    print(f"mp3: {mp3_path}")
+
+
+def render_file(midi_path, out_path):
+    """Render a MIDI file to out_path (.wav, or .mp3 through ffmpeg). Prints one line; raises SystemExit with a message on failure."""
+    from mt.render import render_midi
+
+    out_path = str(out_path)
+    mp3 = out_path.lower().endswith(".mp3")
+    if mp3 and not shutil.which("ffmpeg"):
+        raise SystemExit("ffmpeg is needed for .mp3 output (install ffmpeg or write a .wav)")
+    wav_path = out_path + ".tmp.wav" if mp3 else out_path
+    try:
+        info = render_midi(midi_path, wav_path)
+    except RuntimeError as e:
+        raise SystemExit(f"render: {e}")
+    print(f"render: {wav_path if not mp3 else out_path}, {info['seconds']:.1f} s (sound bank: {info['bank']})")
+    if mp3:
+        try:
+            wav_to_mp3(wav_path, out_path)
+        finally:
+            os.remove(wav_path)
+
+
+def render(args):
+    """MIDI file -> wav / mp3 in exact MIDI time."""
+    render_file(args.input_mid, args.output)
 
 
 def compound_arg(value):

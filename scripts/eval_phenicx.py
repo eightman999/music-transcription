@@ -3,6 +3,7 @@
 
   python scripts/eval_phenicx.py --dir out/phenicx --pieces beethoven bruckner [--grid] [--out-md FILE --out-json FILE]
                                  [--choice-commit HASH]
+  python scripts/eval_phenicx.py --dir out/phenicx --pieces beethoven bruckner --split [--out-md FILE --out-json FILE]
 
 `--dir` holds <piece>.wav, <piece>.gt.json and det/<piece>.<backend>.json (backends basic_pitch, transkun, yourmt3), made by
 scripts/make_phenicx.py and the backends. The "+ merge" rows use the current mt.ensemble.MERGE_GAP / MERGE_DIP_DB. With --grid the
@@ -173,16 +174,134 @@ def grid_and_pairs(d, pieces, data):
     return grid, pst
 
 
+SPLIT_CLASS = {0: "violin", 1: "violin", 2: "viola", 3: "cello", 4: "doublebass"}
+SPLIT_CLASSES = ("violin", "viola", "cello", "doublebass")
+
+
+def split_evaluation(d, pieces):
+    """Stage 12e: the string split against the reference string notes. Three shares: (1) reference string notes, register only (no continuity;
+    this variant exists only here), (2) reference string notes with continuity (the rule of mt.ensemble.split_strings), (3) the detected
+    Strings notes of the chosen configuration (yourmt3 restricted + added basic_pitch + merge, current constants) that lie at a reference string
+    onset (same pitch, within 80 ms): the class of the part is among the instruments playing that note. Four classes only: the two violin parts
+    count as violin."""
+    from mt.ensemble import split_strings, _assign_parts
+
+    tot = collections.Counter()
+    per_class = {v: collections.Counter() for v in ("register only", "register + continuity")}
+    out = {"pieces": {}, "total": {}}
+    for piece in pieces:
+        gt = json.load(open(f"{d}/{piece}.gt.json"))["notes"]
+        S = [n for n in gt if n["instrument"] in SPLIT_CLASSES]
+        x, sr = load_mono(f"{d}/{piece}.wav")
+        L = lambda b: sorted(json.load(open(f"{d}/det/{piece}.{b}.json"))["notes"], key=lambda n: (n["onset"], n["pitch"]))
+        Yr, _ = restrict_instruments(L("yourmt3"), ALLOWED)
+        F, _ = add_notes(Yr, L("basic_pitch"))
+        M, _ = merge_fragments(x, sr, F)
+        D = [n for n in M if n["instrument"] == "Strings"]
+        rec = {"reference_string_notes": len(S), "detected_string_notes": len(D)}
+        for name, cont in (("register only", False), ("register + continuity", True)):
+            a = _assign_parts(S, continuity=cont)
+            ok = sum(SPLIT_CLASS[p] == n["instrument"] for p, n in zip(a, S))
+            conf = collections.Counter((n["instrument"], SPLIT_CLASS[p]) for p, n in zip(a, S))
+            rec[name] = {"right": ok, "n": len(S), "share": ok / max(len(S), 1),
+                         "per_true_class": {c: {"right": conf[c, c], "n": sum(v for (t, _), v in conf.items() if t == c),
+                                                "share": conf[c, c] / max(sum(v for (t, _), v in conf.items() if t == c), 1)} for c in SPLIT_CLASSES}}
+            tot[name, "ok"] += ok
+            tot[name, "n"] += len(S)
+            for c in SPLIT_CLASSES:
+                per_class[name][c, "ok"] += conf[c, c]
+                per_class[name][c, "n"] += sum(v for (t, _), v in conf.items() if t == c)
+        sp, rep = split_strings(D)
+        by = collections.defaultdict(list)
+        for n in S:
+            by[n["pitch"]].append(n)
+        ok = n_at = 0
+        for n in sp:
+            c = [m for m in by[n["pitch"]] if abs(m["onset"] - n["onset"]) <= 0.08]
+            if c:
+                n_at += 1
+                ok += SPLIT_CLASS[n["part"]] in {m["instrument"] for m in c}
+        rec["detected"] = {"notes_per_part": rep["notes_per_part"], "at_reference_string_onset": n_at, "class_among_players": ok, "share": ok / max(n_at, 1)}
+        tot["det", "ok"] += ok
+        tot["det", "n"] += n_at
+        out["pieces"][piece] = rec
+        print(f"== {piece}: reference string notes {len(S)}, detected string notes {len(D)} -> parts {rep['notes_per_part']}")
+        for name in ("register only", "register + continuity"):
+            r = rec[name]
+            print(f"   reference notes, {name}: right class {r['share']:.3f} ({r['right']}/{r['n']}) | per true class: "
+                  + ", ".join(f"{c} {r['per_true_class'][c]['share']:.2f} ({r['per_true_class'][c]['n']})" for c in SPLIT_CLASSES))
+        r = rec["detected"]
+        print(f"   detected notes at a reference string onset: {r['at_reference_string_onset']}, class among the instruments playing it: {r['share']:.3f} ({r['class_among_players']}/{r['at_reference_string_onset']})")
+    for key, name in (("register only", "register only"), ("register + continuity", "register + continuity"), ("det", "detected")):
+        out["total"][name] = {"right": tot[key, "ok"], "n": tot[key, "n"], "share": tot[key, "ok"] / max(tot[key, "n"], 1)}
+    out["total_per_true_class"] = {name: {c: {"right": per_class[name][c, "ok"], "n": per_class[name][c, "n"], "share": per_class[name][c, "ok"] / max(per_class[name][c, "n"], 1)}
+                                          for c in SPLIT_CLASSES} for name in per_class}
+    print("== total")
+    for name, v in out["total"].items():
+        print(f"   {name}: {v['share']:.3f} ({v['right']}/{v['n']})")
+    for name in per_class:
+        print(f"   per true class, {name}: " + ", ".join(f"{c} {out['total_per_true_class'][name][c]['share']:.2f} ({out['total_per_true_class'][name][c]['n']})" for c in SPLIT_CLASSES))
+    return out
+
+
+def split_markdown(pieces, res):
+    md = [f"# PHENICX-Anechoic: string split into five parts, {' + '.join(pieces)}", "",
+          "`mt.ensemble.split_strings` (register and continuity) against the reference string notes (violin, viola, cello, doublebass). "
+          "Classes: the two violin parts count as violin. Detected notes: the chosen configuration (YourMT3+ restricted, Basic Pitch added, merge gap "
+          f"{E.MERGE_GAP} s / dip {E.MERGE_DIP_DB} dB), Strings notes that lie at a reference string onset (same pitch, within 80 ms): the class of the part is among the "
+          "instruments playing that note.", "",
+          "| piece | reference string notes | register only | register + continuity | detected string notes | at a reference string onset | class among the players |",
+          "|---|---:|---:|---:|---:|---:|---:|"]
+    for piece in pieces:
+        r = res["pieces"][piece]
+        md.append(f"| {piece} | {r['reference_string_notes']} | {r['register only']['share']:.3f} ({r['register only']['right']}/{r['register only']['n']}) | "
+                  f"{r['register + continuity']['share']:.3f} ({r['register + continuity']['right']}/{r['register + continuity']['n']}) | {r['detected_string_notes']} | "
+                  f"{r['detected']['at_reference_string_onset']} | {r['detected']['share']:.3f} ({r['detected']['class_among_players']}/{r['detected']['at_reference_string_onset']}) |")
+    t = res["total"]
+    md.append(f"| **total** | {sum(res['pieces'][p]['reference_string_notes'] for p in pieces)} | {t['register only']['share']:.3f} ({t['register only']['right']}/{t['register only']['n']}) | "
+              f"{t['register + continuity']['share']:.3f} ({t['register + continuity']['right']}/{t['register + continuity']['n']}) | "
+              f"{sum(res['pieces'][p]['detected_string_notes'] for p in pieces)} | {t['detected']['n']} | {t['detected']['share']:.3f} ({t['detected']['right']}/{t['detected']['n']}) |")
+    md += ["", "## Share right per true class (reference notes)", "", "| variant | " + " | ".join(SPLIT_CLASSES) + " |", "|---|" + "---:|" * len(SPLIT_CLASSES)]
+    for name, v in res["total_per_true_class"].items():
+        md.append(f"| {name} (total) | " + " | ".join(f"{v[c]['share']:.2f} ({v[c]['n']})" for c in SPLIT_CLASSES) + " |")
+    for piece in pieces:
+        for name in ("register only", "register + continuity"):
+            v = res["pieces"][piece][name]["per_true_class"]
+            md.append(f"| {name} ({piece}) | " + " | ".join(f"{v[c]['share']:.2f} ({v[c]['n']})" for c in SPLIT_CLASSES) + " |")
+    md += ["", "## Detected notes per part", "", "| piece | " + " | ".join(["Violin I", "Violin II", "Viola", "Cello", "Contrabass"]) + " |", "|---|---:|---:|---:|---:|---:|"]
+    for piece in pieces:
+        v = res["pieces"][piece]["detected"]["notes_per_part"]
+        md.append(f"| {piece} | " + " | ".join(str(v[k]) for k in ("Violin I", "Violin II", "Viola", "Cello", "Contrabass")) + " |")
+    md += ["", "## Notes", "",
+           "- Four classes only: the reference does not distinguish first and second violins, so that split (Violin I against Violin II) is not validated at all.",
+           "- The registers of the string instruments overlap, so register and continuity cannot separate them reliably.",
+           "- The recordings are anechoic, separately recorded tracks mixed by plain summation (mono; no hall, no reverberation), four excerpts: these numbers are not concert recordings.",
+           "- The \"register only\" variant exists only in this evaluation (`mt.ensemble._assign_parts(continuity=False)`); the rule of `split_strings` is register + continuity, chosen because its share on the reference notes is higher.",
+           "- Dataset PHENICX-Anechoic (Zenodo 840025), CC BY-NC-SA 3.0, non-commercial; this file contains statistics only."]
+    return md
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", required=True)
     ap.add_argument("--pieces", nargs="+", required=True)
     ap.add_argument("--grid", action="store_true")
+    ap.add_argument("--split", action="store_true", help="evaluate the string split (stage 12e) instead of the configuration table")
     ap.add_argument("--out-md")
     ap.add_argument("--out-json")
     ap.add_argument("--choice-commit", help="commit hash in which the choice was fixed (test run)")
     a = ap.parse_args()
     d, pieces = a.dir, a.pieces
+    if a.split:
+        res = split_evaluation(d, pieces)
+        res["pieces_evaluated"] = pieces
+        res["notes"] = ["four classes only: first and second violins are not distinguished by the reference", "register ranges overlap",
+                        "anechoic tracks mixed by plain summation, four excerpts: not concert recordings", "statistics only; dataset CC BY-NC-SA 3.0"]
+        if a.out_md:
+            Path(a.out_md).write_text("\n".join(split_markdown(pieces, res)) + "\n", encoding="utf-8")
+        if a.out_json:
+            Path(a.out_json).write_text(json.dumps(res, indent=1, default=float) + "\n", encoding="utf-8")
+        return
     data = {p: load_piece(d, p) for p in pieces}
     agg = collections.defaultdict(list)
     per_piece = {}

@@ -12,11 +12,33 @@ TICKS_PER_BEAT = 480
 PITCHED_CHANNELS = [c for c in range(16) if c != 9]
 
 
-def _order(notes):
+SCORE_FIRST = ["Pipe", "Reed", "Brass", "Chromatic Percussion"]
+SCORE_STRINGS = ["Violin I", "Violin II", "Viola", "Cello", "Contrabass"]
+
+
+def _order(notes, order="count"):
+    """Group the notes by (program, is_drum, instrument name) and order the groups: "count" = more notes first, then lower program;
+    "score" = Pipe, Reed, Brass, Chromatic Percussion, any other instrument by note count, then Violin I, Violin II, Viola, Cello,
+    Contrabass, drums last."""
+    if order not in ("count", "score"):
+        raise ValueError("order must be 'count' or 'score'")
     groups: Dict[Any, List[int]] = {}
     for i, n in enumerate(notes):
-        groups.setdefault((int(n.get("program", 0)), bool(n.get("is_drum", False))), []).append(i)
-    return groups, sorted(groups, key=lambda key: (-len(groups[key]), key[0], key[1]))
+        groups.setdefault((int(n.get("program", 0)), bool(n.get("is_drum", False)), str(n.get("instrument") or "")), []).append(i)
+    if order == "count":
+        return groups, sorted(groups, key=lambda key: (-len(groups[key]), key[0], key[1], key[2]))
+
+    def rank(key):
+        program, is_drum, name = key
+        if is_drum:
+            return (3, 0, 0, program, name)
+        if name in SCORE_FIRST:
+            return (0, SCORE_FIRST.index(name), 0, program, name)
+        if name in SCORE_STRINGS:
+            return (2, SCORE_STRINGS.index(name), 0, program, name)
+        return (1, 0, -len(groups[key]), program, name)
+
+    return groups, sorted(groups, key=rank)
 
 
 def _extend_beats(beats: Sequence[float], notes: Sequence[Dict[str, Any]]) -> List[float]:
@@ -76,7 +98,7 @@ def tempo_summary(beats: Sequence[float], downbeats: Optional[Sequence[float]], 
             "bpm_percentiles": {f"p{p}": float(v) for p, v in zip((5, 25, 50, 75, 95), q)}}
 
 
-def _write_with_tempo_map(notes, path, velocities, beats, downbeats, quantize=None):
+def _write_with_tempo_map(notes, path, velocities, beats, downbeats, quantize=None, order="count"):
     import mido
 
     ext = _extend_beats(beats, notes)
@@ -103,7 +125,7 @@ def _write_with_tempo_map(notes, path, velocities, beats, downbeats, quantize=No
         out.append(mido.MetaMessage("end_of_track", time=0))
         return out
 
-    groups, order = _order(notes)
+    groups, keys = _order(notes, order)
     mid = mido.MidiFile(type=1, ticks_per_beat=TICKS_PER_BEAT)
     ev = []
     for k in range(len(ext)):
@@ -115,8 +137,9 @@ def _write_with_tempo_map(notes, path, velocities, beats, downbeats, quantize=No
     mid.tracks.append(mido.MidiTrack(delta(ev)))
     tracks = []
     free = list(PITCHED_CHANNELS)
-    for program, is_drum in order:
-        idx = groups[(program, is_drum)]
+    for key in keys:
+        program, is_drum, _ = key
+        idx = groups[key]
         if is_drum:
             ch = 9
         elif free:
@@ -153,25 +176,29 @@ def _write_with_tempo_map(notes, path, velocities, beats, downbeats, quantize=No
 
 
 def write_tracks_midi(notes: Sequence[Dict[str, Any]], path, velocities: Optional[Sequence[int]] = None,
-                      beats: Optional[Sequence[float]] = None, downbeats: Optional[Sequence[float]] = None, quantize: Optional[int] = None) -> List[Dict[str, Any]]:
-    """One instrument per (program, is_drum), more notes first then lower program. Note times are in seconds (tempo 120).
+                      beats: Optional[Sequence[float]] = None, downbeats: Optional[Sequence[float]] = None, quantize: Optional[int] = None,
+                      order: str = "count") -> List[Dict[str, Any]]:
+    """One track per (program, is_drum, instrument name); order="count": more notes first then lower program, order="score": Pipe, Reed,
+    Brass, Chromatic Percussion, other instruments by note count, Violin I, Violin II, Viola, Cello, Contrabass, drums last. Note times are in seconds (tempo 120).
     Velocity = velocities[i] when given, else the note's "velocity"; clipped to 1..127. Returns one dict per track.
     With `beats` (seconds) the file carries a tempo map (a tempo event at every beat, 480 ticks per beat) and a time signature;
     quantize=N (with beats only) rounds every note start and end to 1/N of a beat (at least one step long)."""
+    _order([], order)  # validates
     if quantize is not None:
         if beats is None:
             raise ValueError("quantize needs beats")
         if isinstance(quantize, bool) or not isinstance(quantize, int) or quantize <= 0 or TICKS_PER_BEAT % quantize:
             raise ValueError(f"quantize must be a positive integer that divides {TICKS_PER_BEAT}")
     if beats is not None:
-        return _write_with_tempo_map(notes, path, velocities, beats, downbeats, quantize)
+        return _write_with_tempo_map(notes, path, velocities, beats, downbeats, quantize, order)
     import pretty_midi
 
-    groups, order = _order(notes)
+    groups, keys = _order(notes, order)
     pm = pretty_midi.PrettyMIDI(initial_tempo=120, resolution=960)
     tracks = []
-    for program, is_drum in order:
-        idx = groups[(program, is_drum)]
+    for key in keys:
+        program, is_drum, _ = key
+        idx = groups[key]
         name = next((notes[i]["instrument"] for i in idx if notes[i].get("instrument")), None) or f"Program {program}"
         inst = pretty_midi.Instrument(program=0 if is_drum else min(program, 127), is_drum=is_drum, name=str(name))
         vels = []

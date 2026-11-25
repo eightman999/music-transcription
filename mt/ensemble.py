@@ -151,3 +151,83 @@ def add_notes(notes: Sequence[Dict[str, Any]], second: Sequence[Dict[str, Any]])
                         instrument=instrument, is_drum=False, added_from="second"))
     out.sort(key=lambda n: (n["onset"], n["pitch"]))
     return out, {"already_present": present, "added": int(sum(to.values())), "added_to": dict(to)}
+
+
+# The five string parts (stage 12e): name, solo program, lowest, highest and centre pitch.
+STRING_PARTS = [("Violin I", 40, 55, 103, 79), ("Violin II", 40, 55, 96, 69), ("Viola", 41, 48, 88, 62), ("Cello", 42, 36, 79, 52),
+                ("Contrabass", 43, 23, 60, 40)]
+SPLIT_SLICE = 0.05  # seconds: onsets that follow each other within this are one slice (chords are assigned together)
+SPLIT_MEMORY = 2.0  # seconds: a part remembers its last pitch this long after the end of its last note
+SPLIT_RANGE_COST = 100.0  # semitones: cost of a pitch outside the part's range
+SPLIT_CENTRE_WEIGHT = 0.25
+
+
+def _assign_parts(notes: Sequence[Dict[str, Any]], continuity: bool = True) -> List[int]:
+    """Part index (into STRING_PARTS) of every note, in the order of `notes`. The notes are taken in the order (onset, higher pitch first);
+    onsets within SPLIT_SLICE of the previous one form a slice. Within a slice (highest pitch first) a dynamic programme assigns the parts
+    in non-decreasing index (so a lower note never goes to a higher part); the cost of a note for a part is 100 outside its range, plus the
+    distance to the part's last pitch (continuity: when the part ended less than SPLIT_MEMORY before the slice, else the distance to its centre),
+    plus 0.25 x the distance to its centre. Ties: the smaller part index. continuity=False (evaluation only) always uses the centre."""
+    parts = STRING_PARTS
+    order = sorted(range(len(notes)), key=lambda i: (notes[i]["onset"], -notes[i]["pitch"]))
+    out = [0] * len(notes)
+    last: List[Any] = [None] * len(parts)
+    i = 0
+    while i < len(order):
+        j = i + 1
+        while j < len(order) and notes[order[j]]["onset"] - notes[order[j - 1]]["onset"] <= SPLIT_SLICE:
+            j += 1
+        sl = sorted(order[i:j], key=lambda k: -notes[k]["pitch"])
+        t0 = notes[order[i]]["onset"]
+        ref = [last[p][0] if continuity and last[p] is not None and t0 - last[p][1] <= SPLIT_MEMORY else None for p in range(len(parts))]
+
+        def cost(k, p):
+            pit = notes[k]["pitch"]
+            _, _, lo, hi, c = parts[p]
+            v = SPLIT_RANGE_COST if (pit < lo or pit > hi) else 0.0
+            return v + (abs(pit - ref[p]) if ref[p] is not None else abs(pit - c)) + SPLIT_CENTRE_WEIGHT * abs(pit - c)
+
+        n, m = len(sl), len(parts)
+        best = np.full((n, m), np.inf)
+        arg = np.zeros((n, m), int)
+        for p in range(m):
+            best[0, p] = cost(sl[0], p)
+        for a in range(1, n):
+            run, runp = np.inf, 0
+            for p in range(m):
+                if best[a - 1, p] < run:
+                    run, runp = best[a - 1, p], p
+                best[a, p] = cost(sl[a], p) + run
+                arg[a, p] = runp
+        p = int(np.argmin(best[n - 1]))
+        assign = [0] * n
+        for a in range(n - 1, -1, -1):
+            assign[a] = p
+            p = int(arg[a, p])
+        for a, k in enumerate(sl):
+            out[k] = assign[a]
+        for a, k in enumerate(sl):
+            last[assign[a]] = (notes[k]["pitch"], notes[k]["offset"])
+        i = j
+    return out
+
+
+def split_strings(notes: Sequence[Dict[str, Any]], programs: str = "ensemble") -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Split the notes of the instrument "Strings" (case-insensitive) into Violin I, Violin II, Viola, Cello and Contrabass by register and
+    continuity (see `_assign_parts`); other notes pass through unchanged. A split note gets "instrument" = the part, "part" 0..4,
+    "split_from" = "Strings" and "program": programs="ensemble" keeps the note's program (48), "solo" gives 40 / 40 / 41 / 42 / 43.
+    Returns (all notes sorted by (onset, pitch), {"split": notes split, "notes_per_part": {part: n}}); inputs are not modified."""
+    if programs not in ("ensemble", "solo"):
+        raise ValueError(f"programs must be 'ensemble' or 'solo', not {programs!r}")
+    idx = [i for i, n in enumerate(notes) if str(n.get("instrument", "")).strip().lower() == "strings" and not n.get("is_drum")]
+    parts = _assign_parts([notes[i] for i in idx])
+    out: List[Dict[str, Any]] = [dict(n) for n in notes]
+    count = Counter()
+    for i, p in zip(idx, parts):
+        name, solo = STRING_PARTS[p][0], STRING_PARTS[p][1]
+        out[i].update(instrument=name, part=p, split_from="Strings")
+        if programs == "solo":
+            out[i]["program"] = solo
+        count[name] += 1
+    out.sort(key=lambda n: (n["onset"], n["pitch"]))
+    return out, {"split": len(idx), "notes_per_part": {s[0]: count[s[0]] for s in STRING_PARTS}}

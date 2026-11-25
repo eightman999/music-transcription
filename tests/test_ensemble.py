@@ -183,3 +183,51 @@ def test_add_without_pitched_notes_raises():
         add_notes([_n(36, 0, 0.1, 128, "Drums", True)], [_s(60, 0, 1)])
     with pytest.raises(ValueError):
         add_notes([], [_s(60, 0, 1)])
+
+
+# --- stage 12e: split_strings ---
+
+from mt.ensemble import split_strings  # noqa: E402
+
+
+def _st(p, on, off, inst="Strings", prog=48, **kw):
+    d = dict(pitch=p, onset=on, offset=off, velocity=64, program=prog, instrument=inst, is_drum=False)
+    d.update(kw)
+    return d
+
+
+def test_split_by_register_and_other_instruments_pass_through():
+    notes = [_st(100, 0.0, 1.0), _st(30, 0.0, 1.0), _st(64, 0.0, 1.0, inst="Reed", prog=64), _st(60, 0.0, 1.0, "strings")]
+    out, rep = split_strings(notes)
+    by = {n["pitch"]: n for n in out}
+    assert by[100]["instrument"] == "Violin I" and by[100]["part"] == 0
+    assert by[30]["instrument"] == "Contrabass" and by[30]["part"] == 4
+    assert by[64]["instrument"] == "Reed" and "part" not in by[64] and "split_from" not in by[64]
+    assert by[60]["split_from"] == "Strings" and by[60]["instrument"] in ("Viola", "Cello", "Violin II")
+    assert [n["pitch"] for n in out] == sorted(n["pitch"] for n in out)
+    assert rep["split"] == 3 and sum(rep["notes_per_part"].values()) == 3
+    assert list(rep["notes_per_part"]) == ["Violin I", "Violin II", "Viola", "Cello", "Contrabass"]
+
+
+def test_split_programs_and_errors_and_inputs_untouched():
+    import copy
+    notes = [_st(100, 0, 1), _st(80, 0, 1), _st(62, 0, 1), _st(50, 0, 1), _st(30, 0, 1)]
+    keep = copy.deepcopy(notes)
+    ens, _ = split_strings(notes)
+    sol, _ = split_strings(notes, programs="solo")
+    assert notes == keep
+    assert [n["part"] for n in sol] == [4, 3, 2, 0, 0] and [n["instrument"] for n in sol][0] == "Contrabass"
+    assert [n["program"] for n in ens] == [48] * 5
+    assert [n["program"] for n in sol] == [43, 42, 41, 40, 40]
+    with pytest.raises(ValueError):
+        split_strings(notes, programs="x")
+
+
+def test_split_chord_goes_to_non_decreasing_parts_and_continuity_keeps_a_line():
+    out, _ = split_strings([_st(76, 0, 1), _st(64, 0, 1), _st(48, 0, 1), _st(36, 0, 1)])
+    parts = [n["part"] for n in sorted(out, key=lambda n: -n["pitch"])]
+    assert parts == sorted(parts) and len(set(parts)) == 4
+    # a line of one part stays in it: a solo line around the border of two ranges does not jump between parts
+    line = [_st(p, 0.5 * k, 0.5 * k + 0.4) for k, p in enumerate([60, 62, 61, 63, 62, 60, 61, 62])]
+    out, _ = split_strings(line)
+    assert len({n["part"] for n in out}) == 1

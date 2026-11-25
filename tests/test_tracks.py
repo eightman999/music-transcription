@@ -323,3 +323,25 @@ def test_cli_quantize_needs_beats(tmp_path):
     r = _run_tracks(wav, det, tmp_path / "p", "--beats-json", str(bj), "--quantize", "4")
     assert r.returncode == 0, r.stdout + r.stderr
     assert json.loads((tmp_path / "p" / "tempo.json").read_text())["quantize"] == 4 and "1/4 beat" in r.stdout
+
+
+# --- stage 12e: tracks per instrument name, score order ---
+
+def test_same_program_different_names_are_two_tracks_and_score_order(tmp_path):
+    def s(p, on, name, prog=40, **kw):
+        return _n(p, on, on + 0.4, prog, instrument=name, **kw)
+
+    notes = ([s(80, i, "Violin I") for i in range(3)] + [s(70, i, "Violin II") for i in range(2)] + [s(48, 0, "Cello", 42), s(36, 0, "Contrabass", 43)]
+             + [s(72, 0, "Reed", 64), s(60, 1, "Reed", 64), s(84, 0, "Pipe", 72)] + [_n(36, 0, 0.1, 0, True, instrument="Drums")]
+             + [s(55, i, "Harp", 46) for i in range(5)])
+    count = write_tracks_midi(notes, tmp_path / "c.mid")
+    assert [(t["name"], t["notes"]) for t in count][:3] == [("Harp", 5), ("Violin I", 3), ("Violin II", 2)]
+    score = write_tracks_midi(notes, tmp_path / "s.mid", order="score")
+    assert [t["name"] for t in score] == ["Pipe", "Reed", "Harp", "Violin I", "Violin II", "Cello", "Contrabass", "Drums"]
+    pm = pretty_midi.PrettyMIDI(str(tmp_path / "s.mid"))
+    assert [i.name for i in pm.instruments] == [t["name"] for t in score]
+    beats = [0.5 * k for k in range(12)]
+    score_t = write_tracks_midi(notes, tmp_path / "st.mid", beats=beats, order="score")
+    assert [t["name"] for t in score_t] == [t["name"] for t in score]
+    with pytest.raises(ValueError):
+        write_tracks_midi(notes, tmp_path / "x.mid", order="alpha")

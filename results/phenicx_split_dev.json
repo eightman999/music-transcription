@@ -1,0 +1,217 @@
+{
+ "pieces": {
+  "beethoven": {
+   "reference_string_notes": 1851,
+   "detected_string_notes": 1644,
+   "register only": {
+    "right": 1091,
+    "n": 1851,
+    "share": 0.589411129119395,
+    "per_true_class": {
+     "violin": {
+      "right": 393,
+      "n": 537,
+      "share": 0.7318435754189944
+     },
+     "viola": {
+      "right": 262,
+      "n": 676,
+      "share": 0.3875739644970414
+     },
+     "cello": {
+      "right": 168,
+      "n": 319,
+      "share": 0.5266457680250783
+     },
+     "doublebass": {
+      "right": 268,
+      "n": 319,
+      "share": 0.8401253918495298
+     }
+    }
+   },
+   "register + continuity": {
+    "right": 1409,
+    "n": 1851,
+    "share": 0.7612101566720691,
+    "per_true_class": {
+     "violin": {
+      "right": 451,
+      "n": 537,
+      "share": 0.839851024208566
+     },
+     "viola": {
+      "right": 446,
+      "n": 676,
+      "share": 0.6597633136094675
+     },
+     "cello": {
+      "right": 221,
+      "n": 319,
+      "share": 0.6927899686520376
+     },
+     "doublebass": {
+      "right": 291,
+      "n": 319,
+      "share": 0.9122257053291536
+     }
+    }
+   },
+   "detected": {
+    "notes_per_part": {
+     "Violin I": 240,
+     "Violin II": 357,
+     "Viola": 443,
+     "Cello": 408,
+     "Contrabass": 196
+    },
+    "at_reference_string_onset": 1167,
+    "class_among_players": 811,
+    "share": 0.6949443016281063
+   }
+  },
+  "bruckner": {
+   "reference_string_notes": 1430,
+   "detected_string_notes": 1602,
+   "register only": {
+    "right": 1036,
+    "n": 1430,
+    "share": 0.7244755244755244,
+    "per_true_class": {
+     "violin": {
+      "right": 642,
+      "n": 674,
+      "share": 0.9525222551928784
+     },
+     "viola": {
+      "right": 170,
+      "n": 322,
+      "share": 0.5279503105590062
+     },
+     "cello": {
+      "right": 109,
+      "n": 239,
+      "share": 0.4560669456066946
+     },
+     "doublebass": {
+      "right": 115,
+      "n": 195,
+      "share": 0.5897435897435898
+     }
+    }
+   },
+   "register + continuity": {
+    "right": 983,
+    "n": 1430,
+    "share": 0.6874125874125874,
+    "per_true_class": {
+     "violin": {
+      "right": 665,
+      "n": 674,
+      "share": 0.9866468842729971
+     },
+     "viola": {
+      "right": 119,
+      "n": 322,
+      "share": 0.3695652173913043
+     },
+     "cello": {
+      "right": 80,
+      "n": 239,
+      "share": 0.33472803347280333
+     },
+     "doublebass": {
+      "right": 119,
+      "n": 195,
+      "share": 0.6102564102564103
+     }
+    }
+   },
+   "detected": {
+    "notes_per_part": {
+     "Violin I": 486,
+     "Violin II": 486,
+     "Viola": 296,
+     "Cello": 181,
+     "Contrabass": 153
+    },
+    "at_reference_string_onset": 1046,
+    "class_among_players": 755,
+    "share": 0.7217973231357553
+   }
+  }
+ },
+ "total": {
+  "register only": {
+   "right": 2127,
+   "n": 3281,
+   "share": 0.6482779640353551
+  },
+  "register + continuity": {
+   "right": 2392,
+   "n": 3281,
+   "share": 0.7290460225540993
+  },
+  "detected": {
+   "right": 1566,
+   "n": 2213,
+   "share": 0.7076366922729327
+  }
+ },
+ "total_per_true_class": {
+  "register only": {
+   "violin": {
+    "right": 1035,
+    "n": 1211,
+    "share": 0.8546655656482246
+   },
+   "viola": {
+    "right": 432,
+    "n": 998,
+    "share": 0.43286573146292584
+   },
+   "cello": {
+    "right": 277,
+    "n": 558,
+    "share": 0.496415770609319
+   },
+   "doublebass": {
+    "right": 383,
+    "n": 514,
+    "share": 0.745136186770428
+   }
+  },
+  "register + continuity": {
+   "violin": {
+    "right": 1116,
+    "n": 1211,
+    "share": 0.921552436003303
+   },
+   "viola": {
+    "right": 565,
+    "n": 998,
+    "share": 0.5661322645290581
+   },
+   "cello": {
+    "right": 301,
+    "n": 558,
+    "share": 0.5394265232974911
+   },
+   "doublebass": {
+    "right": 410,
+    "n": 514,
+    "share": 0.7976653696498055
+   }
+  }
+ },
+ "pieces_evaluated": [
+  "beethoven",
+  "bruckner"
+ ],
+ "notes": [
+  "four classes only: first and second violins are not distinguished by the reference",
+  "register ranges overlap",
+  "anechoic tracks mixed by plain summation, four excerpts: not concert recordings",
+  "statistics only; dataset CC BY-NC-SA 3.0"
+ ]
+}
