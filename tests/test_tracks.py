@@ -184,9 +184,14 @@ def test_tempo_map_times_read_back_and_tempo_count(tmp_path):
     got = sorted(pretty_midi.PrettyMIDI(str(tmp_path / "t.mid")).instruments[0].notes, key=lambda n: n.start)
     want = sorted(notes, key=lambda n: n["onset"])
     assert len(got) == len(want)
-    assert all(abs(g.start - w["onset"]) < 0.003 and abs(g.end - w["offset"]) < 0.003 for g, w in zip(got, want))
-    mid, tempos, _ = _meta(tmp_path / "t.mid")
     s = tempo_summary(BEATS, None, notes)
+    off = s["offset_seconds"]
+    assert abs(off - 0.2) < 1e-9
+    assert all(abs(g.start - (w["onset"] + off)) < 0.003 and abs(g.end - (w["offset"] + off)) < 0.003 for g, w in zip(got, want))
+    mid, tempos, sigs = _meta(tmp_path / "t.mid")
+    with __import__("mido").MidiFile(str(tmp_path / "t.mid")) as m:
+        ticks = [sum(x.time for x in m.tracks[0][:i + 1]) for i, x in enumerate(m.tracks[0]) if x.type in ("set_tempo", "time_signature")]
+    assert all(t % 480 == 0 for t in ticks)
     assert len(tempos) == s["beats"] > len(BEATS) and mid.ticks_per_beat == 480
 
 
@@ -199,7 +204,7 @@ def test_tempo_map_meter_from_downbeats(tmp_path):
     assert tempo_summary(BEATS, BEATS[2:12:3], notes)["numerator"] == 3 and tempo_summary(BEATS, BEATS[2:12:3], notes)["pickup"] == 0
     write_tracks_midi(notes, tmp_path / "b.mid", beats=BEATS, downbeats=BEATS[1:12:3])
     _, _, sigs = _meta(tmp_path / "b.mid")
-    assert sigs == [(0, 2, 4), (768, 3, 4)]   # time 0 is 0.4 beat into the extended grid: beat 2 is 1.6 beats (768 ticks) into the file
+    assert sigs == [(0, 2, 4), (960, 3, 4)]   # the switch is at tick 480 * p, p = 2
     s = tempo_summary(BEATS, BEATS[1:12:3], notes)
     assert (s["numerator"], s["pickup"]) == (3, 2)
     write_tracks_midi(notes, tmp_path / "c.mid", beats=BEATS)
@@ -244,3 +249,13 @@ def test_cli_add_json_and_beats_json(tmp_path):
     assert sum(1 for n in d["notes"] if n.get("added_from")) == 1
     pm = pretty_midi.PrettyMIDI(str(out / "tracks.mid"))
     assert sum(len(i.notes) for i in pm.instruments) == len(d["notes"])
+
+
+def test_first_beat_at_zero_has_no_offset(tmp_path):
+    from mt.tracks import tempo_summary
+    beats = [0.0, 0.5, 1.0, 1.4, 1.9, 2.5, 3.0]
+    notes = [_n(60, 0.62, 0.9), _n(62, 1.13, 1.3), _n(64, 2.77, 3.1)]
+    write_tracks_midi(notes, tmp_path / "t.mid", beats=beats)
+    assert tempo_summary(beats, None, notes)["offset_seconds"] == 0.0
+    got = sorted(pretty_midi.PrettyMIDI(str(tmp_path / "t.mid")).instruments[0].notes, key=lambda n: n.start)
+    assert all(abs(g.start - w["onset"]) < 0.003 for g, w in zip(got, notes))

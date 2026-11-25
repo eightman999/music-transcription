@@ -66,13 +66,13 @@ def _meter(ext: Sequence[float], downbeats: Optional[Sequence[float]]):
 
 def tempo_summary(beats: Sequence[float], downbeats: Optional[Sequence[float]], notes: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     """Facts of the tempo map `write_tracks_midi` writes for these arguments: extended beat count, numerator, pickup beats, bars
-    (a pickup bar counts as one), and the 5 / 25 / 50 / 75 / 95th percentiles of 60 / interval over the extended beats."""
+    (a pickup bar counts as one), offset_seconds (the file is delayed against the recording by -ext[0]), and the 5 / 25 / 50 / 75 / 95th percentiles of 60 / interval over the extended beats."""
     ext = _extend_beats(beats, notes)
     num, pickup = _meter(ext, downbeats)
     bpm = 60.0 / np.diff(ext)
     q = np.percentile(bpm, [5, 25, 50, 75, 95])
     bars = (1 if pickup else 0) + int(np.ceil((len(ext) - pickup) / num))
-    return {"beats": len(ext), "numerator": int(num), "pickup": int(pickup), "bars": int(bars),
+    return {"beats": len(ext), "numerator": int(num), "pickup": int(pickup), "bars": int(bars), "offset_seconds": float(-ext[0]),
             "bpm_percentiles": {f"p{p}": float(v) for p, v in zip((5, 25, 50, 75, 95), q)}}
 
 
@@ -87,12 +87,9 @@ def _write_with_tempo_map(notes, path, velocities, beats, downbeats):
         k = min(max(int(np.searchsorted(arr, t, side="right")) - 1, 0), len(arr) - 2)
         return k + (t - arr[k]) / (arr[k + 1] - arr[k])
 
-    # Beat k is tick 480 * (k - pos0): pos0 = 0 when the extended list starts at time 0 (then beat k is tick 480 * k); when it starts
-    # before 0 the file's tick 0 stays at time 0 (a MIDI file cannot start earlier), so the notes keep their times.
-    pos0 = pos(0.0)
-
+    # Tick 0 is the first extended beat and beat k is tick 480 * k: the file is delayed against the recording by -ext[0] seconds.
     def tick(t):
-        return int(round(TICKS_PER_BEAT * (pos(t) - pos0)))
+        return int(round(TICKS_PER_BEAT * pos(t)))
 
     def delta(events):
         events.sort(key=lambda e: (e[0], e[1]))
@@ -106,22 +103,12 @@ def _write_with_tempo_map(notes, path, velocities, beats, downbeats):
     groups, order = _order(notes)
     mid = mido.MidiFile(type=1, ticks_per_beat=TICKS_PER_BEAT)
     ev = []
-    tempo_at = lambda k: int(round((ext[min(k, len(ext) - 2) + 1] - ext[min(k, len(ext) - 2)]) * 1e6))
-    if pos0 > 1e-9:  # the file starts inside a beat: its tempo
-        ev.append((0, 1, mido.MetaMessage("set_tempo", tempo=tempo_at(int(pos0)))))
     for k in range(len(ext)):
-        t = int(round(TICKS_PER_BEAT * (k - pos0)))
-        if t < 0 or (t == 0 and ev):
-            continue
-        ev.append((t, 1, mido.MetaMessage("set_tempo", tempo=tempo_at(k))))
-    first_sig = pickup if pickup else num
-    ev.append((0, 0, mido.MetaMessage("time_signature", numerator=first_sig, denominator=4)))
+        j = min(k, len(ext) - 2)
+        ev.append((TICKS_PER_BEAT * k, 1, mido.MetaMessage("set_tempo", tempo=int(round((ext[j + 1] - ext[j]) * 1e6)))))
+    ev.append((0, 0, mido.MetaMessage("time_signature", numerator=pickup if pickup else num, denominator=4)))
     if pickup:
-        sw = int(round(TICKS_PER_BEAT * (pickup - pos0)))
-        if sw > 0:
-            ev.append((sw, 0, mido.MetaMessage("time_signature", numerator=num, denominator=4)))
-        else:
-            ev[-1] = (0, 0, mido.MetaMessage("time_signature", numerator=num, denominator=4))
+        ev.append((TICKS_PER_BEAT * pickup, 0, mido.MetaMessage("time_signature", numerator=num, denominator=4)))
     mid.tracks.append(mido.MidiTrack(delta(ev)))
     tracks = []
     free = list(PITCHED_CHANNELS)

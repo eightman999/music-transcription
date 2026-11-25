@@ -235,7 +235,8 @@ def tracks(args):
             f.write("\n")
         bp = summary["bpm_percentiles"]
         print(f"tempo: {summary['beats']} beats, {summary['numerator']}/4, pickup {summary['pickup']}, "
-              f"bpm p5/p50/p95 {bp['p5']:.0f}/{bp['p50']:.0f}/{bp['p95']:.0f}")
+              f"bpm p5/p50/p95 {bp['p5']:.0f}/{bp['p50']:.0f}/{bp['p95']:.0f}, "
+              f"file starts {summary['offset_seconds']:.3f} s before the recording's time 0")
     info = write_tracks_midi(notes, midi_path, velocities=velocities, **beat_kwargs)
     written = [dict(n, velocity=min(127, max(1, int(velocities[i]) if velocities is not None else int(n["velocity"])))) for i, n in enumerate(notes)]
     cleanup = {"instruments": instruments_report, "merged": merged, "detected": detected, "written": len(notes)}
