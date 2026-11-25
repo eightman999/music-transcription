@@ -7,7 +7,7 @@ import numpy as np
 
 MERGE_NFFT = 4096  # at 44.1 kHz
 MERGE_HOP = 256  # at 44.1 kHz
-MERGE_GAP = 0.3  # seconds: largest gap (negative = overlap) between two pieces that can be one note
+MERGE_GAP = 0.05  # seconds: largest gap (negative = overlap) between two pieces that can be one note (0.3 until stage 12d)
 MERGE_DIP_DB = 6.0  # a fall of the level at the pitch by less than this: the second piece is not a new note
 
 CONTEXT_SEMITONES = 12
@@ -64,7 +64,7 @@ def restrict_instruments(notes: Sequence[Dict[str, Any]], allowed: Sequence[str]
 
 
 def merge_fragments(samples, sr: int, notes: Sequence[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], int]:
-    """Join a note to the previous one of the same (program, pitch) when they touch (gap <= 0.3 s, overlap allowed) and the
+    """Join a note to the previous one of the same (program, pitch) when they touch (gap <= MERGE_GAP = 0.05 s, overlap allowed) and the
     level at that pitch does not fall by 6 dB or more between them. Returns (notes sorted by (onset, pitch), merges);
     a merged note has "fragments" = the number of detected notes it was made of."""
     from scipy.signal import stft

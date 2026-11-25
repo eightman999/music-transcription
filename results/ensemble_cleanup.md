@@ -52,3 +52,5 @@ Precision and recall at a true onset (total): yourmt3 0.546 / 0.128; basic_pitch
 A further rule (merge two pieces when one Basic Pitch note covers both) lowered the correct notes from 1,060 to 931 in the operator's measurement and was rejected; it is not implemented. A hand-written spectral-peak detector had F1 0.483 (precision 0.414) on eight synthetic clips (1,653 notes) against Basic Pitch 0.755 and was rejected.
 
 YourMT3+ is poor on synthetic timbres, so these clips cannot decide whether fusing helps on real orchestral audio; for real audio there is no reference.
+
+Since stage 12d the default merge gap in `mt/ensemble.py` is 0.05 s, not the 0.3 s used for every measurement in this file (kept as measured; `scripts/eval_ensemble_cleanup.py` sets 0.3 explicitly): on real orchestral recordings the 0.3 s gap merged real repeated notes (see `results/phenicx_dev.md`).

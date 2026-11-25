@@ -233,7 +233,7 @@ PLAN.md 4.5 に基づく採用条件:
   保持音の中の crescendo は表せない、録音全体で基準は 1 つ、スペクトルの違う楽器どうしの音量は dB で比べられない。
 - stage 12b (`tracks` の整理、`--instruments "Strings,Reed,Pipe,Brass"` (既定: なし = 全て残す)、`--merge audio|off` (既定 `audio`)): YourMT3+ は 13 の楽器を別々に復号するので、楽器の
   禁止はモデルの中ではできず、検出の後で音を捨てるか移す (`mt/ensemble.py`)。`--instruments` はドラムを捨て、許可楽器の同音高の音と時間が重なる他楽器の音は重複として捨て、残りは
-  最寄り (12 半音以内、onset 2 秒以内) の許可楽器の音の楽器で鳴らす (近くになければ音数最大の許可楽器)。`--merge audio` は同じ楽器・音高で 0.3 秒以内に続く 2 つの音を、wav 上のその音高の
+  最寄り (12 半音以内、onset 2 秒以内) の許可楽器の音の楽器で鳴らす (近くになければ音数最大の許可楽器)。`--merge audio` は同じ楽器・音高で 0.3 秒 (12d 以降の既定は 0.05 秒) 以内に続く 2 つの音を、wav 上のその音高の
   レベルが 6 dB 以上落ちていなければ 1 つの保持音にまとめる (窓 4096、hop 256)。順序は 検出 -> 楽器の制限 -> 結合 -> 音量 (12a) -> `tracks.mid`。`notes.json` は検出のまま、書いた音と
   報告は `tracks_notes.json`。`--merge off` で `--instruments` なしなら `tracks.mid` は 12a とバイト一致。結果は `results/ensemble_cleanup.md` (合成音源のみ)。限界: 楽器の制限はヒューリスティックで
   参照に対して検証していない (ピアノと聞いた音は最寄りの許可楽器、多くは弦が弾く)、結合は音量が落ちない本物の連打を合体させうる (合成クリップで 7〜9 %)、実際のオーケストラ録音では未検証。
@@ -245,6 +245,15 @@ PLAN.md 4.5 に基づく採用条件:
   要約 (`mt.tracks.tempo_summary`)。オプションなしでは出力は 12b とバイト一致 (`tracks_notes.json` の `clean-up` に `added` が加わるのは新オプション使用時のみ)。結果は `results/ensemble_cleanup.md`
   (合成音源のみ)。却下した案: 手書きのスペクトル解析検出器 (合成 8 クリップで F1 0.483、Basic Pitch 0.755)、第 2 検出器の 1 音が 2 片にまたがるときに結合する規則 (正解が 1,060 から 931 に減った、実装しない)。
   限界: 足した音は第 2 検出器の誤り (主に鳴っている音の倍音) を引き継ぐ、実際のオーケストラ録音に対する参照はない、合成音源では YourMT3+ が弱いので融合が効くかは決められない。
+- stage 12d (実際のオーケストラ録音での評価、結合の間隔の決定): PHENICX-Anechoic (Zenodo 840025、CC BY-NC-SA 3.0・非商用・再配布不可。音声と注釈は `data/phenicx/` に置き git には入れない) の 4 抜粋
+  (beethoven 20 トラック 191 秒、bruckner 39・87 秒、mahler 30・132 秒、mozart 10・227 秒) を `scripts/make_phenicx.py` で全トラックの単純和 (モノ) とトラック別の参照ノート (楽器セクションごとに 1 つ) にし、
+  `scripts/eval_phenicx.py` で検出器と整理の各構成を評価する (同音高で onset が 0.05 秒以内の参照音は 1 つの事象、onset 一致は同音高で 80 ms 以内)。分割は測定前に固定: **開発 = beethoven, bruckner、テスト = mahler, mozart**。
+  結果は `results/phenicx_dev.md` / `.json` (開発: 構成表、結合の格子、ペアの統計、規則と選択)、`results/phenicx_choice.json` (選択)、`results/phenicx_test.md` / `.json` (テスト曲を 1 回だけ評価)。
+  発見 2 つ: (1) 合成クリップでは Basic Pitch 単独を下回った融合 (YourMT3+ 制限 + Basic Pitch の追加) が、実際のオーケストラ音源では YourMT3+ 単独・Basic Pitch 単独より onset F1 が高い (開発 2 曲の平均 0.639 対 0.607 / 0.546)。
+  (2) 0.3 秒の間隔の結合は本物の連打を合体させる (開発 2 曲で、0.3 秒以内に続く同楽器・同音高の融合ノートの組 2,764 のうち 1,778 (64 %) の 2 つ目に参照の onset がある) ので融合の onset F1 を 0.013 下げ、規則 (2) に落ちた。
+  格子 (間隔 0.05 / 0.1 / 0.3 秒 x 落ち幅 1.5 / 3 / 4.5 / 6 dB) の開発平均 onset F1 の最大は間隔 0.05 秒・6 dB (0.655、結合なし 0.639、ノート 1 つあたりの断片 1.93 -> 1.66) で、既定の `MERGE_GAP` を 0.3 から 0.05 秒に変えた
+  (`mt/ensemble.py`。12b の合成クリップの結果は 0.3 秒のままで、`scripts/eval_ensemble_cleanup.py` は 0.3 を明示する)。限界: 無響室録音の単純和 (ホールも残響もない) の 4 抜粋で、演奏会の録音ではない、
+  参照は楽器セクションごとに 1 音、2 つの検出器がこのデータを学習で見たかは確認していない。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)

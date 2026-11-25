@@ -103,6 +103,20 @@ def test_overlapping_pieces_of_one_tone_are_one_note():
     assert merged == 1 and len(out) == 1 and out[0]["offset"] == 4.0 and out[0]["fragments"] == 2
 
 
+def test_pieces_just_inside_the_gap_of_a_held_tone_are_merged():
+    sr = 44100
+    x = _tone(sr, [(F, 0.5, 4.0, 0.3)])
+    out, merged = merge_fragments(x, sr, [_m(0.5, 2.0), _m(2.04, 4.0)])   # gap 0.04 s (default gap 0.05 s since stage 12d)
+    assert merged == 1 and len(out) == 1 and out[0]["offset"] == 4.0
+
+
+def test_pieces_0_1_s_apart_on_a_held_tone_are_not_merged():
+    sr = 44100
+    x = _tone(sr, [(F, 0.5, 4.0, 0.3)])
+    out, merged = merge_fragments(x, sr, [_m(0.5, 2.0), _m(2.1, 4.0)])   # gap 0.1 s > 0.05 s (was merged with the gap 0.3 s of stage 12b)
+    assert merged == 0 and len(out) == 2
+
+
 def test_pieces_farther_than_gap_not_merged():
     sr = 44100
     x = _tone(sr, [(F, 0.5, 4.5, 0.3)])

@@ -27,8 +27,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from mt.backends import run_backend  # noqa: E402
+import mt.ensemble as _ensemble  # noqa: E402
 from mt.ensemble import MERGE_DIP_DB, MERGE_HOP, MERGE_NFFT, add_notes, merge_fragments  # noqa: E402
 from mt.score.dynamics import load_mono  # noqa: E402
+
+# The stage 12b table was made with the gap 0.3 s. The default is 0.05 s since stage 12d, so this script sets the old gap explicitly.
+_ensemble.MERGE_GAP = STAGE_12B_GAP = 0.3
+print(f"eval_ensemble_cleanup: merge gap set explicitly to {STAGE_12B_GAP} s (the default is {0.05} s since stage 12d)")
 
 CLIPS = [(11, False), (22, False), (33, False), (44, True), (55, True)]
 DETECTOR_SEEDS = (11, 22, 33)

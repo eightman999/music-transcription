@@ -1,0 +1,1 @@
+{"configuration": "fused + merge", "merge_gap": 0.05, "merge_dip_db": 6.0, "chosen_on": ["beethoven", "bruckner"], "test": ["mahler", "mozart"]}
