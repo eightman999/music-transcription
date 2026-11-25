@@ -114,3 +114,40 @@ def merge_fragments(samples, sr: int, notes: Sequence[Dict[str, Any]]) -> Tuple[
         out.append(cur)
     out.sort(key=lambda m: (m["onset"], m["pitch"]))
     return out, merged
+
+
+def add_notes(notes: Sequence[Dict[str, Any]], second: Sequence[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Add the notes of a second detector that the first lacks (stage 12c). `notes` (after the instrument restriction, with program /
+    instrument) is the reference set, fixed before anything is added. A note of `second` (taken in the order (onset, pitch); drum events
+    ignored) is skipped when a pitched reference note of the same pitch overlaps it in time; otherwise it is added, played by the instrument
+    of the pitched reference note with the nearest onset among those within 12 semitones and 2 s (ties: smaller pitch distance, then earlier
+    in the list), or by the instrument with the most notes (ties: lower program). Returns (notes sorted by (onset, pitch), report); inputs
+    are not modified. Raises ValueError when `notes` has no pitched note."""
+    ref = [n for n in notes if not n.get("is_drum")]
+    if not ref:
+        raise ValueError("no pitched note in the reference set")
+    by_pitch: Dict[int, List[Dict[str, Any]]] = defaultdict(list)
+    for a in ref:
+        by_pitch[a["pitch"]].append(a)
+    counts = Counter((int(a.get("program", 0)), a.get("instrument")) for a in ref)
+    largest = sorted(counts, key=lambda k: (-counts[k], k[0]))[0]
+    on = np.array([a["onset"] for a in ref], dtype=float)
+    pit = np.array([a["pitch"] for a in ref], dtype=float)
+    out: List[Dict[str, Any]] = [dict(n) for n in notes]
+    present = 0
+    to: Counter = Counter()
+    for n in sorted((m for m in second if not m.get("is_drum")), key=lambda m: (m["onset"], m["pitch"])):
+        if any(a["onset"] < n["offset"] and a["offset"] > n["onset"] for a in by_pitch.get(n["pitch"], [])):
+            present += 1
+            continue
+        near = np.flatnonzero((np.abs(pit - n["pitch"]) <= CONTEXT_SEMITONES) & (np.abs(on - n["onset"]) <= CONTEXT_SECONDS))
+        if len(near):
+            j = min(near, key=lambda j: (abs(on[j] - n["onset"]), abs(pit[j] - n["pitch"]), j))
+            program, instrument = ref[j].get("program", 0), ref[j].get("instrument")
+        else:
+            program, instrument = largest
+        to[str(instrument)] += 1
+        out.append(dict(pitch=n["pitch"], onset=n["onset"], offset=n["offset"], velocity=n.get("velocity", 64), program=program,
+                        instrument=instrument, is_drum=False, added_from="second"))
+    out.sort(key=lambda n: (n["onset"], n["pitch"]))
+    return out, {"already_present": present, "added": int(sum(to.values())), "added_to": dict(to)}

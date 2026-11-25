@@ -8,6 +8,8 @@ Clips (scripts/make_sustain_clip.py): seeds 11, 22, 33 (60 s) and seeds 44, 55 w
    artificial split per held note of at least 1 s; random generator seed 5), all five clips.
 2. With the detector (`yourmt3`, once per clip, seeds 11, 22, 33; the detection is kept under --out and reused when it exists):
    detected notes and notes at a true onset before / after merge_fragments.
+3. Second detector added (stage 12c): `basic_pitch` on the same three clips (kept under --out as basic_pitch.json and reused when it exists);
+   detected / at a true onset for YourMT3+ alone, Basic Pitch alone, Basic Pitch with merge_fragments, fused (`add_notes`), fused with merge_fragments.
 The constants are fixed in mt/ensemble.py and are not tuned here. Writes results/ensemble_cleanup.json / .md.
 """
 
@@ -25,13 +27,15 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from mt.backends import run_backend  # noqa: E402
-from mt.ensemble import MERGE_DIP_DB, MERGE_HOP, MERGE_NFFT, merge_fragments  # noqa: E402
+from mt.ensemble import MERGE_DIP_DB, MERGE_HOP, MERGE_NFFT, add_notes, merge_fragments  # noqa: E402
 from mt.score.dynamics import load_mono  # noqa: E402
 
 CLIPS = [(11, False), (22, False), (33, False), (44, True), (55, True)]
 DETECTOR_SEEDS = (11, 22, 33)
 ONSET_TOL = 0.08
 EXPECTED_RULE = {"split": (332, 347), "repeat": (25, 338), "repeat fast": (5, 57)}
+FUSE_SETS = ["yourmt3", "basic_pitch", "basic_pitch+merge", "fused", "fused+merge"]
+OPERATOR_SIX = {"yourmt3": 0.225, "basic_pitch": 0.782, "basic_pitch+merge": 0.810, "fused": 0.725, "fused+merge": 0.754}
 EXPECTED_DET = {"before": (130, 71), "after": (112, 71)}
 
 
@@ -132,11 +136,36 @@ def main():
                    "detected_after": len(after), "at_true_onset_after": at_true_onset(after, truth), "merges": merged, "backend_wall_s": wall}
             det_rows.append(row)
             print(json.dumps(row))
+    fuse_rows = []
+    if not args.skip_detector:
+        for seed in DETECTOR_SEEDS:
+            d = dirs[seed]
+            bj = d / "basic_pitch.json"
+            if not bj.exists():
+                run_backend("basic_pitch", str(d / "sus.wav"), str(bj))
+            yo = sorted(json.load(open(d / "yourmt3.json"))["notes"], key=lambda n: (n["onset"], n["pitch"]))
+            bp = sorted(json.load(open(bj))["notes"], key=lambda n: (n["onset"], n["pitch"]))
+            truth = json.load(open(d / "sus_truth.json"))["notes"]
+            x, sr = load_mono(d / "sus.wav")
+            fused, rep = add_notes(yo, bp)
+            sets = {"yourmt3": yo, "basic_pitch": bp, "basic_pitch+merge": merge_fragments(x, sr, bp)[0], "fused": fused,
+                    "fused+merge": merge_fragments(x, sr, fused)[0]}
+            row = {"seed": seed, "truth_notes": len(truth), "add_report": rep}
+            for k, v in sets.items():
+                row[k] = {"detected": sum(1 for n in v if not n.get("is_drum")), "at_true_onset": at_true_onset(v, truth)}
+            fuse_rows.append(row)
+            print(json.dumps(row))
+    fuse_tot = None
+    if fuse_rows:
+        fuse_tot = {"truth_notes": sum(r["truth_notes"] for r in fuse_rows)}
+        for k in FUSE_SETS:
+            fuse_tot[k] = {m: sum(r[k][m] for r in fuse_rows) for m in ("detected", "at_true_onset")}
+        print(json.dumps(fuse_tot))
     tot = None
     if det_rows:
         tot = {k: int(sum(r[k] for r in det_rows)) for k in ("truth_notes", "detected_before", "at_true_onset_before", "detected_after", "at_true_onset_after", "merges")}
         print(json.dumps(tot))
-    json.dump({"rule_without_detector": rule, "detector": det_rows, "detector_total": tot}, open(res / "ensemble_cleanup.json", "w"), indent=1)
+    json.dump({"rule_without_detector": rule, "detector": det_rows, "detector_total": tot, "second_detector_added": fuse_rows, "second_detector_added_total": fuse_tot}, open(res / "ensemble_cleanup.json", "w"), indent=1)
 
     md = ["# Clean-up of a multi-instrument detection: merging fragments of held notes (stage 12b)", "",
           "Limits (read first):", "",
@@ -163,6 +192,22 @@ def main():
         if tot["detected_before"]:
             md.append(f"Precision (at a true onset / detected): {tot['at_true_onset_before'] / tot['detected_before']:.3f} before, "
                       f"{tot['at_true_onset_after'] / max(tot['detected_after'], 1):.3f} after.")
+    if fuse_rows:
+        md += ["", "## Second detector added (stage 12c): `basic_pitch` notes the YourMT3+ detection lacks (`add_notes`), seeds 11, 22, 33, 60 s", "",
+               "Cells: detected / at a true onset (same definition as above). No expected values were given for this three-clip subset.", "",
+               "| clip | true notes | YourMT3+ alone | Basic Pitch alone | Basic Pitch + merge | fused | fused + merge | added / already present |", "|---|---:|---|---|---|---|---|---|"]
+        cell = lambda r: " / ".join(str(r[m]) for m in ("detected", "at_true_onset"))
+        for r in fuse_rows:
+            md.append(f"| seed {r['seed']} | {r['truth_notes']} | " + " | ".join(cell(r[k]) for k in FUSE_SETS) + f" | {r['add_report']['added']} / {r['add_report']['already_present']} |")
+        md.append(f"| **total** | {fuse_tot['truth_notes']} | " + " | ".join(cell(fuse_tot[k]) for k in FUSE_SETS) + " | |")
+        md += ["", "Precision and recall at a true onset (total): " + "; ".join(
+            f"{k} {fuse_tot[k]['at_true_onset'] / max(fuse_tot[k]['detected'], 1):.3f} / {fuse_tot[k]['at_true_onset'] / fuse_tot['truth_notes']:.3f}" for k in FUSE_SETS) + ".", "",
+            "### Operator's measurement before the implementation (six synthetic clips, 1,340 notes; F1, quoted from the brief, not re-measured here)", "",
+            "| | YourMT3+ alone | Basic Pitch alone | Basic Pitch + merge | fused | fused + merge |", "|---|---:|---:|---:|---:|---:|",
+            "| F1 | " + " | ".join(f"{OPERATOR_SIX[k]:.3f}" for k in FUSE_SETS) + " |", "",
+            "A further rule (merge two pieces when one Basic Pitch note covers both) lowered the correct notes from 1,060 to 931 in the operator's measurement and was rejected; it is not implemented. "
+            "A hand-written spectral-peak detector had F1 0.483 (precision 0.414) on eight synthetic clips (1,653 notes) against Basic Pitch 0.755 and was rejected.", "",
+            "YourMT3+ is poor on synthetic timbres, so these clips cannot decide whether fusing helps on real orchestral audio; for real audio there is no reference."]
     md.append("")
     (res / "ensemble_cleanup.md").write_text("\n".join(md))
 

@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 import pretty_midi
 import soundfile as sf
 
@@ -157,3 +158,89 @@ def test_tracks_merge_off_without_instruments_reproduces_stage_12a_bytes(tmp_pat
     rep = json.loads((out / "tracks_notes.json").read_text())["clean-up"]
     assert rep["instruments"] is None and rep["merged"] is None and rep["written"] == 5
     assert "merge:" not in r.stdout and "instruments:" not in r.stdout
+
+
+# ---- stage 12c: tempo map
+
+BEATS = [0.3, 0.8, 1.3, 1.7, 2.2, 2.8, 3.3, 3.7, 4.2, 4.8, 5.3, 5.7]   # uneven; the first beat is after 0: one beat is prepended (-0.2)
+
+
+def _tempo_notes():
+    return [_n(60, 0.62, 0.9), _n(62, 1.13, 1.3), _n(64, 2.77, 3.1), _n(65, 4.2, 4.6), _n(67, 5.2, 5.3)]
+
+
+def _meta(path):
+    import mido
+    mid = mido.MidiFile(str(path))
+    tempos = [m for m in mid.tracks[0] if m.type == "set_tempo"]
+    sigs = [(sum(m.time for m in mid.tracks[0][:i + 1]), m.numerator, m.denominator) for i, m in enumerate(mid.tracks[0]) if m.type == "time_signature"]
+    return mid, tempos, sigs
+
+
+def test_tempo_map_times_read_back_and_tempo_count(tmp_path):
+    from mt.tracks import tempo_summary
+    notes = _tempo_notes() + [_n(50, 0.1, 0.25), _n(52, 6.0, 6.3)]   # before the first beat and after the last
+    write_tracks_midi(notes, tmp_path / "t.mid", beats=BEATS)
+    got = sorted(pretty_midi.PrettyMIDI(str(tmp_path / "t.mid")).instruments[0].notes, key=lambda n: n.start)
+    want = sorted(notes, key=lambda n: n["onset"])
+    assert len(got) == len(want)
+    assert all(abs(g.start - w["onset"]) < 0.003 and abs(g.end - w["offset"]) < 0.003 for g, w in zip(got, want))
+    mid, tempos, _ = _meta(tmp_path / "t.mid")
+    s = tempo_summary(BEATS, None, notes)
+    assert len(tempos) == s["beats"] > len(BEATS) and mid.ticks_per_beat == 480
+
+
+def test_tempo_map_meter_from_downbeats(tmp_path):
+    from mt.tracks import tempo_summary
+    notes = _tempo_notes()
+    write_tracks_midi(notes, tmp_path / "a.mid", beats=BEATS, downbeats=BEATS[2:12:3])
+    _, _, sigs = _meta(tmp_path / "a.mid")
+    assert [(t, n, d) for t, n, d in sigs] == [(0, 3, 4)]
+    assert tempo_summary(BEATS, BEATS[2:12:3], notes)["numerator"] == 3 and tempo_summary(BEATS, BEATS[2:12:3], notes)["pickup"] == 0
+    write_tracks_midi(notes, tmp_path / "b.mid", beats=BEATS, downbeats=BEATS[1:12:3])
+    _, _, sigs = _meta(tmp_path / "b.mid")
+    assert sigs == [(0, 2, 4), (768, 3, 4)]   # time 0 is 0.4 beat into the extended grid: beat 2 is 1.6 beats (768 ticks) into the file
+    s = tempo_summary(BEATS, BEATS[1:12:3], notes)
+    assert (s["numerator"], s["pickup"]) == (3, 2)
+    write_tracks_midi(notes, tmp_path / "c.mid", beats=BEATS)
+    assert _meta(tmp_path / "c.mid")[2] == [(0, 4, 4)]
+
+
+def test_tempo_map_values_follow_intervals(tmp_path):
+    write_tracks_midi(_tempo_notes(), tmp_path / "t.mid", beats=BEATS)
+    _, tempos, _ = _meta(tmp_path / "t.mid")
+    assert tempos[0].tempo == 500000 and tempos[3].tempo == 400000 and tempos[-1].tempo == tempos[-2].tempo
+
+
+def test_without_beats_the_bytes_are_those_of_stage_12b(tmp_path):
+    notes = _tempo_notes()
+    write_tracks_midi(notes, tmp_path / "a.mid")
+    write_tracks_midi(notes, tmp_path / "b.mid", beats=None, downbeats=None)
+    assert (tmp_path / "a.mid").read_bytes() == (tmp_path / "b.mid").read_bytes()
+    pm = pretty_midi.PrettyMIDI(str(tmp_path / "a.mid"))
+    assert pm.resolution == 960
+
+
+def test_sixteenth_pitched_instrument_raises(tmp_path):
+    notes = [_n(60, 0, 1, prog) for prog in range(16)]
+    with pytest.raises(ValueError):
+        write_tracks_midi(notes, tmp_path / "t.mid", beats=BEATS)
+
+
+def test_cli_add_json_and_beats_json(tmp_path):
+    wav, det, _ = _clean_inputs(tmp_path)
+    second = tmp_path / "second.json"
+    second.write_text(json.dumps({"backend": "y", "audio": "a.wav", "notes": [dict(pitch=72, onset=0.7, offset=1.2, velocity=50, program=0, is_drum=False), dict(pitch=60, onset=0.3, offset=0.8, velocity=50, program=0, is_drum=False)]}))
+    bj = tmp_path / "beats.json"
+    bj.write_text(json.dumps({"beats": [0.1 + 0.5 * k for k in range(6)], "downbeats": [0.1, 1.6]}))
+    out = tmp_path / "o"
+    r = _run_tracks(wav, det, out, "--backend", "no_such_backend", "--instruments", "Strings,Reed", "--add-json", str(second), "--beats-json", str(bj))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Running" not in r.stdout and "add:" in r.stdout and "tempo:" in r.stdout
+    t = json.loads((out / "tempo.json").read_text())
+    assert t["numerator"] == 3 and "beat_backend" in t and t["beats"] >= 6
+    d = json.loads((out / "tracks_notes.json").read_text())
+    assert d["clean-up"]["added"]["added"] == 1 and d["clean-up"]["added"]["already_present"] == 1
+    assert sum(1 for n in d["notes"] if n.get("added_from")) == 1
+    pm = pretty_midi.PrettyMIDI(str(out / "tracks.mid"))
+    assert sum(len(i.notes) for i in pm.instruments) == len(d["notes"])

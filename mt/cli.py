@@ -114,6 +114,16 @@ def main():
                                     "other notes are played by the nearest allowed instrument (default: none = keep everything)")
     tracks_parser.add_argument("--merge", type=str, default="audio", choices=["audio", "off"],
                                help="audio: pieces of a held note (touching, same instrument and pitch, no fall in level on the wav) are joined (default: audio)")
+    tracks_parser.add_argument("--add-from", type=str, default=None, metavar="NAME",
+                               help="Run this backend on the wav and add its notes that the first detector lacks (after --instruments, before --merge)")
+    tracks_parser.add_argument("--add-json", type=str, default=None, metavar="FILE",
+                               help="An existing detection JSON of the second detector (the backend is not run)")
+    tracks_parser.add_argument("--beats", type=str, default=None, metavar="NAME",
+                               help="A beat backend: tracks.mid then carries the tempo map and the time signature; tempo.json is written")
+    tracks_parser.add_argument("--downbeats-from", type=str, default=None, metavar="NAME",
+                               help="Optional second beat backend whose downbeats replace those of --beats")
+    tracks_parser.add_argument("--beats-json", type=str, default=None, metavar="FILE",
+                               help="An existing beat JSON with beats and downbeats (no backend run)")
 
     args = parser.parse_args()
     
@@ -145,8 +155,12 @@ def measure_dynamics(input_wav, notes, output_dir):
 
 def tracks(args):
     """Multi-track MIDI from a detection (the backend's, or an existing detection JSON)."""
-    from mt.tracks import write_tracks_midi
+    from mt.tracks import tempo_summary, write_tracks_midi
 
+    if args.downbeats_from and not args.beats:
+        raise SystemExit("--downbeats-from needs --beats")
+    if args.beats and args.beats_json:
+        raise SystemExit("--beats and --beats-json are exclusive")
     output_dir = args.output
     os.makedirs(output_dir, exist_ok=True)
     notes_json = os.path.join(output_dir, "notes.json")
@@ -175,6 +189,22 @@ def tracks(args):
         print(f"instruments: {detected} detected, {r['drums_dropped']} drum events and {r['duplicates_dropped']} duplicates dropped, "
               f"{r['reassigned_context']} moved by context and {r['reassigned_largest']} to the largest instrument "
               f"(to: {r['reassigned_to']}), {len(notes)} notes")
+    added = None
+    if args.add_from or args.add_json:
+        from mt.ensemble import add_notes
+
+        if args.add_json:
+            second = load_json(args.add_json)["notes"]
+        else:
+            second_json = os.path.join(output_dir, "add_notes.json")
+            print(f"Running backend {args.add_from}...")
+            wall_time, peak_rss = run_backend(args.add_from, args.input_wav, second_json)
+            print(f"Backend completed in {wall_time:.2f}s, peak RSS: {peak_rss/1024:.1f} MB")
+            second = load_json(second_json)["notes"]
+        before = len(notes)
+        notes, added = add_notes(notes, second)
+        print(f"add: {len(second)} notes of the second detector, {added['already_present']} already present, {added['added']} added "
+              f"(to: {added['added_to']}), {before} -> {len(notes)} notes")
     if args.merge == "audio":
         from mt.ensemble import merge_fragments
         from mt.score.dynamics import load_mono
@@ -188,11 +218,31 @@ def tracks(args):
         _, velocities = measure_dynamics(args.input_wav, notes, output_dir)
         velocities = [n["velocity"] if n.get("is_drum") else v for n, v in zip(notes, velocities)]
     midi_path = os.path.join(output_dir, "tracks.mid")
-    info = write_tracks_midi(notes, midi_path, velocities=velocities)
+    beat_kwargs = {}
+    if args.beats or args.beats_json:
+        if args.beats_json:
+            beat_info = load_beat_json(args.beats_json)
+            beat_info["name"] = f"beats_json:{os.path.basename(args.beats_json)}"
+        else:
+            beat_info = run_beat_backend(args.beats, args.input_wav, os.path.join(output_dir, "beats.json"))
+            if args.downbeats_from:
+                beat_info = combine_beats(beat_info, run_beat_backend(args.downbeats_from, args.input_wav,
+                                                                      os.path.join(output_dir, "beats_downbeats.json")))
+        beat_kwargs = {"beats": beat_info["beats"], "downbeats": beat_info["downbeats"]}
+        summary = tempo_summary(beat_info["beats"], beat_info["downbeats"], notes)
+        with open(os.path.join(output_dir, "tempo.json"), "w", encoding="utf-8") as f:
+            json.dump(dict(summary, beat_backend=beat_info["name"]), f, indent=1, ensure_ascii=False)
+            f.write("\n")
+        bp = summary["bpm_percentiles"]
+        print(f"tempo: {summary['beats']} beats, {summary['numerator']}/4, pickup {summary['pickup']}, "
+              f"bpm p5/p50/p95 {bp['p5']:.0f}/{bp['p50']:.0f}/{bp['p95']:.0f}")
+    info = write_tracks_midi(notes, midi_path, velocities=velocities, **beat_kwargs)
     written = [dict(n, velocity=min(127, max(1, int(velocities[i]) if velocities is not None else int(n["velocity"])))) for i, n in enumerate(notes)]
+    cleanup = {"instruments": instruments_report, "merged": merged, "detected": detected, "written": len(notes)}
+    if args.add_from or args.add_json or args.beats or args.beats_json:
+        cleanup["added"] = added  # the key exists only with the stage 12c options (without them the file is byte-identical to stage 12b)
     with open(os.path.join(output_dir, "tracks_notes.json"), "w", encoding="utf-8") as f:
-        json.dump({"notes": written, "clean-up": {"instruments": instruments_report, "merged": merged, "detected": detected, "written": len(notes)}},
-                  f, ensure_ascii=False)
+        json.dump({"notes": written, "clean-up": cleanup}, f, ensure_ascii=False)
     for t in info:
         print(f"track: {t['name']} (program {t['program']}{', drums' if t['is_drum'] else ''}), {t['notes']} notes, median velocity {t['velocity_median']:g}")
     print(f"  notes_json: {notes_json}\n  midi: {midi_path}")

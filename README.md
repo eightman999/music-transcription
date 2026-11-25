@@ -237,6 +237,14 @@ PLAN.md 4.5 に基づく採用条件:
   レベルが 6 dB 以上落ちていなければ 1 つの保持音にまとめる (窓 4096、hop 256)。順序は 検出 -> 楽器の制限 -> 結合 -> 音量 (12a) -> `tracks.mid`。`notes.json` は検出のまま、書いた音と
   報告は `tracks_notes.json`。`--merge off` で `--instruments` なしなら `tracks.mid` は 12a とバイト一致。結果は `results/ensemble_cleanup.md` (合成音源のみ)。限界: 楽器の制限はヒューリスティックで
   参照に対して検証していない (ピアノと聞いた音は最寄りの許可楽器、多くは弦が弾く)、結合は音量が落ちない本物の連打を合体させうる (合成クリップで 7〜9 %)、実際のオーケストラ録音では未検証。
+- stage 12c (`tracks` に `--add-from NAME` / `--add-json FILE` (第 2 の検出器の音を足す)、`--beats NAME` [`--downbeats-from NAME`] / `--beats-json FILE` (テンポ地図)): 足す規則は 1 文で、第 2 検出器の
+  音 (onset, 音高の順、ドラムは無視) は、基準集合 (`--instruments` の後の音、足す前に固定) に同じ音高で時間が重なる音があれば既存として飛ばし、なければ 12b と同じ規則 (12 半音以内・onset 2 秒以内で
+  onset が最も近い音の楽器、なければ音数最大の楽器) の楽器で追加する (`mt/ensemble.py` の `add_notes`、`added_from: "second"`)。順序は 検出 -> 楽器の制限 -> 追加 -> 結合 -> 音量 -> `tracks.mid`。
+  ビートを与えると `tracks.mid` は 480 ticks/拍で全ての拍に `set_tempo` を持つ (拍の間は線形補間、最初と最後の間隔で時間 0 から最後の音の終わりまで拡張)、拍子記号はトラッカーの
+  ダウンビートから (隣り合うダウンビートの拍数の最頻値、なければ 4/4、最初のダウンビートが小節の途中なら弱起の拍子記号)。曲全体で拍子記号は 1 つで、拍子の変化は検出しない。`tempo.json` に
+  要約 (`mt.tracks.tempo_summary`)。オプションなしでは出力は 12b とバイト一致 (`tracks_notes.json` の `clean-up` に `added` が加わるのは新オプション使用時のみ)。結果は `results/ensemble_cleanup.md`
+  (合成音源のみ)。却下した案: 手書きのスペクトル解析検出器 (合成 8 クリップで F1 0.483、Basic Pitch 0.755)、第 2 検出器の 1 音が 2 片にまたがるときに結合する規則 (正解が 1,060 から 931 に減った、実装しない)。
+  限界: 足した音は第 2 検出器の誤り (主に鳴っている音の倍音) を引き継ぐ、実際のオーケストラ録音に対する参照はない、合成音源では YourMT3+ が弱いので融合が効くかは決められない。
 - 曲ごとの保留 fold は `beat_backends/beat_this/asap_folds.json` (導出は `beat_backends/beat_this/NOTES.md`)。
 
 # 作曲ハーネス (compose/)

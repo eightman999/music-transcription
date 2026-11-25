@@ -67,5 +67,127 @@
   "detected_after": 112,
   "at_true_onset_after": 71,
   "merges": 18
+ },
+ "second_detector_added": [
+  {
+   "seed": 11,
+   "truth_notes": 180,
+   "add_report": {
+    "already_present": 24,
+    "added": 221,
+    "added_to": {
+     "Reed": 200,
+     "Synth Pad": 8,
+     "Pipe": 13
+    }
+   },
+   "yourmt3": {
+    "detected": 25,
+    "at_true_onset": 18
+   },
+   "basic_pitch": {
+    "detected": 245,
+    "at_true_onset": 161
+   },
+   "basic_pitch+merge": {
+    "detected": 213,
+    "at_true_onset": 158
+   },
+   "fused": {
+    "detected": 246,
+    "at_true_onset": 156
+   },
+   "fused+merge": {
+    "detected": 213,
+    "at_true_onset": 153
+   }
+  },
+  {
+   "seed": 22,
+   "truth_notes": 179,
+   "add_report": {
+    "already_present": 47,
+    "added": 195,
+    "added_to": {
+     "Reed": 183,
+     "Brass": 12
+    }
+   },
+   "yourmt3": {
+    "detected": 61,
+    "at_true_onset": 28
+   },
+   "basic_pitch": {
+    "detected": 242,
+    "at_true_onset": 154
+   },
+   "basic_pitch+merge": {
+    "detected": 217,
+    "at_true_onset": 152
+   },
+   "fused": {
+    "detected": 256,
+    "at_true_onset": 138
+   },
+   "fused+merge": {
+    "detected": 223,
+    "at_true_onset": 136
+   }
+  },
+  {
+   "seed": 33,
+   "truth_notes": 197,
+   "add_report": {
+    "already_present": 37,
+    "added": 189,
+    "added_to": {
+     "Reed": 173,
+     "Pipe": 16
+    }
+   },
+   "yourmt3": {
+    "detected": 44,
+    "at_true_onset": 25
+   },
+   "basic_pitch": {
+    "detected": 226,
+    "at_true_onset": 161
+   },
+   "basic_pitch+merge": {
+    "detected": 197,
+    "at_true_onset": 158
+   },
+   "fused": {
+    "detected": 233,
+    "at_true_onset": 154
+   },
+   "fused+merge": {
+    "detected": 199,
+    "at_true_onset": 151
+   }
+  }
+ ],
+ "second_detector_added_total": {
+  "truth_notes": 556,
+  "yourmt3": {
+   "detected": 130,
+   "at_true_onset": 71
+  },
+  "basic_pitch": {
+   "detected": 713,
+   "at_true_onset": 476
+  },
+  "basic_pitch+merge": {
+   "detected": 627,
+   "at_true_onset": 468
+  },
+  "fused": {
+   "detected": 735,
+   "at_true_onset": 448
+  },
+  "fused+merge": {
+   "detected": 635,
+   "at_true_onset": 440
+  }
  }
 }

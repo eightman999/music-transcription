@@ -5,7 +5,7 @@ import copy
 import numpy as np
 import pytest
 
-from mt.ensemble import merge_fragments, restrict_instruments
+from mt.ensemble import add_notes, merge_fragments, restrict_instruments
 
 
 def _n(p, on, off, prog, name, drum=False):
@@ -117,3 +117,55 @@ def test_different_programs_never_merged_and_drum_passes_through():
     out, merged = merge_fragments(x, sr, notes)
     assert merged == 0 and len(out) == 3
     assert any(n["is_drum"] for n in out) and [n["onset"] for n in out] == sorted(n["onset"] for n in out)
+
+
+# ---- stage 12c: notes of a second detector added
+
+def _s(p, on, off, vel=None):
+    d = dict(pitch=p, onset=on, offset=off)
+    if vel is not None:
+        d["velocity"] = vel
+    return d
+
+
+def _ref():
+    return [_n(60, 0, 2, 48, "Strings"), _n(62, 0.1, 2, 48, "Strings"), _n(70, 10, 11, 71, "Reed"), _n(71, 30, 31, 71, "Reed"), _n(72, 31, 32, 71, "Reed")]
+
+
+def test_add_skips_overlapping_same_pitch_and_adds_missing_with_nearest_instrument():
+    out, rep = add_notes(_ref(), [_s(60, 1.9, 2.5), _s(65, 0.5, 1.0, 90), _s(66, 10.4, 10.9)])
+    assert rep == {"already_present": 1, "added": 2, "added_to": {"Strings": 1, "Reed": 1}}
+    added = [n for n in out if n.get("added_from")]
+    assert [(n["pitch"], n["instrument"], n["program"], n["velocity"]) for n in added] == [(65, "Strings", 48, 90), (66, "Reed", 71, 64)]
+    assert all(n["added_from"] == "second" and n["is_drum"] is False for n in added)
+    assert [(n["onset"], n["pitch"]) for n in out] == sorted((n["onset"], n["pitch"]) for n in out)
+
+
+def test_add_far_from_everything_goes_to_the_largest_instrument():
+    out, rep = add_notes(_ref(), [_s(30, 100, 101)])
+    assert [n["instrument"] for n in out if n.get("added_from")] == ["Reed"] and rep["added_to"] == {"Reed": 1}   # Reed 3 notes, Strings 2
+
+
+def test_add_touching_notes_do_not_overlap():
+    out, rep = add_notes(_ref(), [_s(60, 2.0, 3.0)])
+    assert rep["added"] == 1 and rep["already_present"] == 0
+
+
+def test_add_ignores_drum_events_of_the_second_detector():
+    out, rep = add_notes(_ref(), [dict(_s(36, 1, 1.1), is_drum=True)])
+    assert rep == {"already_present": 0, "added": 0, "added_to": {}} and len(out) == 5
+
+
+def test_add_reference_set_is_fixed_and_inputs_not_modified():
+    ref, sec = _ref(), [_s(65, 0.5, 1.0), _s(65, 0.6, 1.2), _s(66, 5, 6)]
+    r0, s0 = copy.deepcopy(ref), copy.deepcopy(sec)
+    out, rep = add_notes(ref, sec)
+    assert ref == r0 and sec == s0
+    assert rep["added"] == 3 and rep["already_present"] == 0   # an added note does not suppress a later overlapping one
+
+
+def test_add_without_pitched_notes_raises():
+    with pytest.raises(ValueError):
+        add_notes([_n(36, 0, 0.1, 128, "Drums", True)], [_s(60, 0, 1)])
+    with pytest.raises(ValueError):
+        add_notes([], [_s(60, 0, 1)])
