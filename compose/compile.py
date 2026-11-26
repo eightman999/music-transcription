@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import pretty_midi
+from compose.arrange import arrange_song, arrangement_to_midi, render_backing_wav
 from compose.dsl import DSLError, parse_chord, parse_key, vocal_range
+from compose.tssln import write_dsl_tssln
 from mt.synth import render_to_wav
 
 
@@ -124,6 +126,70 @@ def _to_pretty_midi(melody: List[Dict], backing: List[Dict], bpm: float) -> pret
     return pm
 
 
+def _to_vocal_midi(melody: List[Dict], bpm: float) -> pretty_midi.PrettyMIDI:
+    pm = pretty_midi.PrettyMIDI(initial_tempo=bpm)
+    mel = pretty_midi.Instrument(program=52, name="vocal")  # Choir Aahs / Vocal guide
+    for n in melody:
+        mel.notes.append(pretty_midi.Note(
+            velocity=n["velocity"], pitch=n["pitch"],
+            start=n["onset"], end=n["offset"]))
+    pm.instruments.append(mel)
+    return pm
+
+
+def _to_vocal_music21(doc: Dict[str, Any]):
+    """Build a single-part Vocal music21 Score tailored for VoiSona / SynthV / NEUTRINO.
+
+    Uses explicit Measures and explicit Rests so bar-1 timing matches backing.wav
+    exactly even when intro/outro bars are silent.
+    """
+    from music21 import instrument, key, metadata, meter, note, spanner, stream, tempo
+
+    bpm = float(doc["bpm"])
+    tonic_pc, mode = parse_key(doc["key"])
+    key_sig = key.Key(
+        key.pitch.Pitch(midi=60 + tonic_pc).name.replace("-", "b"), mode)
+    time_sig = meter.TimeSignature(str(doc.get("time", "4/4")))
+    mm = tempo.MetronomeMark(number=bpm)
+
+    vocal_part = stream.Part(id="Vocal")
+    vocal_part.partName = "Vocal"
+    vocal_part.insert(0, instrument.Vocalist())
+
+    slur_start_note = None
+    for i, bar in enumerate(doc["bars"]):
+        m = stream.Measure(number=i + 1)
+        if i == 0:
+            m.insert(0, key_sig)
+            m.insert(0, time_sig)
+            m.insert(0, mm)
+        for item in bar["notes"]:
+            dur = float(item["_beats"])
+            if item["_midi"] is None:
+                m.append(note.Rest(quarterLength=dur))
+                slur_start_note = None
+            else:
+                m21n = note.Note(item["_midi"], quarterLength=dur)
+                m21n.volume.velocity = int(item.get("velocity", 92))
+                lyric = (item.get("lyric") or "").strip()
+                if lyric:
+                    m21n.addLyric(lyric)
+                m.append(m21n)
+                if item.get("_slur_start"):
+                    slur_start_note = m21n
+                if item.get("_slur_stop") and slur_start_note is not None and slur_start_note is not m21n:
+                    vocal_part.insert(0, spanner.Slur(slur_start_note, m21n))
+                    slur_start_note = None
+        vocal_part.append(m)
+
+    score = stream.Score()
+    title = doc.get("meta", {}).get("title")
+    if title:
+        score.metadata = metadata.Metadata(title=str(title))
+    score.insert(0, vocal_part)
+    return score
+
+
 def _to_music21(doc: Dict[str, Any], melody: List[Dict], backing: List[Dict]):
     """Build a music21 Score: melody part (with lyrics) + chord part."""
     from music21 import chord as m21chord
@@ -169,9 +235,15 @@ def _to_music21(doc: Dict[str, Any], melody: List[Dict], backing: List[Dict]):
     return score
 
 
-def compile_song(doc: Dict[str, Any], out_dir: str, render_audio: bool = True) -> Dict[str, Any]:
+def compile_song(
+    doc: Dict[str, Any],
+    out_dir: str,
+    render_audio: bool = True,
+    backing_renderer: str = "synth",
+) -> Dict[str, Any]:
     """Compile a validated DSL doc into notes.json / out.mid / out.musicxml /
-    song.wav / song.meta.json inside out_dir."""
+    vocal.musicxml / vocal.mid / backing.mid / backing.wav / song.wav / song.meta.json
+    inside out_dir."""
     os.makedirs(out_dir, exist_ok=True)
     bpm = float(doc["bpm"])
 
@@ -192,6 +264,13 @@ def compile_song(doc: Dict[str, Any], out_dir: str, render_audio: bool = True) -
     midi_path = os.path.join(out_dir, "out.mid")
     _to_pretty_midi(melody, backing, bpm).write(midi_path)
 
+    vocal_midi_path = os.path.join(out_dir, "vocal.mid")
+    _to_vocal_midi(melody, bpm).write(vocal_midi_path)
+
+    arr = arrange_song(doc)
+    backing_midi_path = os.path.join(out_dir, "backing.mid")
+    arrangement_to_midi(doc, arr).write(backing_midi_path)
+
     musicxml_path = None
     try:
         score = _to_music21(doc, melody, backing)
@@ -200,14 +279,34 @@ def compile_song(doc: Dict[str, Any], out_dir: str, render_audio: bool = True) -
     except Exception as e:
         print(f"Warning: MusicXML generation failed: {e}")
 
+    vocal_musicxml_path = None
+    try:
+        vscore = _to_vocal_music21(doc)
+        vocal_musicxml_path = os.path.join(out_dir, "vocal.musicxml")
+        vscore.write("musicxml", fp=vocal_musicxml_path)
+    except Exception as e:
+        print(f"Warning: Vocal MusicXML generation failed: {e}")
+
     wav_path = None
+    backing_wav_path = None
     if render_audio:
         wav_path = os.path.join(out_dir, "song.wav")
         render_to_wav(all_notes, wav_path)
+        backing_wav_path = os.path.join(out_dir, "backing.wav")
+        render_backing_wav(
+            doc,
+            backing_wav_path,
+            renderer=backing_renderer,
+            backing_midi_path=backing_midi_path,
+        )
+
+    tssln_path = os.path.join(out_dir, "song.tssln")
+    write_dsl_tssln(doc, tssln_path, backing_wav=backing_wav_path)
 
     meta_path = os.path.join(out_dir, "song.meta.json")
     meta["melody_note_count"] = len(melody)
     meta["lyric_mora_count"] = sum(1 for n in melody if n.get("lyric"))
+    meta["backing_renderer"] = backing_renderer if render_audio else None
     with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
 
@@ -215,6 +314,11 @@ def compile_song(doc: Dict[str, Any], out_dir: str, render_audio: bool = True) -
         "notes_json": notes_json,
         "midi": midi_path,
         "musicxml": musicxml_path,
+        "vocal_midi": vocal_midi_path,
+        "vocal_musicxml": vocal_musicxml_path,
+        "tssln": tssln_path,
+        "backing_midi": backing_midi_path,
+        "backing_wav": backing_wav_path,
         "wav": wav_path,
         "meta": meta_path,
     }

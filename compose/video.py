@@ -88,10 +88,16 @@ def build_video(
     song_dir: str,
     bg: Optional[str] = None,
     out_path: Optional[str] = None,
+    audio: Optional[str] = None,
 ) -> str:
-    """Assemble the video for a song dir (needs song.wav + DSL file)."""
+    """Assemble the video for a song dir (prefers mix.wav over song.wav)."""
     d = Path(song_dir)
-    wav = d / "song.wav"
+    if audio:
+        wav = Path(audio)
+    elif (d / "mix.wav").exists():
+        wav = d / "mix.wav"
+    else:
+        wav = d / "song.wav"
     if not wav.exists():
         raise FileNotFoundError(f"{wav} not found; run `compose build` first")
     dsl = song_path(song_dir)

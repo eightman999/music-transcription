@@ -78,3 +78,29 @@ accompaniment = "block"
 density = 0.45
 lyric_line_range = [4, 12]
 mood_keywords = ["眠", "まったり", "雨", "カフェ", "朝", "だる"]
+
+[march]
+label = "硬派な行進曲・軍歌調"
+bpm = 116
+key = "A minor"
+beats_per_bar = 4
+vocal_range = [59, 76]
+chords = ["Am", "Dm", "G", "C", "F", "Dm", "E", "Am"]
+sections = [
+  { name = "intro", bars = 4 },
+  { name = "A1", bars = 8 },
+  { name = "B1", bars = 8 },
+  { name = "sabi1", bars = 8 },
+  { name = "interlude", bars = 4 },
+  { name = "A2", bars = 8 },
+  { name = "B2", bars = 8 },
+  { name = "sabi2", bars = 8 },
+  { name = "A3", bars = 8 },
+  { name = "B3", bars = 8 },
+  { name = "sabi3", bars = 8 },
+  { name = "outro", bars = 4 },
+]
+accompaniment = "block"
+density = 0.72
+lyric_line_range = [6, 16]
+mood_keywords = ["誇り", "宇宙", "行進", "開拓", "探索", "軍歌", "ロケット", "希望"]

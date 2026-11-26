@@ -175,6 +175,50 @@ def parse_chord(name: str) -> Tuple[int, List[int]]:
     return root, [(root + i) % 12 for i in _CHORD_QUALITIES[quality]]
 
 
+def chord_context(chord_name: str, key: str) -> Dict[str, Any]:
+    """Return harmonic context for a chord inside a key."""
+    tonic, mode = parse_key(key)
+    base_scale = set(scale_pcs(key))
+    root_pc, chord_pcs = parse_chord(chord_name)
+    triad_pcs = list(chord_pcs[:3])
+    chord_set = set(chord_pcs)
+
+    deg = (root_pc - tonic) % 12
+    if mode == "minor":
+        func_map = {0: "T", 3: "T", 8: "T", 5: "SD", 2: "SD", 7: "D", 10: "D", 11: "D"}
+    else:
+        func_map = {0: "T", 4: "T", 9: "T", 5: "SD", 2: "SD", 7: "D", 11: "D"}
+
+    if deg in func_map:
+        function = func_map[deg]
+        # Secondary dominant (e.g. V/V on degree 2 with major 3rd) acts as Dominant
+        if deg == 2 and (root_pc + 4) % 12 in chord_set:
+            function = "D"
+    elif (root_pc + 4) % 12 in chord_set and (root_pc + 10) % 12 in chord_set:
+        function = "D"
+    else:
+        function = "SD"
+
+    eff_scale = set(base_scale) | chord_set
+    if mode == "minor" and function == "D" and deg in (7, 11):
+        eff_scale.add((tonic + 11) % 12)
+
+    avoid_pcs = set()
+    for tp in triad_pcs[1:]:
+        cand = (tp + 1) % 12
+        if cand not in chord_set and cand in eff_scale:
+            avoid_pcs.add(cand)
+
+    return {
+        "root_pc": root_pc,
+        "chord_pcs": list(chord_pcs),
+        "triad_pcs": triad_pcs,
+        "function": function,
+        "scale_pcs": sorted(eff_scale),
+        "avoid_pcs": sorted(avoid_pcs),
+    }
+
+
 # ---- document load/save ---------------------------------------------------
 
 def load_song(path: str) -> Dict[str, Any]:
@@ -201,19 +245,63 @@ def normalize_song(doc: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(bars, list) or not bars:
         raise DSLError("bars must be a non-empty list")
 
+    foot_heads = [0.0, beats_per_bar / 2.0] if (beats_per_bar >= 2 and beats_per_bar % 2 == 0) else [0.0]
+
     for i, bar in enumerate(bars):
         if not isinstance(bar, dict) or "notes" not in bar:
             raise DSLError(f"bar {i}: must be a mapping with 'notes'")
         if "chord" not in bar:
             raise DSLError(f"bar {i}: missing 'chord'")
-        parse_chord(bar["chord"])  # raises early on bad names
+        bar["_context"] = chord_context(bar["chord"], doc["key"])
         if not isinstance(bar["notes"], list):
             raise DSLError(f"bar {i}: notes must be a list")
+        pos = 0.0
         for j, note in enumerate(bar["notes"]):
             if not isinstance(note, dict):
                 raise DSLError(f"bar {i} note {j}: must be a mapping")
             note["_midi"] = None if note.get("rest") else pitch_to_midi(note.get("pitch"))
             note["_beats"] = len_to_beats(note.get("len", 1.0))
+            note["_beat_pos"] = round(pos, 6)
+            note["_is_foot_head"] = bool(
+                note["_midi"] is not None
+                and any(abs(pos - fh) < 1e-6 for fh in foot_heads)
+            )
+            pos += note["_beats"]
+            slur_spec = note.get("slur")
+            if isinstance(slur_spec, str):
+                slur_low = slur_spec.strip().lower()
+                note["_slur_start"] = slur_low in ("start", "both")
+                note["_slur_stop"] = slur_low in ("stop", "both")
+            elif isinstance(slur_spec, bool):
+                note["_slur_start"] = slur_spec
+                note["_slur_stop"] = False
+            else:
+                note["_slur_start"] = False
+                note["_slur_stop"] = False
+
+    prev_note: Optional[Dict[str, Any]] = None
+    for bar in bars:
+        notes_in_bar = bar["notes"]
+        for j, note in enumerate(notes_in_bar):
+            is_last_in_bar = (j == len(notes_in_bar) - 1)
+            next_is_rest = (not is_last_in_bar and notes_in_bar[j + 1]["_midi"] is None)
+            note["_is_phrase_tail"] = bool(
+                note["_midi"] is not None and (is_last_in_bar or next_is_rest)
+            )
+            if prev_note is not None:
+                if prev_note.get("slur") is True and note["_midi"] is not None and not note["_slur_stop"]:
+                    note["_slur_stop"] = True
+                elif (
+                    prev_note["_midi"] is not None
+                    and note["_midi"] is not None
+                    and prev_note["_midi"] != note["_midi"]
+                    and (note.get("lyric") or "").strip() in ("ー", "-")
+                    and prev_note.get("slur") is None
+                    and note.get("slur") is None
+                ):
+                    prev_note["_slur_start"] = True
+                    note["_slur_stop"] = True
+            prev_note = note
 
     doc["_beats_per_bar"] = beats_per_bar
     return doc
@@ -222,10 +310,15 @@ def normalize_song(doc: Dict[str, Any]) -> Dict[str, Any]:
 def save_song(doc: Dict[str, Any], path: str) -> None:
     """Save a DSL doc (internal keys stripped) as YAML or JSON."""
     clean = {k: v for k, v in doc.items() if not k.startswith("_")}
+    cleaned_bars = []
     for bar in clean.get("bars", []):
-        for note in bar.get("notes", []):
-            for k in [k for k in note if k.startswith("_")]:
-                del note[k]
+        b_copy = {k: v for k, v in bar.items() if not k.startswith("_")}
+        b_copy["notes"] = [
+            {k: v for k, v in note.items() if not k.startswith("_")}
+            for note in bar.get("notes", [])
+        ]
+        cleaned_bars.append(b_copy)
+    clean["bars"] = cleaned_bars
     p = Path(path)
     if p.suffix.lower() == ".json":
         p.write_text(json.dumps(clean, ensure_ascii=False, indent=2), encoding="utf-8")
