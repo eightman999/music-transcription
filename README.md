@@ -1,3 +1,5 @@
+![Banner](./.github/banner.svg)
+
 # 音声採譜プログラム Phase 1a: 検出部の比較と選定
 
 ## 概要
@@ -356,3 +358,7 @@ bars:
 
 `songs/` と `ledger.jsonl` は gitignore。SynthV/NEUTRINO には out.mid + lyrics を手で流す。
 譜面スクロール動画は MuseScore/LilyPond 導入後の拡張。
+
+---
+
+**Sponsor:** If this project is useful to you, consider [sponsoring @eightman999](https://github.com/sponsors/eightman999).
