@@ -1,4 +1,4 @@
-![Banner](./.github/banner.svg)
+![Banner](../.github/banner.svg)
 
 # 音声採譜プログラム Phase 1a: 検出部の比較と選定
 
